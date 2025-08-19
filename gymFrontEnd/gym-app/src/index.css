@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-white text-gray-900 font-sans;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c53445] focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-primary {
+    @apply bg-[#c53445] text-white hover:bg-[#b02e3d] active:bg-[#a02935];
+  }
+
+  .btn-outline {
+    @apply border border-[#c53445] bg-white text-[#c53445] hover:bg-gray-50;
+  }
+
+  .btn-lg {
+    @apply px-8 py-4 text-lg font-semibold rounded-lg;
+  }
+}

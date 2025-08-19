@@ -1,14 +1,19 @@
-// Client.java - FIXED: Removed duplicate phoneNumber field
 package com.salamgym.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalDate;
 
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@NamedEntityGraph(name = "Client.withGymAndMembership", attributeNodes = {
+        @NamedAttributeNode("gym"),
+        @NamedAttributeNode("membership")
+})
 public class Client extends User {
 
     private String bio;
@@ -19,12 +24,47 @@ public class Client extends User {
     @JoinColumn(name = "membership_id")
     private Membership membership;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "gym_id")
     private Gym gym;
 
     @Override
     public String getRole() {
         return "CLIENT";
+    }
+
+    /**
+     * Convenience helper: returns the membership end date.
+     * - If Membership has an explicit endDate (getEndDate()), returns it.
+     * - Else if Membership has a startDate (getStartDate()), returns startDate + 1
+     * month (membership fixed to 1 month).
+     * - Else returns null.
+     *
+     * This method avoids needing scheduler/controller code to know membership
+     * internals.
+     */
+    public LocalDate getMembershipEndDate() {
+        if (this.membership == null)
+            return null;
+
+        // try explicit endDate
+        try {
+            LocalDate end = this.membership.getEndDate();
+            if (end != null)
+                return end;
+        } catch (NoSuchMethodError | Exception ignore) {
+            // if membership doesn't have getEndDate(), ignore and try startDate
+        }
+
+        try {
+            LocalDate start = this.membership.getStartDate();
+            if (start != null) {
+                return start.plusMonths(1); // fixed 1-month membership
+            }
+        } catch (NoSuchMethodError | Exception ignore) {
+            // nothing we can do
+        }
+
+        return null;
     }
 }

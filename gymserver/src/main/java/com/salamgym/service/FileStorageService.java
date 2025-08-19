@@ -38,14 +38,12 @@ public class FileStorageService {
             String filename = UUID.randomUUID().toString() + "_" + original;
             Path destination = root.resolve(filename).normalize();
             Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
-            // return the relative URL you store in DB (mapped by WebConfig)
             return "/uploads/profile-pictures/" + filename;
         } catch (IOException e) {
             throw new RuntimeException("Failed to store file!", e);
         }
     }
 
-    // for debugging
     public Path getRootPath() {
         return root;
     }

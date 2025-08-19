@@ -3,6 +3,13 @@ package com.salamgym.controller;
 import com.salamgym.entity.Client;
 import com.salamgym.entity.Coach;
 import com.salamgym.entity.Admin;
+import com.salamgym.entity.Gym;
+import com.salamgym.entity.Booking;
+import com.salamgym.repository.ClientRepository;
+import com.salamgym.repository.CoachRepository;
+import com.salamgym.repository.BookingRepository;
+import com.salamgym.dto.ClientCreationRequest;
+import com.salamgym.dto.CoachCreationRequest;
 import com.salamgym.service.ClientService;
 import com.salamgym.service.CoachService;
 import com.salamgym.service.AdminService;
@@ -12,10 +19,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import com.salamgym.service.AttendanceService;
+import com.salamgym.service.JwtSecretRotationService;
 
 @RestController
 @RequestMapping("/admins")
@@ -24,18 +32,275 @@ public class AdminController {
     private final AdminService adminService;
     private final ClientService clientService;
     private final CoachService coachService;
+    private final ClientRepository clientRepository;
+    private final CoachRepository coachRepository;
+    private final BookingRepository bookingRepository;
+    private final AttendanceService attendanceService;
+    private final JwtSecretRotationService jwtSecretRotationService;
 
-    public AdminController(AdminService adminService, ClientService clientService, CoachService coachService) {
+    public AdminController(AdminService adminService, ClientService clientService, CoachService coachService,
+            ClientRepository clientRepository, CoachRepository coachRepository, BookingRepository bookingRepository,
+            AttendanceService attendanceService, JwtSecretRotationService jwtSecretRotationService) {
         this.adminService = adminService;
         this.clientService = clientService;
         this.coachService = coachService;
+        this.clientRepository = clientRepository;
+        this.coachRepository = coachRepository;
+        this.bookingRepository = bookingRepository;
+        this.attendanceService = attendanceService;
+        this.jwtSecretRotationService = jwtSecretRotationService;
     }
 
-    // ================= ADMIN MANAGEMENT =================
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public List<Admin> getAllAdmins() {
         return adminService.getAllAdmins();
+    }
+
+    // Metrics: totals and current month revenue
+    @GetMapping("/metrics/summary")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> summary() {
+        long totalClients = clientRepository.count();
+        long totalCoaches = coachRepository.count();
+        long activeMemberships = clientRepository.findAll().stream()
+                .filter(c -> c.getMembership() != null && c.getMembership().getEndDate() != null
+                        && !java.time.LocalDate.now().isAfter(c.getMembership().getEndDate()))
+                .count();
+        // current month revenue: count clients with membership endDate in current month
+        // (renewals assumed 100)
+        java.time.LocalDate now = java.time.LocalDate.now();
+        java.time.YearMonth ym = java.time.YearMonth.of(now.getYear(), now.getMonth());
+        long currentMonthMemberships = clientRepository.findAll().stream()
+                .filter(c -> c.getMembership() != null && c.getMembership().getEndDate() != null)
+                .filter(c -> java.time.YearMonth.from(c.getMembership().getEndDate()).equals(ym))
+                .count();
+        double revenueThisMonth = currentMonthMemberships * 100.0;
+        return ResponseEntity.ok(java.util.Map.of(
+                "totalClients", totalClients,
+                "totalCoaches", totalCoaches,
+                "activeMemberships", activeMemberships,
+                "revenueThisMonth", revenueThisMonth));
+    }
+
+    // Monthly performance (last 7 months): client signups and revenue (100 fixed
+    // each)
+    @GetMapping("/metrics/monthly-overview")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> monthlyOverview() {
+        java.time.YearMonth now = java.time.YearMonth.now();
+        java.util.List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
+        for (int i = 6; i >= 0; i--) {
+            java.time.YearMonth ym = now.minusMonths(i);
+            // Approximation: count clients whose membership startDate is in that YearMonth
+            long newClients = clientRepository.findAll().stream()
+                    .filter(c -> c.getMembership() != null && c.getMembership().getStartDate() != null)
+                    .filter(c -> java.time.YearMonth.from(c.getMembership().getStartDate()).equals(ym))
+                    .count();
+            double revenue = newClients * 100.0;
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("year", ym.getYear());
+            row.put("month", ym.getMonthValue());
+            row.put("newClients", newClients);
+            row.put("revenue", revenue);
+            out.add(row);
+        }
+        return ResponseEntity.ok(out);
+    }
+
+    // Bookings: list/filter/search/summary
+    @GetMapping("/bookings")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> adminBookings(@RequestParam(required = false) String status,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) String coachName,
+            @RequestParam(required = false) String clientName) {
+        java.util.List<Booking> bookings = bookingRepository.findAll();
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.ISO_DATE_TIME;
+        if (status != null)
+            bookings = bookings.stream().filter(b -> status.equalsIgnoreCase(b.getStatus())).toList();
+        if (from != null) {
+            java.time.LocalDateTime d = java.time.LocalDateTime.parse(from, f);
+            bookings = bookings.stream()
+                    .filter(b -> b.getServiceDateTime() != null && !b.getServiceDateTime().isBefore(d)).toList();
+        }
+        if (to != null) {
+            java.time.LocalDateTime d = java.time.LocalDateTime.parse(to, f);
+            bookings = bookings.stream()
+                    .filter(b -> b.getServiceDateTime() != null && !b.getServiceDateTime().isAfter(d)).toList();
+        }
+        if (coachName != null && !coachName.isBlank()) {
+            String q = coachName.toLowerCase();
+            bookings = bookings.stream().filter(b -> (b.getCoach() != null
+                    && ((b.getCoach().getFirstName() + " " + b.getCoach().getLastName()).toLowerCase().contains(q))))
+                    .toList();
+        }
+        if (clientName != null && !clientName.isBlank()) {
+            String q = clientName.toLowerCase();
+            bookings = bookings.stream().filter(b -> (b.getClient() != null
+                    && ((b.getClient().getFirstName() + " " + b.getClient().getLastName()).toLowerCase().contains(q))))
+                    .toList();
+        }
+        return ResponseEntity.ok(bookings);
+    }
+
+    @GetMapping("/bookings/summary")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> bookingsSummary() {
+        java.util.List<Booking> bookings = bookingRepository.findAll();
+        long total = bookings.size();
+        long confirmed = bookings.stream().filter(b -> Booking.STATUS_ACCEPTED.equals(b.getStatus())).count();
+        long pending = bookings.stream().filter(b -> Booking.STATUS_PENDING.equals(b.getStatus())).count();
+        long cancelled = bookings.stream().filter(b -> Booking.STATUS_CANCELLED.equals(b.getStatus())).count();
+        return ResponseEntity.ok(java.util.Map.of(
+                "total", total,
+                "confirmed", confirmed,
+                "pending", pending,
+                "cancelled", cancelled));
+    }
+
+    @GetMapping("/bookings/upcoming")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> upcomingBookings() {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        java.util.List<Booking> bookings = bookingRepository.findAll().stream()
+                .filter(b -> Booking.STATUS_ACCEPTED.equals(b.getStatus()))
+                .filter(b -> b.getServiceDateTime() != null && b.getServiceDateTime().isAfter(now))
+                .sorted(java.util.Comparator.comparing(Booking::getServiceDateTime))
+                .toList();
+        return ResponseEntity.ok(bookings);
+    }
+
+    // Client search/filter and membership
+    @GetMapping("/clients/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> adminClientSearch(@RequestParam(required = false) String name,
+            @RequestParam(required = false) Long gymId,
+            @RequestParam(required = false) String email) {
+        java.util.List<Client> base = clientRepository.findAll();
+        if (name != null && !name.isBlank())
+            base = clientRepository.searchByName(name);
+        if (gymId != null)
+            base = base.stream().filter(c -> c.getGym() != null && gymId.equals(c.getGym().getId())).toList();
+        if (email != null && !email.isBlank())
+            base = base.stream().filter(c -> email.equalsIgnoreCase(c.getEmail())).toList();
+        return ResponseEntity.ok(base);
+    }
+
+    // Coach metrics
+    @GetMapping("/metrics/coaches")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> coachMetrics() {
+        long activeCoaches = coachRepository.findAll().stream().filter(Coach::isActive).count();
+        java.time.YearMonth now = java.time.YearMonth.now();
+        long newCoachesThisMonth = coachRepository.findAll().stream()
+                .filter(c -> c.getCreatedAt() != null)
+                .filter(c -> java.time.YearMonth.from(c.getCreatedAt()).equals(now))
+                .count();
+        return ResponseEntity.ok(java.util.Map.of(
+                "activeCoaches", activeCoaches,
+                "newCoachesThisMonth", newCoachesThisMonth));
+    }
+
+    // Membership renewal
+    @PostMapping("/clients/{clientId}/renew-membership")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> renewMembership(@PathVariable Long clientId,
+            @RequestBody java.util.Map<String, Object> request) {
+        try {
+            Client client = clientRepository.findById(clientId)
+                    .orElseThrow(() -> new RuntimeException("Client not found"));
+            String startDateStr = (String) request.get("startDate");
+            java.time.LocalDate startDate = java.time.LocalDate.parse(startDateStr);
+            java.time.LocalDate endDate = startDate.plusMonths(1);
+            double price = 100.0; // Fixed price
+            clientService.renewMembership(clientId, startDate, endDate, price);
+            return ResponseEntity.ok(java.util.Map.of("message", "Membership renewed successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Client membership info
+    @GetMapping("/clients/{clientId}/membership")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getClientMembership(@PathVariable Long clientId) {
+        try {
+            Client client = clientRepository.findById(clientId)
+                    .orElseThrow(() -> new RuntimeException("Client not found"));
+            if (client.getMembership() == null) {
+                return ResponseEntity.ok(java.util.Map.of("message", "No membership found"));
+            }
+            java.time.LocalDate now = java.time.LocalDate.now();
+            long remainingDays = java.time.temporal.ChronoUnit.DAYS.between(now, client.getMembership().getEndDate());
+            boolean isExpired = client.getMembership().getEndDate().isBefore(now);
+            return ResponseEntity.ok(java.util.Map.of(
+                    "membership", client.getMembership(),
+                    "remainingDays", remainingDays,
+                    "isExpired", isExpired,
+                    "expirationDate", client.getMembership().getEndDate()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Create attendance for client
+    @PostMapping("/clients/{clientId}/attendance")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> createAttendance(@PathVariable Long clientId) {
+        try {
+            Client client = clientRepository.findById(clientId)
+                    .orElseThrow(() -> new RuntimeException("Client not found"));
+            com.salamgym.entity.Attendance attendance = new com.salamgym.entity.Attendance();
+            attendance.setUserId(clientId);
+            attendance.setUserFirstName(client.getFirstName());
+            attendance.setUserLastName(client.getLastName());
+            attendance.setCheckedAt(java.time.LocalDateTime.now());
+            // TODO: Set recordedByAdminId from current admin context
+            com.salamgym.entity.Attendance saved = attendanceService.create(attendance);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Get client attendance history
+    @GetMapping("/clients/{clientId}/attendance")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getClientAttendance(@PathVariable Long clientId) {
+        try {
+            java.util.List<com.salamgym.entity.Attendance> attendances = attendanceService.getByUser(clientId);
+            return ResponseEntity.ok(attendances);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    // JWT Secret Management
+    @PostMapping("/jwt/rotate-secret")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> rotateJwtSecret() {
+        try {
+            jwtSecretRotationService.manualRotateSecret();
+            return ResponseEntity.ok(java.util.Map.of("message", "JWT secret rotated successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/jwt/secret-status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getJwtSecretStatus() {
+        try {
+            String secretHash = jwtSecretRotationService.getCurrentSecretHash();
+            return ResponseEntity.ok(java.util.Map.of(
+                    "secretHash", secretHash,
+                    "message", "JWT secret is active and secure"
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(java.util.Map.of("error", e.getMessage()));
+        }
     }
 
     @GetMapping("/{id}")
@@ -46,33 +311,55 @@ public class AdminController {
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 
-    // ================= CLIENT MANAGEMENT =================
-    // Multipart form (file optional) — accepts form fields directly
-    @PostMapping(value = "/clients", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/clients", consumes = { "multipart/form-data" })
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createClientMultipart(
             @ModelAttribute Client client,
+            @RequestParam(value = "gymId", required = true) Long gymId,
             @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
-            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture
-    ) {
+            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture) {
         try {
+            // Set the gym for the client
+            Gym gym = new Gym();
+            gym.setId(gymId);
+            client.setGym(gym);
+
             MultipartFile fileToUse = profileImage != null ? profileImage : profilePicture;
             Client saved = clientService.createClient(client, fileToUse);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        } catch (RuntimeException | IOException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
-    // JSON (no file)
-    @PostMapping(value = "/clients", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/clients", consumes = "application/json")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createClientJson(@RequestBody Client client) {
+    public ResponseEntity<?> createClientJson(@RequestBody ClientCreationRequest request) {
         try {
+            // Validate gymId is provided
+            if (request.getGymId() == null) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("error", "gymId is required"));
+            }
+
+            // Convert DTO to Client entity
+            Client client = new Client();
+            client.setFirstName(request.getFirstName());
+            client.setLastName(request.getLastName());
+            client.setEmail(request.getEmail());
+            client.setPhoneNumber(request.getPhoneNumber());
+            client.setBio(request.getBio());
+            client.setPassword(request.getPassword());
+
+            // Set the gym for the client
+            Gym gym = new Gym();
+            gym.setId(request.getGymId());
+            client.setGym(gym);
+
             Client saved = clientService.createClient(client, null);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        } catch (RuntimeException | IOException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -83,33 +370,119 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
-    // ================= COACH MANAGEMENT =================
-    // Multipart (file optional) — accepts form fields directly
-    @PostMapping(value = "/coaches", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    // Admin update client with form-data
+    @PutMapping(value = "/clients/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createCoachMultipart(
-            @ModelAttribute Coach coach,
+    public ResponseEntity<?> updateClientMultipart(
+            @PathVariable Long id,
+            @ModelAttribute Client client,
+            @RequestParam(value = "gymId", required = false) Long gymId,
             @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
-            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture
-    ) {
+            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture) {
         try {
+            // Handle gym update
+            if (gymId != null) {
+                Gym gym = new Gym();
+                gym.setId(gymId);
+                client.setGym(gym);
+            }
+
             MultipartFile fileToUse = profileImage != null ? profileImage : profilePicture;
-            Coach saved = coachService.createCoach(coach, fileToUse);
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        } catch (RuntimeException | IOException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+            Client saved = clientService.updateClientWithImage(id, client, fileToUse);
+            return ResponseEntity.ok(saved);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 
-    // JSON (no file)
-    @PostMapping(value = "/coaches", consumes = MediaType.APPLICATION_JSON_VALUE)
+    // Admin update client with JSON
+    @PutMapping(value = "/clients/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createCoachJson(@RequestBody Coach coach) {
+    public ResponseEntity<?> updateClientJson(@PathVariable Long id, @RequestBody ClientCreationRequest request) {
         try {
+            // Convert DTO to Client entity
+            Client client = new Client();
+            client.setFirstName(request.getFirstName());
+            client.setLastName(request.getLastName());
+            client.setEmail(request.getEmail());
+            client.setPhoneNumber(request.getPhoneNumber());
+            client.setBio(request.getBio());
+            client.setPassword(request.getPassword());
+
+            // Handle gym update
+            if (request.getGymId() != null) {
+                Gym gym = new Gym();
+                gym.setId(request.getGymId());
+                client.setGym(gym);
+            }
+
+            Client saved = clientService.updateClient(id, client);
+            return ResponseEntity.ok(saved);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping(value = "/coaches", consumes = { "multipart/form-data" })
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> createCoachMultipart(
+            @ModelAttribute Coach coach,
+            @RequestParam(value = "gymId", required = true) Long gymId,
+            @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
+            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture) {
+        try {
+            // Set the gym for the coach
+            Gym gym = new Gym();
+            gym.setId(gymId);
+            coach.setGym(gym);
+
+            MultipartFile fileToUse = profileImage != null ? profileImage : profilePicture;
+            Coach saved = coachService.createCoach(coach, fileToUse);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to process file: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping(value = "/coaches", consumes = "application/json")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> createCoachJson(@RequestBody CoachCreationRequest request) {
+        try {
+            // Validate gymId is provided
+            if (request.getGymId() == null) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("error", "gymId is required"));
+            }
+
+            // Convert DTO to Coach entity
+            Coach coach = new Coach();
+            coach.setFirstName(request.getFirstName());
+            coach.setLastName(request.getLastName());
+            coach.setEmail(request.getEmail());
+            coach.setPhoneNumber(request.getPhoneNumber());
+            coach.setBio(request.getBio());
+            coach.setSpecialties(request.getSpecialties());
+            coach.setCertifications(request.getCertifications());
+            coach.setServices(request.getServices());
+            coach.setAcceptNewClients(request.isAcceptNewClients());
+            coach.setActive(request.isActive());
+            coach.setPassword(request.getPassword());
+
+            // Set the gym for the coach
+            Gym gym = new Gym();
+            gym.setId(request.getGymId());
+            coach.setGym(gym);
+
             Coach saved = coachService.createCoach(coach, null);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        } catch (RuntimeException | IOException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to process request: " + e.getMessage()));
         }
     }
 
@@ -120,7 +493,67 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
-    // ================= SEARCH FOR ADMIN =================
+    // Admin update coach with form-data
+    @PutMapping(value = "/coaches/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> updateCoachMultipart(
+            @PathVariable Long id,
+            @ModelAttribute Coach coach,
+            @RequestParam(value = "gymId", required = false) Long gymId,
+            @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
+            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture) {
+        try {
+            // Handle gym update
+            if (gymId != null) {
+                Gym gym = new Gym();
+                gym.setId(gymId);
+                coach.setGym(gym);
+            }
+
+            MultipartFile fileToUse = profileImage != null ? profileImage : profilePicture;
+            Coach saved = coachService.updateCoachWithImage(id, coach, fileToUse);
+            return ResponseEntity.ok(saved);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to process file: " + e.getMessage()));
+        }
+    }
+
+    // Admin update coach with JSON
+    @PutMapping(value = "/coaches/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> updateCoachJson(@PathVariable Long id, @RequestBody CoachCreationRequest request) {
+        try {
+            // Convert DTO to Coach entity
+            Coach coach = new Coach();
+            coach.setFirstName(request.getFirstName());
+            coach.setLastName(request.getLastName());
+            coach.setEmail(request.getEmail());
+            coach.setPhoneNumber(request.getPhoneNumber());
+            coach.setBio(request.getBio());
+            coach.setSpecialties(request.getSpecialties());
+            coach.setCertifications(request.getCertifications());
+            coach.setServices(request.getServices());
+            coach.setAcceptNewClients(request.isAcceptNewClients());
+            coach.setActive(request.isActive());
+            coach.setPassword(request.getPassword());
+
+            // Handle gym update
+            if (request.getGymId() != null) {
+                Gym gym = new Gym();
+                gym.setId(request.getGymId());
+                coach.setGym(gym);
+            }
+
+            Coach saved = coachService.updateCoach(id, coach);
+            return ResponseEntity.ok(saved);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @GetMapping("/clients/search")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<Client>> searchClients(@RequestParam String name) {

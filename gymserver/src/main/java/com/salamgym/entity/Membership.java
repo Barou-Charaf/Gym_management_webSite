@@ -1,8 +1,8 @@
-// Membership.java
 package com.salamgym.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDate;
 
 @Entity
@@ -16,17 +16,19 @@ public class Membership {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // start date of the membership (inclusive)
     private LocalDate startDate;
+
+    // end date (exclusive or inclusive depending how you interpret it)
     private LocalDate endDate;
+
+    // optional membership type (monthly, promo, etc.)
     private String type;
-    private double price;
 
-    public boolean isExpired() {
-        return LocalDate.now().isAfter(endDate);
-    }
+    // price of the membership
+    private Double price;
 
-    public void renew(int durationInDays) {
-        this.startDate = LocalDate.now();
-        this.endDate = this.startDate.plusDays(durationInDays);
+    public void setPrice(double price) {
+        this.price = price;
     }
 }

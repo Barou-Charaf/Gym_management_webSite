@@ -1,12 +1,10 @@
 package com.salamgym.config;
 
-import com.salamgym.security.CustomUserDetailsService;
 import com.salamgym.security.JwtAuthFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -21,51 +19,61 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
-    private final CustomUserDetailsService customUserDetailsService;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, CustomUserDetailsService customUserDetailsService) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
-        this.customUserDetailsService = customUserDetailsService;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())
-         .authorizeHttpRequests(auth -> auth
+        // order and specificity matters: put open/public matchers first, then authenticated, then role-required
+        http
+            .csrf(csrf -> csrf.disable())
+            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                // public: auth endpoints + static resources
                 .requestMatchers("/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/coaches/**").permitAll()      // public read for coaches
-                .requestMatchers("/coaches/search").permitAll()
-                .requestMatchers("/uploads/**").permitAll()                    // allow uploaded pictures
-                .requestMatchers(HttpMethod.PUT, "/clients/**").authenticated() // allow authenticated users to PUT (we check ownership inside controllers)
-                .requestMatchers(HttpMethod.PUT, "/coaches/**").authenticated()
-                .requestMatchers("/admins/**").hasRole("ADMIN")
-                .requestMatchers("/clients/**").hasRole("ADMIN")
-                .requestMatchers("/coaches/**").hasRole("ADMIN")
-                .anyRequest().authenticated()
-         )
-         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                .requestMatchers("/uploads/**", "/favicon.ico", "/error", "/webjars/**").permitAll()
 
-        http.authenticationProvider(authenticationProvider());
+                // public GET endpoints for coaches (list, search, get by id)
+                .requestMatchers(HttpMethod.GET, "/coaches/**").permitAll()
+
+                // allow authenticated users to GET/PUT client and coach by id and change password.
+                // Controller will enforce owner vs admin checks where necessary.
+                .requestMatchers(HttpMethod.GET, "/clients/*").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/clients/*").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/clients/*/password").authenticated()
+
+                .requestMatchers(HttpMethod.PUT, "/coaches/*").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/coaches/*/password").authenticated()
+                .requestMatchers(HttpMethod.GET, "/clients/me").authenticated()
+                .requestMatchers(HttpMethod.GET, "/coaches/me").authenticated()
+
+                // Admin-only actions (creation via /admins/** or POST/DELETE routes)
+                .requestMatchers("/admins/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/clients").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/coaches").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/clients/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/coaches/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/clients").hasRole("ADMIN") // list clients only for admin
+
+                // everything else requires authentication
+                .anyRequest().authenticated()
+            );
+
+        // place JWT filter before username/password auth filter
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
     @Bean
-    public DaoAuthenticationProvider authenticationProvider() {
-         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-         provider.setUserDetailsService(customUserDetailsService);
-         provider.setPasswordEncoder(passwordEncoder());
-         return provider;
-    }
-
-    @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-         return config.getAuthenticationManager();
+        return config.getAuthenticationManager();
     }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-         return new BCryptPasswordEncoder();
+        return new BCryptPasswordEncoder();
     }
 }

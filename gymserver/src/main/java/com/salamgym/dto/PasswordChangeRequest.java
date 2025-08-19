@@ -1,7 +1,7 @@
 package com.salamgym.dto;
 
 public class PasswordChangeRequest {
-    private String currentPassword; // optional for admins
+    private String currentPassword;
     private String newPassword;
 
     public PasswordChangeRequest() {}

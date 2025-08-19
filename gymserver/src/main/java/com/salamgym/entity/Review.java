@@ -3,7 +3,9 @@ package com.salamgym.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import java.time.LocalDate;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -16,15 +18,26 @@ public class Review {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private int rating;
-    private String comment;
-    private LocalDate date;
+    @Column(nullable = false)
+    private int rating; // 1-5 stars
 
-    @ManyToOne
-    @JoinColumn(name = "reviewer_id")
+    private String comment;
+
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "reviewer_id", nullable = false)
+    @JsonIgnore
     private Client reviewer;
 
-    @ManyToOne
-    @JoinColumn(name = "coach_id")
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "coach_id", nullable = false)
+    @JsonBackReference
     private Coach coach;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+    }
 }

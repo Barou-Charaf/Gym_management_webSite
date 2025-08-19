@@ -5,7 +5,6 @@ import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
@@ -18,14 +17,27 @@ public class JwtUtil {
     private final long EXPIRATION_TIME = 1000L * 60 * 60 * 24; // 24 hours
 
     private Key getSigningKey() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes(StandardCharsets.UTF_8));
+        // Keys.hmacShaKeyFor requires >= 32 bytes. If a short secret is provided, fail early.
+        byte[] keyBytes = SECRET_KEY.getBytes();
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT secret must be at least 32 bytes long. Current length: " + keyBytes.length);
+        }
+        return Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    /**
+     * Update the JWT secret key (for rotation)
+     */
+    public void updateSecret(String newSecret) {
+        this.SECRET_KEY = newSecret;
     }
 
     public String generateToken(String username, String role) {
-        // store role without ROLE_ prefix (we will pass cleaned role from AuthController)
+        // store role without ROLE_ prefix (simple)
+        String bareRole = (role == null) ? "" : role.replace("ROLE_", "");
         return Jwts.builder()
                 .setSubject(username)
-                .claim("role", role)
+                .claim("role", bareRole)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)

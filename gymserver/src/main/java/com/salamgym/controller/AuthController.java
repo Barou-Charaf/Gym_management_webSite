@@ -2,16 +2,23 @@ package com.salamgym.controller;
 
 import com.salamgym.security.JwtUtil;
 import com.salamgym.security.CustomUserDetailsService;
+import com.salamgym.service.EmailService;
+import com.salamgym.service.ClientService;
+import com.salamgym.service.CoachService;
+import com.salamgym.entity.Client;
+import com.salamgym.entity.Coach;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
@@ -20,13 +27,25 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final CustomUserDetailsService userDetailsService;
     private final JwtUtil jwtUtil;
+    private final EmailService emailService;
+    private final ClientService clientService;
+    private final CoachService coachService;
+    private final PasswordEncoder passwordEncoder;
 
     public AuthController(AuthenticationManager authenticationManager,
                           CustomUserDetailsService userDetailsService,
-                          JwtUtil jwtUtil) {
+                          JwtUtil jwtUtil,
+                          EmailService emailService,
+                          ClientService clientService,
+                          CoachService coachService,
+                          PasswordEncoder passwordEncoder) {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
         this.jwtUtil = jwtUtil;
+        this.emailService = emailService;
+        this.clientService = clientService;
+        this.coachService = coachService;
+        this.passwordEncoder = passwordEncoder;
     }
 
 @PostMapping("/login")
@@ -60,6 +79,64 @@ public ResponseEntity<?> login(@RequestBody Map<String, String> request) {
     }
 }
 
+@PostMapping("/logout")
+public ResponseEntity<?> logout(@RequestBody Map<String, String> request) {
+    try {
+        String token = request.get("token");
+        if (token != null && !token.isEmpty()) {
+            // In a more sophisticated implementation, you might want to blacklist the token
+            // For now, we'll just return success as JWT tokens are stateless
+            return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+        } else {
+            return ResponseEntity.badRequest().body(Map.of("error", "Token is required"));
+        }
+    } catch (Exception ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
+    }
+}
+
+@PostMapping("/reset-password")
+public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
+    try {
+        String email = request.get("email");
+        if (email == null || email.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email is required"));
+        }
+
+        // Check if user exists (client or coach)
+        java.util.Optional<Client> clientOpt = clientService.findByEmail(email);
+        java.util.Optional<Coach> coachOpt = coachService.findByEmail(email);
+
+        if (clientOpt.isEmpty() && coachOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "User not found"));
+        }
+
+        // Generate new password
+        String newPassword = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String encodedPassword = passwordEncoder.encode(newPassword);
+
+        // Update password based on user type
+        if (clientOpt.isPresent()) {
+            Client client = clientOpt.get();
+            client.setPassword(encodedPassword);
+            clientService.updateClient(client.getId(), client);
+            
+            // Send email to client
+            emailService.sendPasswordResetEmail(email, client.getFirstName(), newPassword);
+        } else {
+            Coach coach = coachOpt.get();
+            coach.setPassword(encodedPassword);
+            coachService.updateCoach(coach.getId(), coach);
+            
+            // Send email to coach
+            emailService.sendPasswordResetEmail(email, coach.getFirstName(), newPassword);
+        }
+
+        return ResponseEntity.ok(Map.of("message", "Password reset email sent successfully"));
+    } catch (Exception ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
+    }
+}
 
     
     @GetMapping("/ping")
