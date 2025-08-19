@@ -71,8 +71,8 @@ const ClientDashboard = () => {
                                     to={item.path}
                                     onClick={() => setActiveTab(item.id)}
                                     className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${activeTab === item.id
-                                            ? 'bg-gray-100 text-[#c53445]'
-                                            : 'text-gray-700 hover:bg-gray-50 hover:text-[#c53445]'
+                                        ? 'bg-gray-100 text-[#c53445]'
+                                        : 'text-gray-700 hover:bg-gray-50 hover:text-[#c53445]'
                                         }`}
                                 >
                                     <i className={`${item.icon} w-5 h-5`}></i>

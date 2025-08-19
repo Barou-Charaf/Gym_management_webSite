@@ -18,7 +18,7 @@ export const AuthProvider = ({ children }) => {
         // Check if user is logged in on app start
         const token = localStorage.getItem('token');
         const userData = localStorage.getItem('user');
-        
+
         if (token && userData) {
             try {
                 setUser(JSON.parse(userData));

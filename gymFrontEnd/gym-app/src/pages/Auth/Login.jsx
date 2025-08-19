@@ -32,7 +32,7 @@ const Login = () => {
             // Mock login logic - in real app, this would be an API call
             // For demo purposes, we'll simulate different user roles based on email
             let userData, token;
-            
+
             if (data.email.includes('client')) {
                 userData = {
                     id: 1,
@@ -70,7 +70,7 @@ const Login = () => {
 
             login(userData, token);
             toast.success(`Welcome back, ${userData.name}!`);
-            
+
             // Redirect based on role
             if (userData.role === 'client') {
                 navigate('/dashboard');
