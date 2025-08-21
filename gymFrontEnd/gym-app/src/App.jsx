@@ -5,6 +5,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
+
 // Import components
 import Home from './pages/Home';
 import Trainers from './pages/Trainers';
@@ -66,6 +67,7 @@ function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<div className="p-8 text-center"><h1 className="text-2xl font-bold">Register Page - Coming Soon</h1></div>} />
               <Route path="/trainers/:trainerId" element={<TrainerProfile />} />
+
 
               {/* Client Dashboard Routes - Protected */}
               <Route path="/dashboard" element={

@@ -13,6 +13,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Configuration
 @EnableMethodSecurity
@@ -26,40 +31,43 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // order and specificity matters: put open/public matchers first, then authenticated, then role-required
+        // order and specificity matters: put open/public matchers first, then
+        // authenticated, then role-required
         http
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                // public: auth endpoints + static resources
-                .requestMatchers("/auth/**").permitAll()
-                .requestMatchers("/uploads/**", "/favicon.ico", "/error", "/webjars/**").permitAll()
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // public: auth endpoints + static resources
+                        .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/uploads/**", "/favicon.ico", "/error", "/webjars/**").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                // public GET endpoints for coaches (list, search, get by id)
-                .requestMatchers(HttpMethod.GET, "/coaches/**").permitAll()
+                        // public GET endpoints for coaches (list, search, get by id)
+                        .requestMatchers(HttpMethod.GET, "/coaches/**").permitAll()
 
-                // allow authenticated users to GET/PUT client and coach by id and change password.
-                // Controller will enforce owner vs admin checks where necessary.
-                .requestMatchers(HttpMethod.GET, "/clients/*").authenticated()
-                .requestMatchers(HttpMethod.PUT, "/clients/*").authenticated()
-                .requestMatchers(HttpMethod.PUT, "/clients/*/password").authenticated()
+                        // allow authenticated users to GET/PUT client and coach by id and change
+                        // password.
+                        // Controller will enforce owner vs admin checks where necessary.
+                        .requestMatchers(HttpMethod.GET, "/clients/*").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/clients/*").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/clients/*/password").authenticated()
 
-                .requestMatchers(HttpMethod.PUT, "/coaches/*").authenticated()
-                .requestMatchers(HttpMethod.PUT, "/coaches/*/password").authenticated()
-                .requestMatchers(HttpMethod.GET, "/clients/me").authenticated()
-                .requestMatchers(HttpMethod.GET, "/coaches/me").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/coaches/*").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/coaches/*/password").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/clients/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/coaches/me").authenticated()
 
-                // Admin-only actions (creation via /admins/** or POST/DELETE routes)
-                .requestMatchers("/admins/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/clients").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.POST, "/coaches").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/clients/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/coaches/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/clients").hasRole("ADMIN") // list clients only for admin
+                        // Admin-only actions (creation via /admins/** or POST/DELETE routes)
+                        .requestMatchers("/admins/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/clients").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/coaches").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/clients/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/coaches/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/clients").hasRole("ADMIN") // list clients only for admin
 
-                // everything else requires authentication
-                .anyRequest().authenticated()
-            );
+                        // everything else requires authentication
+                        .anyRequest().authenticated());
 
         // place JWT filter before username/password auth filter
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -75,5 +83,21 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+        configuration
+                .setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"));
+        configuration.setExposedHeaders(List.of("Authorization"));
+        configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 }

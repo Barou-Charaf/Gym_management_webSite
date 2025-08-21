@@ -10,6 +10,9 @@ import {
     Tooltip,
     Legend,
 } from 'chart.js';
+import { useState, useEffect } from 'react';
+import { adminApi } from '../../services/adminApi';
+import { toast } from 'react-toastify';
 
 ChartJS.register(
     CategoryScale,
@@ -23,19 +26,70 @@ ChartJS.register(
 );
 
 const AdminMainDashboard = () => {
+    const [summary, setSummary] = useState(null);
+    const [monthlyData, setMonthlyData] = useState([]);
+    const [coachMetrics, setCoachMetrics] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchDashboardData = async () => {
+            try {
+                setLoading(true);
+                const [summaryRes, monthlyRes, coachRes] = await Promise.all([
+                    adminApi.getSummary(),
+                    adminApi.getMonthlyOverview(),
+                    adminApi.getCoachMetrics()
+                ]);
+
+                setSummary(summaryRes.data);
+                setMonthlyData(monthlyRes.data);
+                setCoachMetrics(coachRes.data);
+            } catch (error) {
+                console.error('Error fetching dashboard data:', error);
+                toast.error('Failed to load dashboard data');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchDashboardData();
+    }, []);
     const kpis = [
-        { title: 'Total Clients', value: '1,250', sub: '+15% from last month', icon: 'fas fa-users' },
-        { title: 'Total Coaches', value: '45', sub: '+2 new this quarter', icon: 'fas fa-user-tie' },
-        { title: 'Active Memberships', value: '980', sub: '90% retention rate', icon: 'fas fa-id-card' },
-        { title: 'Revenue This Month', value: '$120,500', sub: '+8% vs. target', icon: 'fas fa-dollar-sign' },
+        {
+            title: 'Total Clients',
+            value: summary?.totalClients || '0',
+            sub: 'Active registered clients',
+            icon: 'fas fa-users'
+        },
+        {
+            title: 'Total Coaches',
+            value: summary?.totalCoaches || '0',
+            sub: `${coachMetrics?.newCoachesThisMonth || 0} new this month`,
+            icon: 'fas fa-user-tie'
+        },
+        {
+            title: 'Active Memberships',
+            value: summary?.activeMemberships || '0',
+            sub: 'Current valid memberships',
+            icon: 'fas fa-id-card'
+        },
+        {
+            title: 'Revenue This Month',
+            value: `$${(summary?.revenueThisMonth || 0).toLocaleString()}`,
+            sub: 'Monthly revenue',
+            icon: 'fas fa-dollar-sign'
+        },
     ];
 
     const barData = {
-        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        labels: monthlyData.map(item => {
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            return monthNames[item.month - 1];
+        }),
         datasets: [
             {
                 label: 'New Sign-ups',
-                data: [110, 150, 130, 170, 145, 190],
+                data: monthlyData.map(item => item.newClients),
                 backgroundColor: '#c53445',
                 borderRadius: 6,
             },
@@ -44,11 +98,14 @@ const AdminMainDashboard = () => {
     const barOptions = { responsive: true, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } };
 
     const lineData = {
-        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+        labels: monthlyData.map(item => {
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            return monthNames[item.month - 1];
+        }),
         datasets: [
             {
                 label: 'Revenue',
-                data: [95, 108, 104, 120, 113, 125],
+                data: monthlyData.map(item => item.revenue),
                 borderColor: '#c53445',
                 backgroundColor: 'rgba(197,52,69,0.08)',
                 tension: 0.4,
@@ -72,6 +129,14 @@ const AdminMainDashboard = () => {
         { icon: 'fas fa-dumbbell', label: 'Manage Equipment' },
         { icon: 'fas fa-plus-square', label: 'Add New Product' },
     ];
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#c53445]"></div>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-8">

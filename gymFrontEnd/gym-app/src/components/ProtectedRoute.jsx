@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute = ({ children, requiredRole = null }) => {
-    const { isAuthenticated, hasRole, loading } = useAuth();
+    const { isAuthenticated, hasRole, loading, user } = useAuth();
     const location = useLocation();
 
     if (loading) {
@@ -18,9 +18,11 @@ const ProtectedRoute = ({ children, requiredRole = null }) => {
         return <Navigate to="/login" state={{ from: location }} replace />;
     }
 
-    if (requiredRole && !hasRole(requiredRole)) {
-        // Redirect to unauthorized page or appropriate dashboard
-        return <Navigate to="/unauthorized" replace />;
+    if (requiredRole) {
+        const hasRequiredRole = user && String(user.role).toLowerCase() === String(requiredRole).toLowerCase();
+        if (!hasRequiredRole) {
+            return <Navigate to="/unauthorized" replace />;
+        }
     }
 
     return children;

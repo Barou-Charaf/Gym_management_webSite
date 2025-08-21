@@ -1,6 +1,8 @@
 package com.salamgym.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,7 +13,9 @@ public class Equipment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Name is required")
     private String name;
+
     private String category;
 
     @Column(columnDefinition = "TEXT")
@@ -19,8 +23,11 @@ public class Equipment {
 
     private String imageUrl;
     private String status; // available, in_use, under_maintenance
-    private String condition; // new, used
 
+    @Column(name = "equipment_condition")
+    private String equipmentCondition; // new, used (renamed from 'condition' to avoid MySQL reserved keyword)
+
+    @NotNull
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public Equipment() {
@@ -75,12 +82,21 @@ public class Equipment {
         this.status = status;
     }
 
+    public String getEquipmentCondition() {
+        return equipmentCondition;
+    }
+
+    public void setEquipmentCondition(String equipmentCondition) {
+        this.equipmentCondition = equipmentCondition;
+    }
+
+    // Keep the old getter/setter for backward compatibility
     public String getCondition() {
-        return condition;
+        return equipmentCondition;
     }
 
     public void setCondition(String condition) {
-        this.condition = condition;
+        this.equipmentCondition = condition;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -5,6 +5,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
+import { authApi } from '../../services/authApi';
 
 const schema = yup.object({
     email: yup.string().email('Please enter a valid email').required('Email is required'),
@@ -29,58 +30,29 @@ const Login = () => {
     const onSubmit = async (data) => {
         setIsLoading(true);
         try {
-            // Mock login logic - in real app, this would be an API call
-            // For demo purposes, we'll simulate different user roles based on email
-            let userData, token;
+            // Use real authentication from AuthContext
+            const result = await login({
+                email: data.email,
+                password: data.password
+            });
 
-            if (data.email.includes('client')) {
-                userData = {
-                    id: 1,
-                    name: 'Sarah M',
-                    email: data.email,
-                    role: 'client'
-                };
-                token = 'client-token-123';
-            } else if (data.email.includes('coach')) {
-                userData = {
-                    id: 2,
-                    name: 'John Doe',
-                    email: data.email,
-                    role: 'coach'
-                };
-                token = 'coach-token-456';
-            } else if (data.email.includes('admin')) {
-                userData = {
-                    id: 3,
-                    name: 'Admin User',
-                    email: data.email,
-                    role: 'admin'
-                };
-                token = 'admin-token-789';
-            } else {
-                // Default to client
-                userData = {
-                    id: 1,
-                    name: 'Sarah M',
-                    email: data.email,
-                    role: 'client'
-                };
-                token = 'client-token-123';
-            }
-
-            login(userData, token);
-            toast.success(`Welcome back, ${userData.name}!`);
+            toast.success(`Welcome back, ${result.user.name}!`);
 
             // Redirect based on role
-            if (userData.role === 'client') {
+            if (result.user.role === 'CLIENT' || result.user.role === 'client') {
                 navigate('/dashboard');
-            } else if (userData.role === 'coach') {
+            } else if (result.user.role === 'COACH' || result.user.role === 'coach') {
                 navigate('/coach-dashboard');
-            } else if (userData.role === 'admin') {
+            } else if (result.user.role === 'ADMIN' || result.user.role === 'admin') {
                 navigate('/admin-dashboard');
+            } else {
+                // Default to client dashboard
+                navigate('/dashboard');
             }
         } catch (error) {
-            toast.error('Login failed. Please try again.');
+            console.error('Login error:', error);
+            const errorMessage = error.response?.data?.error || 'Login failed. Please try again.';
+            toast.error(errorMessage);
         } finally {
             setIsLoading(false);
         }

@@ -20,6 +20,13 @@ public class EquipmentService {
     }
 
     public Equipment create(Equipment e, MultipartFile image) throws IOException {
+        if (e == null) {
+            throw new IllegalArgumentException("Equipment cannot be null");
+        }
+        if (e.getName() == null || e.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Equipment name is required");
+        }
+
         if (image != null && !image.isEmpty()) {
             String url = fileStorageService.saveProfilePicture(image);
             e.setImageUrl(url);
@@ -28,17 +35,24 @@ public class EquipmentService {
     }
 
     public Equipment update(Long id, Equipment updated, MultipartFile image) throws IOException {
+        if (updated == null) {
+            throw new IllegalArgumentException("Updated equipment cannot be null");
+        }
+        if (updated.getName() == null || updated.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Equipment name is required");
+        }
+
         return repo.findById(id).map(existing -> {
             existing.setName(updated.getName());
             existing.setCategory(updated.getCategory());
             existing.setDescription(updated.getDescription());
             existing.setStatus(updated.getStatus());
-            existing.setCondition(updated.getCondition());
+            existing.setEquipmentCondition(updated.getEquipmentCondition());
             if (image != null && !image.isEmpty()) {
                 existing.setImageUrl(fileStorageService.saveProfilePicture(image));
             }
             return repo.save(existing);
-        }).orElseThrow(() -> new RuntimeException("Equipment not found"));
+        }).orElseThrow(() -> new RuntimeException("Equipment not found with id: " + id));
     }
 
     public List<Equipment> all() {
@@ -57,6 +71,10 @@ public class EquipmentService {
         return repo.findByCategoryIgnoreCase(cat);
     }
 
+    public List<Equipment> filterByCondition(String condition) {
+        return repo.findByEquipmentConditionIgnoreCase(condition);
+    }
+
     public List<Equipment> filter(String name, String category, String status, String condition) {
         List<Equipment> list = repo.findAll();
         if (name != null && !name.isBlank()) {
@@ -70,7 +88,8 @@ public class EquipmentService {
             list = list.stream().filter(e -> e.getStatus() != null && e.getStatus().equalsIgnoreCase(status)).toList();
         }
         if (condition != null && !condition.isBlank()) {
-            list = list.stream().filter(e -> e.getCondition() != null && e.getCondition().equalsIgnoreCase(condition))
+            list = list.stream().filter(
+                    e -> e.getEquipmentCondition() != null && e.getEquipmentCondition().equalsIgnoreCase(condition))
                     .toList();
         }
         return list;

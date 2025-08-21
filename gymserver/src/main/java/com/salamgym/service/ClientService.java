@@ -17,6 +17,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.logging.Logger;
+import com.salamgym.entity.Booking;
+import com.salamgym.repository.BookingRepository;
+import com.salamgym.entity.ChatMessage;
+import com.salamgym.repository.ChatMessageRepository;
+import com.salamgym.entity.Review;
+import com.salamgym.repository.ReviewRepository;
+import com.salamgym.service.EmailService;
+import com.salamgym.service.FileStorageService;
 
 @Service
 public class ClientService {
@@ -31,6 +39,9 @@ public class ClientService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final EmailValidationService emailValidationService;
+    private final BookingRepository bookingRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final ReviewRepository reviewRepository;
 
     public ClientService(ClientRepository clientRepository,
             MembershipRepository membershipRepository,
@@ -39,7 +50,10 @@ public class ClientService {
             FileStorageService fileStorageService,
             PasswordEncoder passwordEncoder,
             EmailService emailService,
-            EmailValidationService emailValidationService) {
+            EmailValidationService emailValidationService,
+            BookingRepository bookingRepository,
+            ChatMessageRepository chatMessageRepository,
+            ReviewRepository reviewRepository) {
         this.clientRepository = clientRepository;
         this.membershipRepository = membershipRepository;
         this.userRepository = userRepository;
@@ -48,6 +62,9 @@ public class ClientService {
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.emailValidationService = emailValidationService;
+        this.bookingRepository = bookingRepository;
+        this.chatMessageRepository = chatMessageRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     public List<Client> getAllClients() {
@@ -227,6 +244,28 @@ public class ClientService {
     }
 
     public void deleteClient(Long id) {
+        Client client = clientRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Client not found"));
+
+        // Delete related reviews written by this client (reviewer)
+        List<Review> reviewsByClient = reviewRepository.findByReviewer(client);
+        if (!reviewsByClient.isEmpty()) {
+            reviewRepository.deleteAll(reviewsByClient);
+        }
+
+        // Delete related bookings first
+        List<Booking> bookings = bookingRepository.findByClient_Id(id);
+        if (!bookings.isEmpty()) {
+            bookingRepository.deleteAll(bookings);
+        }
+
+        // Delete related chat messages
+        List<ChatMessage> chatMessages = chatMessageRepository.findByClientId(id);
+        if (!chatMessages.isEmpty()) {
+            chatMessageRepository.deleteAll(chatMessages);
+        }
+
+        // Now delete the client
         clientRepository.deleteById(id);
     }
 

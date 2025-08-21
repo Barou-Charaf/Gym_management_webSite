@@ -11,6 +11,9 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     List<ChatMessage> findByClient_IdAndCoach_IdOrderByCreatedAtAsc(Long clientId, Long coachId);
 
+    @Query("SELECT m FROM ChatMessage m WHERE m.client.id = :clientId")
+    List<ChatMessage> findByClientId(@Param("clientId") Long clientId);
+
     @Query("SELECT COUNT(m) FROM ChatMessage m WHERE m.coach.id = :coachId AND m.readFlag = false")
     long countUnreadForCoach(@Param("coachId") Long coachId);
 

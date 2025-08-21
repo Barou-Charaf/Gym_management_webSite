@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Map;
 import com.salamgym.service.AttendanceService;
 import com.salamgym.service.JwtSecretRotationService;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @RestController
 @RequestMapping("/admins")
@@ -37,10 +39,12 @@ public class AdminController {
     private final BookingRepository bookingRepository;
     private final AttendanceService attendanceService;
     private final JwtSecretRotationService jwtSecretRotationService;
+    private final PasswordEncoder passwordEncoder;
 
     public AdminController(AdminService adminService, ClientService clientService, CoachService coachService,
             ClientRepository clientRepository, CoachRepository coachRepository, BookingRepository bookingRepository,
-            AttendanceService attendanceService, JwtSecretRotationService jwtSecretRotationService) {
+            AttendanceService attendanceService, JwtSecretRotationService jwtSecretRotationService,
+            PasswordEncoder passwordEncoder) {
         this.adminService = adminService;
         this.clientService = clientService;
         this.coachService = coachService;
@@ -49,6 +53,7 @@ public class AdminController {
         this.bookingRepository = bookingRepository;
         this.attendanceService = attendanceService;
         this.jwtSecretRotationService = jwtSecretRotationService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping
@@ -176,15 +181,45 @@ public class AdminController {
     @GetMapping("/clients/search")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> adminClientSearch(@RequestParam(required = false) String name,
+            @RequestParam(required = false) String firstName,
+            @RequestParam(required = false) String lastName,
+            @RequestParam(required = false) Long clientId,
             @RequestParam(required = false) Long gymId,
             @RequestParam(required = false) String email) {
         java.util.List<Client> base = clientRepository.findAll();
-        if (name != null && !name.isBlank())
+
+        // Search by client ID (exact match)
+        if (clientId != null) {
+            base = base.stream().filter(c -> clientId.equals(c.getId())).toList();
+        }
+
+        // Search by name (existing functionality)
+        if (name != null && !name.isBlank()) {
             base = clientRepository.searchByName(name);
-        if (gymId != null)
+        }
+
+        // Search by first name
+        if (firstName != null && !firstName.isBlank()) {
+            base = base.stream().filter(c -> c.getFirstName() != null &&
+                    c.getFirstName().toLowerCase().contains(firstName.toLowerCase())).toList();
+        }
+
+        // Search by last name
+        if (lastName != null && !lastName.isBlank()) {
+            base = base.stream().filter(c -> c.getLastName() != null &&
+                    c.getLastName().toLowerCase().contains(lastName.toLowerCase())).toList();
+        }
+
+        // Filter by gym
+        if (gymId != null) {
             base = base.stream().filter(c -> c.getGym() != null && gymId.equals(c.getGym().getId())).toList();
-        if (email != null && !email.isBlank())
+        }
+
+        // Filter by email
+        if (email != null && !email.isBlank()) {
             base = base.stream().filter(c -> email.equalsIgnoreCase(c.getEmail())).toList();
+        }
+
         return ResponseEntity.ok(base);
     }
 
@@ -285,7 +320,8 @@ public class AdminController {
             jwtSecretRotationService.manualRotateSecret();
             return ResponseEntity.ok(java.util.Map.of("message", "JWT secret rotated successfully"));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(java.util.Map.of("error", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(java.util.Map.of("error", e.getMessage()));
         }
     }
 
@@ -296,10 +332,10 @@ public class AdminController {
             String secretHash = jwtSecretRotationService.getCurrentSecretHash();
             return ResponseEntity.ok(java.util.Map.of(
                     "secretHash", secretHash,
-                    "message", "JWT secret is active and secure"
-            ));
+                    "message", "JWT secret is active and secure"));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(java.util.Map.of("error", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(java.util.Map.of("error", e.getMessage()));
         }
     }
 
@@ -554,13 +590,6 @@ public class AdminController {
         }
     }
 
-    @GetMapping("/clients/search")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Client>> searchClients(@RequestParam String name) {
-        List<Client> result = clientService.searchClientsByName(name);
-        return ResponseEntity.ok(result);
-    }
-
     @GetMapping("/coaches/search")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<Coach>> searchCoachesAdmin(@RequestParam String name) {
@@ -571,8 +600,52 @@ public class AdminController {
     @GetMapping("/search")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> searchAllUsers(@RequestParam String name) {
-        List<Client> clients = clientService.searchClientsByName(name);
-        List<Coach> coaches = coachService.searchCoachesByName(name);
-        return ResponseEntity.ok(Map.of("clients", clients, "coaches", coaches));
+        java.util.List<Client> clients = clientRepository.searchByName(name);
+        java.util.List<Coach> coaches = coachRepository.searchByName(name);
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        result.put("clients", clients);
+        result.put("coaches", coaches);
+        return ResponseEntity.ok(result);
+    }
+
+    // Admin password change
+    @PutMapping("/change-password")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> changeAdminPassword(@RequestBody java.util.Map<String, String> request,
+            Authentication authentication) {
+        try {
+            String currentPassword = request.get("currentPassword");
+            String newPassword = request.get("newPassword");
+
+            if (currentPassword == null || newPassword == null || currentPassword.isEmpty() || newPassword.isEmpty()) {
+                return ResponseEntity.badRequest()
+                        .body(java.util.Map.of("error", "Current password and new password are required"));
+            }
+
+            // Get admin by email
+            String adminEmail = authentication.getName();
+            java.util.Optional<Admin> adminOpt = adminService.findByEmail(adminEmail);
+
+            if (adminOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of("error", "Admin not found"));
+            }
+
+            Admin admin = adminOpt.get();
+
+            // Verify current password
+            if (!passwordEncoder.matches(currentPassword, admin.getPassword())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(java.util.Map.of("error", "Current password is incorrect"));
+            }
+
+            // Update password
+            admin.setPassword(passwordEncoder.encode(newPassword));
+            adminService.updateAdmin(admin.getId(), admin);
+
+            return ResponseEntity.ok(java.util.Map.of("message", "Password changed successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(java.util.Map.of("error", e.getMessage()));
+        }
     }
 }

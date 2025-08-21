@@ -17,12 +17,17 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         try {
+            // Get the parent directory of profile-pictures (the uploads directory)
             Path uploadPath = Paths.get(uploadDirProperty).toAbsolutePath().normalize();
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
+            Path parentPath = uploadPath.getParent(); // This will be the uploads directory
+
+            if (!Files.exists(parentPath)) {
+                Files.createDirectories(parentPath);
             }
+
+            // Map /uploads/** to the uploads directory (parent of profile-pictures)
             registry.addResourceHandler("/uploads/**")
-                    .addResourceLocations("file:" + uploadPath.toString() + "/");
+                    .addResourceLocations("file:" + parentPath.toString() + "/");
         } catch (Exception e) {
             throw new RuntimeException("Could not configure uploads folder", e);
         }

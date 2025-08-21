@@ -33,12 +33,12 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
 
     public AuthController(AuthenticationManager authenticationManager,
-                          CustomUserDetailsService userDetailsService,
-                          JwtUtil jwtUtil,
-                          EmailService emailService,
-                          ClientService clientService,
-                          CoachService coachService,
-                          PasswordEncoder passwordEncoder) {
+            CustomUserDetailsService userDetailsService,
+            JwtUtil jwtUtil,
+            EmailService emailService,
+            ClientService clientService,
+            CoachService coachService,
+            PasswordEncoder passwordEncoder) {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
         this.jwtUtil = jwtUtil;
@@ -48,97 +48,94 @@ public class AuthController {
         this.passwordEncoder = passwordEncoder;
     }
 
-@PostMapping("/login")
-public ResponseEntity<?> login(@RequestBody Map<String, String> request) {
-    try {
-        String email = request.get("email");
-        String password = request.get("password");
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            String password = request.get("password");
 
-        Authentication auth = new UsernamePasswordAuthenticationToken(email, password);
-        authenticationManager.authenticate(auth); // will throw on failure
+            Authentication auth = new UsernamePasswordAuthenticationToken(email, password);
+            authenticationManager.authenticate(auth); // will throw on failure
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+            UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
-        // get single authority and strip ROLE_ prefix
-        String authority = userDetails.getAuthorities().iterator().hasNext()
-                ? userDetails.getAuthorities().iterator().next().getAuthority()
-                : "ROLE_USER";
-        String role = authority.replace("ROLE_", "");
+            // get single authority and strip ROLE_ prefix
+            String authority = userDetails.getAuthorities().iterator().hasNext()
+                    ? userDetails.getAuthorities().iterator().next().getAuthority()
+                    : "ROLE_USER";
+            String role = authority.replace("ROLE_", "");
 
-        String token = jwtUtil.generateToken(userDetails.getUsername(), role);
-        return ResponseEntity.ok(Map.of("token", token));
-    } catch (BadCredentialsException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Bad credentials"));
-    } catch (UsernameNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "User not found"));
-    } catch (AuthenticationException ex) {
-        // other authentication failures
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
-    } catch (Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
+            String token = jwtUtil.generateToken(userDetails.getUsername(), role);
+            return ResponseEntity.ok(Map.of("token", token));
+        } catch (BadCredentialsException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Bad credentials"));
+        } catch (UsernameNotFoundException ex) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "User not found"));
+        } catch (AuthenticationException ex) {
+            // other authentication failures
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
+        }
     }
-}
 
-@PostMapping("/logout")
-public ResponseEntity<?> logout(@RequestBody Map<String, String> request) {
-    try {
-        String token = request.get("token");
-        if (token != null && !token.isEmpty()) {
-            // In a more sophisticated implementation, you might want to blacklist the token
-            // For now, we'll just return success as JWT tokens are stateless
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout() {
+        try {
+            // In a JWT-based system, logout is typically handled client-side
+            // by removing the token from storage. The server doesn't need to do anything.
+            // However, we can implement token blacklisting here if needed in the future.
             return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
-        } else {
-            return ResponseEntity.badRequest().body(Map.of("error", "Token is required"));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
         }
-    } catch (Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
     }
-}
 
-@PostMapping("/reset-password")
-public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
-    try {
-        String email = request.get("email");
-        if (email == null || email.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email is required"));
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            if (email == null || email.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Email is required"));
+            }
+
+            // Check if user exists (client or coach)
+            java.util.Optional<Client> clientOpt = clientService.findByEmail(email);
+            java.util.Optional<Coach> coachOpt = coachService.findByEmail(email);
+
+            if (clientOpt.isEmpty() && coachOpt.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "User not found"));
+            }
+
+            // Generate new password
+            String newPassword = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            String encodedPassword = passwordEncoder.encode(newPassword);
+
+            // Update password based on user type
+            if (clientOpt.isPresent()) {
+                Client client = clientOpt.get();
+                client.setPassword(encodedPassword);
+                clientService.updateClient(client.getId(), client);
+
+                // Send email to client
+                emailService.sendPasswordResetEmail(email, client.getFirstName(), newPassword);
+            } else {
+                Coach coach = coachOpt.get();
+                coach.setPassword(encodedPassword);
+                coachService.updateCoach(coach.getId(), coach);
+
+                // Send email to coach
+                emailService.sendPasswordResetEmail(email, coach.getFirstName(), newPassword);
+            }
+
+            return ResponseEntity.ok(Map.of("message", "Password reset email sent successfully"));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
         }
-
-        // Check if user exists (client or coach)
-        java.util.Optional<Client> clientOpt = clientService.findByEmail(email);
-        java.util.Optional<Coach> coachOpt = coachService.findByEmail(email);
-
-        if (clientOpt.isEmpty() && coachOpt.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "User not found"));
-        }
-
-        // Generate new password
-        String newPassword = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        String encodedPassword = passwordEncoder.encode(newPassword);
-
-        // Update password based on user type
-        if (clientOpt.isPresent()) {
-            Client client = clientOpt.get();
-            client.setPassword(encodedPassword);
-            clientService.updateClient(client.getId(), client);
-            
-            // Send email to client
-            emailService.sendPasswordResetEmail(email, client.getFirstName(), newPassword);
-        } else {
-            Coach coach = coachOpt.get();
-            coach.setPassword(encodedPassword);
-            coachService.updateCoach(coach.getId(), coach);
-            
-            // Send email to coach
-            emailService.sendPasswordResetEmail(email, coach.getFirstName(), newPassword);
-        }
-
-        return ResponseEntity.ok(Map.of("message", "Password reset email sent successfully"));
-    } catch (Exception ex) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
     }
-}
 
-    
     @GetMapping("/ping")
-    public String ping(){ return "ok"; }
+    public String ping() {
+        return "ok";
+    }
 }

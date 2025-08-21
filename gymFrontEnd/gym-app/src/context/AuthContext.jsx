@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { authApi } from '../services/authApi';
+import Cookies from 'js-cookie';
 
 const AuthContext = createContext();
 
@@ -10,45 +12,111 @@ export const useAuth = () => {
     return context;
 };
 
+// JWT token utility functions
+const parseJwt = (token) => {
+    try {
+        return JSON.parse(atob(token.split('.')[1]));
+    } catch (e) {
+        return null;
+    }
+};
+
+const isTokenExpired = (token) => {
+    const decoded = parseJwt(token);
+    if (!decoded) return true;
+    return decoded.exp * 1000 < Date.now();
+};
+
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         // Check if user is logged in on app start
-        const token = localStorage.getItem('token');
+        const cookieToken = Cookies.get('token');
+        const lsToken = localStorage.getItem('token');
+        const token = cookieToken || lsToken;
         const userData = localStorage.getItem('user');
 
-        if (token && userData) {
+        if (token && userData && !isTokenExpired(token)) {
             try {
-                setUser(JSON.parse(userData));
+                const parsedUser = JSON.parse(userData);
+                setUser(parsedUser);
             } catch (error) {
-                console.error('Error parsing user data:', error);
                 localStorage.removeItem('token');
                 localStorage.removeItem('user');
+                Cookies.remove('token');
+                Cookies.remove('userRole');
             }
+        } else if (token && isTokenExpired(token)) {
+            // Token expired, clear storage
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            Cookies.remove('token');
+            Cookies.remove('userRole');
         }
         setLoading(false);
     }, []);
 
-    const login = (userData, token) => {
-        setUser(userData);
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(userData));
+    const login = async (credentials) => {
+        try {
+            const response = await authApi.login(credentials);
+            const { token } = response.data;
+
+            // Parse JWT to get user info
+            const decodedToken = parseJwt(token);
+            if (!decodedToken) {
+                throw new Error('Invalid token received');
+            }
+
+            // Extract user info from token
+            const roleFromToken = (decodedToken.role || decodedToken.authorities?.[0]?.replace('ROLE_', '') || 'USER');
+            const normalizedRole = String(roleFromToken).toLowerCase();
+            const userData = {
+                id: decodedToken.sub || decodedToken.userId,
+                email: credentials.email,
+                role: normalizedRole,
+                name: credentials.email.split('@')[0]
+            };
+
+            // Store token and user data (both cookies and localStorage)
+            Cookies.set('token', token, { expires: 7 });
+            Cookies.set('userRole', normalizedRole, { expires: 7 });
+            localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify(userData));
+
+            setUser(userData);
+            return { success: true, user: userData };
+        } catch (error) {
+            throw error;
+        }
     };
 
-    const logout = () => {
-        setUser(null);
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+    const logout = async () => {
+        try {
+            const token = Cookies.get('token') || localStorage.getItem('token');
+            if (token) {
+                await authApi.logout({ token });
+            }
+        } catch (error) {
+            // ignore
+        } finally {
+            setUser(null);
+            Cookies.remove('token');
+            Cookies.remove('userRole');
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+        }
     };
 
     const isAuthenticated = () => {
-        return user !== null;
+        const token = Cookies.get('token') || localStorage.getItem('token');
+        return user !== null && token && !isTokenExpired(token);
     };
 
     const hasRole = (role) => {
-        return user && user.role === role;
+        if (!user || !role) return false;
+        return String(user.role).toLowerCase() === String(role).toLowerCase();
     };
 
     const value = {

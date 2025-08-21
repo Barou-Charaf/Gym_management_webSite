@@ -5,6 +5,7 @@ import com.salamgym.entity.Gym;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import java.time.LocalDateTime;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -28,6 +29,7 @@ public class CoachDTO {
     private GymDTO gym;
     private Double averageRating;
     private Integer totalRatings;
+    private LocalDateTime createdAt;
     private List<ReviewDTO> reviews;
 
     @Data
@@ -54,6 +56,7 @@ public class CoachDTO {
         dto.setActive(coach.isActive());
         dto.setAverageRating(coach.getAverageRating());
         dto.setTotalRatings(coach.getTotalRatings());
+        dto.setCreatedAt(coach.getCreatedAt());
 
         // Set gym info
         if (coach.getGym() != null) {
