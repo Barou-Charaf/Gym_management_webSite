@@ -46,6 +46,16 @@ public class SecurityConfig {
                         // public GET endpoints for coaches (list, search, get by id)
                         .requestMatchers(HttpMethod.GET, "/coaches/**").permitAll()
 
+                        // public GET endpoints for reviews
+                        .requestMatchers(HttpMethod.GET, "/reviews/coach/**").permitAll()
+
+                        // public GET endpoints for equipment and products
+                        .requestMatchers(HttpMethod.GET, "/equipments/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/products/**").permitAll()
+
+                        // public GET endpoints for gyms
+                        .requestMatchers(HttpMethod.GET, "/gyms/**").permitAll()
+
                         // allow authenticated users to GET/PUT client and coach by id and change
                         // password.
                         // Controller will enforce owner vs admin checks where necessary.

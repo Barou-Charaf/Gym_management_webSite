@@ -41,7 +41,7 @@ const TrainerProfile = () => {
     useEffect(() => {
         fetchCoachData();
         fetchReviews();
-    }, [trainerId, isAuthenticated]); // Added isAuthenticated to dependencies
+    }, [trainerId, user]); // Use user instead of isAuthenticated to avoid function reference issues
 
     const fetchCoachData = async () => {
         try {
@@ -69,10 +69,14 @@ const TrainerProfile = () => {
 
     const fetchReviews = async () => {
         try {
+            console.log('Fetching reviews for coach:', trainerId);
             const response = await coachApi.getCoachReviews(trainerId);
+            console.log('Reviews response:', response);
             setReviews(response.data || []);
         } catch (error) {
             console.error('Error fetching reviews:', error);
+            console.error('Error details:', error.response?.data);
+            console.error('Error status:', error.response?.status);
             // Don't show error toast for reviews as they should be public
             setReviews([]);
         }
@@ -425,6 +429,7 @@ const TrainerProfile = () => {
                         </button>
                     </div>
 
+                    {console.log('Rendering reviews, count:', reviews.length)}
                     {reviews.length > 0 ? (
                         <div className="space-y-6">
                             {reviews.map((review) => (

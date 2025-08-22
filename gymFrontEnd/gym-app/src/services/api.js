@@ -34,7 +34,16 @@ api.interceptors.response.use(
             Cookies.remove('userRole');
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            window.location.href = '/login';
+
+            // Don't redirect for public endpoints (reviews, coaches, etc.)
+            const publicEndpoints = ['/reviews/coach/', '/coaches/public', '/coaches/'];
+            const isPublicEndpoint = publicEndpoints.some(endpoint =>
+                error.config?.url?.includes(endpoint)
+            );
+
+            if (!isPublicEndpoint) {
+                window.location.href = '/login';
+            }
         }
         return Promise.reject(error);
     }
