@@ -1,22 +1,19 @@
-import { Link, useParams, useNavigate } from 'react-router-dom';
-import { Star, MessageCircle, Calendar, Clock, MapPin } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { coachApi } from '../../services/coachApi';
-import { bookingApi } from '../../services/bookingApi';
-import { chatApi } from '../../services/chatApi';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Star, MessageCircle, Calendar, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { coachApi, bookingApi, chatApi } from '../../services/api';
 import { toast } from 'react-toastify';
 
 const TrainerProfile = () => {
     const { trainerId } = useParams();
-    const navigate = useNavigate();
     const { user, isAuthenticated } = useAuth();
+    const navigate = useNavigate();
 
     const [coach, setCoach] = useState(null);
     const [reviews, setReviews] = useState([]);
     const [myReview, setMyReview] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [reviewsLoading, setReviewsLoading] = useState(true);
 
     // Modal states
     const [showBookingModal, setShowBookingModal] = useState(false);
@@ -42,22 +39,29 @@ const TrainerProfile = () => {
     });
 
     useEffect(() => {
-        if (trainerId) {
-            fetchCoachData();
-            fetchReviews();
-        }
-    }, [trainerId, isAuthenticated]);
+        fetchCoachData();
+        fetchReviews();
+    }, [trainerId, isAuthenticated]); // Added isAuthenticated to dependencies
 
     const fetchCoachData = async () => {
         try {
             setLoading(true);
-            console.log('Fetching coach data for ID:', trainerId);
             const response = await coachApi.getCoachById(trainerId);
-            console.log('Coach response:', response);
             setCoach(response.data);
+
+            // Fetch user's review for this coach if authenticated
+            if (isAuthenticated() && user?.role === 'client') {
+                try {
+                    const reviewResponse = await coachApi.getMyReviewForCoach(trainerId);
+                    setMyReview(reviewResponse.data);
+                } catch (error) {
+                    // No review exists yet
+                    setMyReview(null);
+                }
+            }
         } catch (error) {
-            console.error('Error fetching coach:', error);
-            toast.error('Failed to load coach profile');
+            console.error('Error fetching coach data:', error);
+            toast.error('Failed to load trainer profile');
         } finally {
             setLoading(false);
         }
@@ -65,23 +69,17 @@ const TrainerProfile = () => {
 
     const fetchReviews = async () => {
         try {
-            setReviewsLoading(true);
-            const [reviewsResponse, myReviewResponse] = await Promise.all([
-                coachApi.getCoachReviews(trainerId),
-                isAuthenticated() ? coachApi.getMyReviewForCoach(trainerId).catch(() => null) : Promise.resolve(null)
-            ]);
-
-            setReviews(reviewsResponse.data || []);
-            setMyReview(myReviewResponse?.data || null);
+            const response = await coachApi.getCoachReviews(trainerId);
+            setReviews(response.data || []);
         } catch (error) {
             console.error('Error fetching reviews:', error);
-        } finally {
-            setReviewsLoading(false);
+            // Don't show error toast for reviews as they should be public
+            setReviews([]);
         }
     };
 
     const handleBookingClick = () => {
-        if (!isAuthenticated()) {
+        if (!isAuthenticated() || user?.role !== 'client') {
             setShowLoginModal(true);
             return;
         }
@@ -89,7 +87,7 @@ const TrainerProfile = () => {
     };
 
     const handleChatClick = () => {
-        if (!isAuthenticated()) {
+        if (!isAuthenticated() || user?.role !== 'client') {
             setShowLoginModal(true);
             return;
         }
@@ -97,7 +95,7 @@ const TrainerProfile = () => {
     };
 
     const handleReviewClick = () => {
-        if (!isAuthenticated()) {
+        if (!isAuthenticated() || user?.role !== 'client') {
             setShowLoginModal(true);
             return;
         }
@@ -109,7 +107,10 @@ const TrainerProfile = () => {
         try {
             await bookingApi.requestBooking({
                 coachId: parseInt(trainerId),
-                ...bookingForm
+                serviceDateTime: bookingForm.requestedDateTime, // Fix: backend expects serviceDateTime
+                sessionType: bookingForm.sessionType,
+                durationMinutes: bookingForm.durationMinutes,
+                notes: bookingForm.notes
             });
             toast.success('Booking request sent successfully!');
             setShowBookingModal(false);
@@ -120,8 +121,8 @@ const TrainerProfile = () => {
                 notes: ''
             });
         } catch (error) {
-            console.error('Error creating booking:', error);
-            toast.error(error.response?.data?.error || 'Failed to create booking');
+            console.error('Error submitting booking:', error);
+            toast.error(error.response?.data?.error || 'Failed to send booking request');
         }
     };
 
@@ -137,7 +138,7 @@ const TrainerProfile = () => {
             setChatForm({ message: '' });
         } catch (error) {
             console.error('Error sending message:', error);
-            toast.error(error.response?.data?.error || 'Failed to send message');
+            toast.error('Failed to send message');
         }
     };
 
@@ -145,21 +146,27 @@ const TrainerProfile = () => {
         e.preventDefault();
         try {
             if (myReview) {
-                await coachApi.updateReview(myReview.id, reviewForm);
+                await coachApi.updateReview(myReview.id, {
+                    coachId: parseInt(trainerId),
+                    rating: reviewForm.rating,
+                    comment: reviewForm.comment
+                });
                 toast.success('Review updated successfully!');
             } else {
                 await coachApi.createReview({
                     coachId: parseInt(trainerId),
-                    ...reviewForm
+                    rating: reviewForm.rating,
+                    comment: reviewForm.comment
                 });
-                toast.success('Review submitted successfully!');
+                toast.success('Review added successfully!');
             }
             setShowReviewModal(false);
             setReviewForm({ rating: 5, comment: '' });
-            fetchReviews(); // Refresh reviews
+            fetchReviews();
+            fetchCoachData(); // Refresh coach data to update average rating
         } catch (error) {
             console.error('Error submitting review:', error);
-            toast.error(error.response?.data?.error || 'Failed to submit review');
+            toast.error('Failed to submit review');
         }
     };
 
@@ -168,7 +175,7 @@ const TrainerProfile = () => {
         return [...Array(5)].map((_, i) => (
             <Star
                 key={i}
-                className={`h-5 w-5 ${i < Math.floor(numRating) ? 'text-[#c53445] fill-current' : i < numRating ? 'text-[#c53445] fill-current' : 'text-gray-300'}`}
+                className={`h-5 w-5 ${i < Math.floor(numRating) ? 'text-yellow-400 fill-current' : i < numRating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
             />
         ));
     };
@@ -177,7 +184,8 @@ const TrainerProfile = () => {
         return [...Array(5)].map((_, i) => (
             <Star
                 key={i}
-                className={`h-4 w-4 ${i < rating ? 'text-[#c53445] fill-current' : 'text-gray-300'}`}
+                className={`h-6 w-6 cursor-pointer ${i < rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
+                onClick={() => setReviewForm({ ...reviewForm, rating: i + 1 })}
             />
         ));
     };
@@ -185,21 +193,26 @@ const TrainerProfile = () => {
     const getImageUrl = (url) => {
         if (!url) return null;
         if (url.startsWith('http')) return url;
+        if (url.startsWith('/uploads/')) {
+            return `http://localhost:9090${url}`;
+        }
         return `http://localhost:9090/uploads/profile-pictures/${url}`;
     };
 
     const formatDate = (dateString) => {
-        return new Date(dateString).toLocaleDateString();
+        return new Date(dateString).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
     };
-
-    console.log('TrainerProfile component rendering, trainerId:', trainerId, 'loading:', loading);
 
     if (loading) {
         return (
             <div className="min-h-screen bg-white flex items-center justify-center">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#c53445] mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading coach profile...</p>
+                    <p className="text-gray-600">Loading trainer profile...</p>
                 </div>
             </div>
         );
@@ -209,7 +222,7 @@ const TrainerProfile = () => {
         return (
             <div className="min-h-screen bg-white flex items-center justify-center">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-gray-900 mb-4">Coach Not Found</h1>
+                    <h1 className="text-2xl font-bold text-gray-900 mb-4">Trainer Not Found</h1>
                     <Link to="/trainers" className="text-[#c53445] hover:text-[#b02e3d]">
                         Back to Trainers
                     </Link>
@@ -229,7 +242,7 @@ const TrainerProfile = () => {
                             <div className="w-6 h-6 bg-[#c53445] rounded-sm flex items-center justify-center">
                                 <Star className="h-4 w-4 text-white" />
                             </div>
-                            <span className="text-xl font-bold text-[#c53445]">ApexFit</span>
+                            <span className="text-xl font-bold text-gray-900">ApexFit</span>
                         </Link>
 
                         {/* Navigation */}
@@ -265,235 +278,224 @@ const TrainerProfile = () => {
                 </div>
             </header>
 
-            {/* Coach Profile */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Left Column - Coach Info */}
-                    <div className="lg:col-span-2">
-                        {/* Coach Header */}
-                        <div className="bg-white rounded-lg shadow-md p-8 mb-8">
-                            <div className="flex items-start space-x-6">
-                                {/* Coach Image */}
-                                <div className="w-32 h-32 bg-gray-300 rounded-full flex items-center justify-center overflow-hidden">
-                                    {coach.profilePictureUrl ? (
-                                        <img
-                                            src={getImageUrl(coach.profilePictureUrl)}
-                                            alt={`${coach.firstName} ${coach.lastName}`}
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.target.style.display = 'none';
-                                                e.target.nextSibling.style.display = 'flex';
-                                            }}
-                                        />
-                                    ) : null}
-                                    <span className="text-gray-600 text-2xl" style={{ display: coach.profilePictureUrl ? 'none' : 'flex' }}>
-                                        {coach.firstName?.[0]}{coach.lastName?.[0]}
-                                    </span>
-                                </div>
-
-                                {/* Coach Info */}
-                                <div className="flex-1">
-                                    <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                                        {coach.firstName} {coach.lastName}
-                                    </h1>
-
-                                    <div className="flex items-center mb-4">
-                                        <div className="flex space-x-1 mr-3">
-                                            {renderStars(coach.averageRating)}
-                                        </div>
-                                        <span className="text-gray-600">
-                                            {coach.averageRating?.toFixed(1) || '0.0'} ({coach.totalRatings || 0} reviews)
-                                        </span>
-                                    </div>
-
-                                    {coach.gym?.name && (
-                                        <div className="flex items-center text-gray-600 mb-4">
-                                            <MapPin className="h-4 w-4 mr-2" />
-                                            {coach.gym.name}
-                                        </div>
-                                    )}
-
-                                    <div className="flex space-x-4">
-                                        <button
-                                            onClick={handleBookingClick}
-                                            className="bg-[#c53445] text-white px-6 py-3 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors flex items-center"
-                                        >
-                                            <Calendar className="h-4 w-4 mr-2" />
-                                            Book Session
-                                        </button>
-                                        <button
-                                            onClick={handleChatClick}
-                                            className="border border-[#c53445] text-[#c53445] px-6 py-3 rounded-lg font-medium hover:bg-[#c53445] hover:text-white transition-colors flex items-center"
-                                        >
-                                            <MessageCircle className="h-4 w-4 mr-2" />
-                                            Send Message
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* About */}
-                        {coach.bio && (
-                            <div className="bg-white rounded-lg shadow-md p-8 mb-8">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-4">About</h2>
-                                <p className="text-gray-700 leading-relaxed">{coach.bio}</p>
-                            </div>
-                        )}
-
-                        {/* Specialties */}
-                        {coach.specialties && (
-                            <div className="bg-white rounded-lg shadow-md p-8 mb-8">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-4">Specialties</h2>
-                                <div className="flex flex-wrap gap-2">
-                                    {coach.specialties.split(',').map((specialty, index) => (
-                                        <span
-                                            key={index}
-                                            className="bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm"
-                                        >
-                                            {specialty.trim()}
-                                        </span>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Certifications */}
-                        {coach.certifications && (
-                            <div className="bg-white rounded-lg shadow-md p-8 mb-8">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-4">Certifications</h2>
-                                <ul className="space-y-2">
-                                    {coach.certifications.split(',').map((cert, index) => (
-                                        <li key={index} className="flex items-center text-gray-700">
-                                            <Star className="h-4 w-4 text-[#c53445] mr-2" />
-                                            {cert.trim()}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
-
-                        {/* Services */}
-                        {coach.services && (
-                            <div className="bg-white rounded-lg shadow-md p-8 mb-8">
-                                <h2 className="text-2xl font-bold text-gray-900 mb-4">Services</h2>
-                                <ul className="space-y-2">
-                                    {coach.services.split(',').map((service, index) => (
-                                        <li key={index} className="flex items-center text-gray-700">
-                                            <Clock className="h-4 w-4 text-[#c53445] mr-2" />
-                                            {service.trim()}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
-
-                        {/* Reviews */}
-                        <div className="bg-white rounded-lg shadow-md p-8">
-                            <div className="flex justify-between items-center mb-6">
-                                <h2 className="text-2xl font-bold text-gray-900">Reviews</h2>
-                                <button
-                                    onClick={handleReviewClick}
-                                    className="bg-[#c53445] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
+            {/* Hero Section */}
+            <section className="py-16 bg-white">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex flex-col lg:flex-row items-start gap-12">
+                        {/* Trainer Image */}
+                        <div className="w-full lg:w-1/3">
+                            <div className="w-full aspect-square bg-gray-300 rounded-2xl overflow-hidden">
+                                {coach.profilePictureUrl ? (
+                                    <img
+                                        src={getImageUrl(coach.profilePictureUrl)}
+                                        alt={`${coach.firstName} ${coach.lastName}`}
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => {
+                                            e.target.style.display = 'none';
+                                            e.target.nextSibling.style.display = 'flex';
+                                        }}
+                                    />
+                                ) : null}
+                                <div
+                                    className="hidden w-full h-full items-center justify-center text-gray-600 text-6xl font-bold"
+                                    style={{ display: coach.profilePictureUrl ? 'none' : 'flex' }}
                                 >
-                                    {myReview ? 'Edit Review' : 'Add Review'}
-                                </button>
+                                    {coach.firstName?.[0]}{coach.lastName?.[0]}
+                                </div>
                             </div>
-
-                            {reviewsLoading ? (
-                                <div className="flex justify-center py-8">
-                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#c53445]"></div>
-                                </div>
-                            ) : reviews.length > 0 ? (
-                                <div className="space-y-6">
-                                    {reviews.map((review) => (
-                                        <div key={review.id} className="border-b border-gray-200 pb-6 last:border-b-0">
-                                            <div className="flex items-center justify-between mb-2">
-                                                <div className="flex items-center">
-                                                    <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center mr-3">
-                                                        <span className="text-gray-600 text-sm">
-                                                            {review.reviewer?.firstName?.[0]}{review.reviewer?.lastName?.[0]}
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <p className="font-medium text-gray-900">
-                                                            {review.reviewer?.firstName} {review.reviewer?.lastName}
-                                                        </p>
-                                                        <p className="text-sm text-gray-500">
-                                                            {formatDate(review.createdAt)}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex space-x-1">
-                                                    {renderReviewStars(review.rating)}
-                                                </div>
-                                            </div>
-                                            {review.comment && (
-                                                <p className="text-gray-700">{review.comment}</p>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-gray-500 text-center py-8">No reviews yet. Be the first to review!</p>
-                            )}
                         </div>
-                    </div>
 
-                    {/* Right Column - Quick Info */}
-                    <div className="lg:col-span-1">
-                        <div className="bg-white rounded-lg shadow-md p-6 sticky top-8">
-                            <h3 className="text-lg font-bold text-gray-900 mb-4">Quick Info</h3>
-
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-sm text-gray-600">Rating</p>
-                                    <div className="flex items-center">
-                                        <div className="flex space-x-1 mr-2">
-                                            {renderStars(coach.averageRating)}
-                                        </div>
-                                        <span className="font-medium">
-                                            {coach.averageRating?.toFixed(1) || '0.0'}
+                        {/* Trainer Info */}
+                        <div className="w-full lg:w-2/3 space-y-6">
+                            {/* Name and Rating */}
+                            <div>
+                                <h1 className="text-4xl font-bold text-gray-900 mb-2">
+                                    Coach {coach.firstName} {coach.lastName}
+                                </h1>
+                                <div className="flex items-center space-x-4 mb-4">
+                                    <div className="flex items-center space-x-1">
+                                        {renderStars(coach.averageRating)}
+                                        <span className="ml-2 text-lg text-gray-600">
+                                            ({coach.averageRating?.toFixed(1) || '0.0'})
                                         </span>
                                     </div>
+                                    <span className="text-gray-500">•</span>
+                                    <span className="text-gray-600">{reviews.length} reviews</span>
                                 </div>
+                            </div>
 
-                                <div>
-                                    <p className="text-sm text-gray-600">Total Reviews</p>
-                                    <p className="font-medium">{coach.totalRatings || 0}</p>
-                                </div>
+                            {/* Tagline */}
+                            <p className="text-xl text-gray-700 leading-relaxed">
+                                {coach.bio || `Empowering your fitness journey with personalized ${coach.specialties?.toLowerCase() || 'training'} and conditioning.`}
+                            </p>
 
-                                {coach.gym?.name && (
-                                    <div>
-                                        <p className="text-sm text-gray-600">Location</p>
-                                        <p className="font-medium">{coach.gym.name}</p>
-                                    </div>
-                                )}
-
-                                <div>
-                                    <p className="text-sm text-gray-600">Accepting New Clients</p>
-                                    <p className="font-medium">
-                                        {coach.acceptNewClients ? 'Yes' : 'No'}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <p className="text-sm text-gray-600">Status</p>
-                                    <p className="font-medium">
-                                        {coach.active ? 'Active' : 'Inactive'}
-                                    </p>
-                                </div>
+                            {/* Action Buttons */}
+                            <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                                <button
+                                    onClick={handleBookingClick}
+                                    className="flex items-center justify-center space-x-2 bg-[#c53445] text-white px-8 py-3 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
+                                >
+                                    <Calendar className="h-5 w-5" />
+                                    <span>Book Session</span>
+                                </button>
+                                <button
+                                    onClick={handleChatClick}
+                                    className="flex items-center justify-center space-x-2 bg-gray-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-gray-700 transition-colors"
+                                >
+                                    <MessageCircle className="h-5 w-5" />
+                                    <span>Chat</span>
+                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
+
+            {/* About Section */}
+            <section className="py-16 bg-gray-50">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                        {/* About */}
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+                                About Coach {coach.firstName} {coach.lastName}
+                            </h2>
+                            <p className="text-gray-700 leading-relaxed">
+                                {coach.bio || `With over 10 years of experience in fitness and wellness, Coach ${coach.firstName} specializes in functional training, strength building, and endurance coaching. Taking a holistic approach to fitness, ${coach.firstName} creates customized workout plans tailored to individual goals and needs. Whether you're a beginner or an advanced athlete, ${coach.firstName} is dedicated to helping you achieve your fitness goals and maintain a healthy lifestyle.`}
+                            </p>
+                        </div>
+
+                        {/* Specialties */}
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-6">Specialties</h2>
+                            <div className="flex flex-wrap gap-3">
+                                {coach.specialties ? (
+                                    coach.specialties.split(',').map((specialty, index) => (
+                                        <span
+                                            key={index}
+                                            className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm font-medium"
+                                        >
+                                            {specialty.trim()}
+                                        </span>
+                                    ))
+                                ) : (
+                                    <span className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm font-medium">
+                                        Personal Training
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Certifications Section */}
+            <section className="py-16 bg-white">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-6">Certifications</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {coach.certifications ? (
+                            coach.certifications.split(',').map((cert, index) => (
+                                <div key={index} className="flex items-center space-x-3">
+                                    <div className="w-2 h-2 bg-[#c53445] rounded-full"></div>
+                                    <span className="text-gray-700">{cert.trim()}</span>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="flex items-center space-x-3">
+                                <div className="w-2 h-2 bg-[#c53445] rounded-full"></div>
+                                <span className="text-gray-700">Certified Personal Trainer</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </section>
+
+            {/* Reviews Section */}
+            <section className="py-16 bg-gray-50">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex justify-between items-center mb-8">
+                        <h2 className="text-2xl font-bold text-gray-900">Client Reviews</h2>
+                        <button
+                            onClick={handleReviewClick}
+                            className="flex items-center space-x-2 bg-[#c53445] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
+                        >
+                            <Star className="h-4 w-4" />
+                            <span>Add Review</span>
+                        </button>
+                    </div>
+
+                    {reviews.length > 0 ? (
+                        <div className="space-y-6">
+                            {reviews.map((review) => (
+                                <div key={review.id} className="bg-white p-6 rounded-lg shadow-sm">
+                                    <div className="flex items-start justify-between mb-4">
+                                        <div className="flex items-center space-x-3">
+                                            <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                                                <User className="h-5 w-5 text-gray-600" />
+                                            </div>
+                                            <div>
+                                                <h4 className="font-medium text-gray-900">
+                                                    {review.reviewer?.firstName} {review.reviewer?.lastName}
+                                                </h4>
+                                                <div className="flex items-center space-x-1">
+                                                    {renderStars(review.rating)}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <span className="text-sm text-gray-500">
+                                            {formatDate(review.createdAt)}
+                                        </span>
+                                    </div>
+                                    <p className="text-gray-700">{review.comment}</p>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-12">
+                            <p className="text-gray-500 text-lg">No reviews yet. Be the first to review this trainer!</p>
+                        </div>
+                    )}
+                </div>
+            </section>
+
+            {/* Login Modal */}
+            {showLoginModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                    <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+                        <h3 className="text-xl font-bold text-gray-900 mb-4">Login Required</h3>
+                        <p className="text-gray-600 mb-6">
+                            {!isAuthenticated()
+                                ? "You need to be logged in as a client to perform this action."
+                                : "You need to be logged in as a client to perform this action. Please log in with a client account."
+                            }
+                        </p>
+                        <div className="flex space-x-4">
+                            <button
+                                onClick={() => {
+                                    setShowLoginModal(false);
+                                    navigate('/login');
+                                }}
+                                className="flex-1 bg-[#c53445] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
+                            >
+                                {!isAuthenticated() ? "Login" : "Switch to Client Account"}
+                            </button>
+                            <button
+                                onClick={() => setShowLoginModal(false)}
+                                className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-400 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Booking Modal */}
             {showBookingModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                    <div className="bg-white w-full max-w-md rounded-lg shadow-lg p-6">
-                        <h3 className="text-lg font-semibold mb-4">Book a Session</h3>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                    <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+                        <h3 className="text-xl font-bold text-gray-900 mb-4">Book a Session</h3>
                         <form onSubmit={handleBookingSubmit} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -503,7 +505,7 @@ const TrainerProfile = () => {
                                     type="datetime-local"
                                     value={bookingForm.requestedDateTime}
                                     onChange={(e) => setBookingForm({ ...bookingForm, requestedDateTime: e.target.value })}
-                                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     required
                                 />
                             </div>
@@ -514,7 +516,7 @@ const TrainerProfile = () => {
                                 <select
                                     value={bookingForm.sessionType}
                                     onChange={(e) => setBookingForm({ ...bookingForm, sessionType: e.target.value })}
-                                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                 >
                                     <option>Personal Training</option>
                                     <option>Group Class</option>
@@ -529,12 +531,12 @@ const TrainerProfile = () => {
                                 <select
                                     value={bookingForm.durationMinutes}
                                     onChange={(e) => setBookingForm({ ...bookingForm, durationMinutes: parseInt(e.target.value) })}
-                                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                 >
                                     <option value={30}>30 minutes</option>
-                                    <option value={60}>1 hour</option>
-                                    <option value={90}>1.5 hours</option>
-                                    <option value={120}>2 hours</option>
+                                    <option value={60}>60 minutes</option>
+                                    <option value={90}>90 minutes</option>
+                                    <option value={120}>120 minutes</option>
                                 </select>
                             </div>
                             <div>
@@ -545,23 +547,23 @@ const TrainerProfile = () => {
                                     value={bookingForm.notes}
                                     onChange={(e) => setBookingForm({ ...bookingForm, notes: e.target.value })}
                                     rows={3}
-                                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-none"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     placeholder="Any specific goals or requirements..."
                                 />
                             </div>
-                            <div className="flex space-x-3 pt-4">
+                            <div className="flex space-x-4 pt-4">
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-[#c53445] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
+                                >
+                                    Book Session
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => setShowBookingModal(false)}
-                                    className="flex-1 px-4 py-2 border rounded-lg hover:bg-gray-50"
+                                    className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-400 transition-colors"
                                 >
                                     Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="flex-1 px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d]"
-                                >
-                                    Book Session
                                 </button>
                             </div>
                         </form>
@@ -571,9 +573,9 @@ const TrainerProfile = () => {
 
             {/* Chat Modal */}
             {showChatModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                    <div className="bg-white w-full max-w-md rounded-lg shadow-lg p-6">
-                        <h3 className="text-lg font-semibold mb-4">Send Message</h3>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                    <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+                        <h3 className="text-xl font-bold text-gray-900 mb-4">Send Message</h3>
                         <form onSubmit={handleChatSubmit} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -581,26 +583,26 @@ const TrainerProfile = () => {
                                 </label>
                                 <textarea
                                     value={chatForm.message}
-                                    onChange={(e) => setChatForm({ ...chatForm, message: e.target.value })}
+                                    onChange={(e) => setChatForm({ message: e.target.value })}
                                     rows={4}
-                                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-none"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     placeholder="Type your message here..."
                                     required
                                 />
                             </div>
-                            <div className="flex space-x-3 pt-4">
+                            <div className="flex space-x-4 pt-4">
+                                <button
+                                    type="submit"
+                                    className="flex-1 bg-[#c53445] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
+                                >
+                                    Send Message
+                                </button>
                                 <button
                                     type="button"
                                     onClick={() => setShowChatModal(false)}
-                                    className="flex-1 px-4 py-2 border rounded-lg hover:bg-gray-50"
+                                    className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-400 transition-colors"
                                 >
                                     Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="flex-1 px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d]"
-                                >
-                                    Send Message
                                 </button>
                             </div>
                         </form>
@@ -610,29 +612,18 @@ const TrainerProfile = () => {
 
             {/* Review Modal */}
             {showReviewModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                    <div className="bg-white w-full max-w-md rounded-lg shadow-lg p-6">
-                        <h3 className="text-lg font-semibold mb-4">
-                            {myReview ? 'Edit Review' : 'Add Review'}
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                    <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+                        <h3 className="text-xl font-bold text-gray-900 mb-4">
+                            {myReview ? 'Update Review' : 'Add Review'}
                         </h3>
                         <form onSubmit={handleReviewSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Rating
                                 </label>
                                 <div className="flex space-x-1">
-                                    {[1, 2, 3, 4, 5].map((star) => (
-                                        <button
-                                            key={star}
-                                            type="button"
-                                            onClick={() => setReviewForm({ ...reviewForm, rating: star })}
-                                            className="focus:outline-none"
-                                        >
-                                            <Star
-                                                className={`h-6 w-6 ${star <= reviewForm.rating ? 'text-[#c53445] fill-current' : 'text-gray-300'}`}
-                                            />
-                                        </button>
-                                    ))}
+                                    {renderReviewStars(reviewForm.rating)}
                                 </div>
                             </div>
                             <div>
@@ -643,56 +634,27 @@ const TrainerProfile = () => {
                                     value={reviewForm.comment}
                                     onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
                                     rows={4}
-                                    className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-none"
-                                    placeholder="Share your experience..."
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                    placeholder="Share your experience with this trainer..."
                                     required
                                 />
                             </div>
-                            <div className="flex space-x-3 pt-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowReviewModal(false)}
-                                    className="flex-1 px-4 py-2 border rounded-lg hover:bg-gray-50"
-                                >
-                                    Cancel
-                                </button>
+                            <div className="flex space-x-4 pt-4">
                                 <button
                                     type="submit"
-                                    className="flex-1 px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d]"
+                                    className="flex-1 bg-[#c53445] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
                                 >
                                     {myReview ? 'Update Review' : 'Submit Review'}
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowReviewModal(false)}
+                                    className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-400 transition-colors"
+                                >
+                                    Cancel
+                                </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
-
-            {/* Login Modal */}
-            {showLoginModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                    <div className="bg-white w-full max-w-md rounded-lg shadow-lg p-6">
-                        <h3 className="text-lg font-semibold mb-4">Login Required</h3>
-                        <p className="text-gray-600 mb-6">
-                            You need to be logged in to perform this action. Please log in to continue.
-                        </p>
-                        <div className="flex space-x-3">
-                            <button
-                                onClick={() => setShowLoginModal(false)}
-                                className="flex-1 px-4 py-2 border rounded-lg hover:bg-gray-50"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setShowLoginModal(false);
-                                    navigate('/login');
-                                }}
-                                className="flex-1 px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d]"
-                            >
-                                Go to Login
-                            </button>
-                        </div>
                     </div>
                 </div>
             )}

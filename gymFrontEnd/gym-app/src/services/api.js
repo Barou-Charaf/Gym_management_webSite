@@ -40,4 +40,44 @@ api.interceptors.response.use(
     }
 );
 
+// Auth endpoints
+const authApi = {
+    login: (data) => api.post('/auth/login', data),
+    register: (data) => api.post('/auth/register', data),
+    logout: () => api.post('/auth/logout'),
+    getCurrentUser: () => api.get('/auth/me'),
+    updateUser: (data) => api.put('/auth/me', data),
+    changePassword: (data) => api.put('/auth/change-password', data),
+};
+
+// Coach/Trainer endpoints
+const coachApi = {
+    getAllCoaches: () => api.get('/coaches'),
+    getCoachById: (id) => api.get(`/coaches/${id}`),
+    searchCoaches: (params) => api.get('/coaches/search', { params }),
+    getAvailableCoaches: () => api.get('/coaches/public'),
+    searchAvailableCoaches: (params) => api.get('/coaches/public/search', { params }),
+    getCoachReviews: (coachId) => api.get(`/reviews/coach/${coachId}`),
+    createReview: (data) => api.post('/reviews', data),
+    updateReview: (reviewId, data) => api.put(`/reviews/${reviewId}`, data),
+    deleteReview: (reviewId) => api.delete(`/reviews/${reviewId}`),
+    getMyReviewForCoach: (coachId) => api.get(`/reviews/coach/${coachId}/my-review`),
+};
+
+// Booking endpoints
+const bookingApi = {
+    requestBooking: (data) => api.post('/bookings/request', data),
+    getMyBookings: () => api.get('/bookings/client/all'),
+    cancelBooking: (bookingId) => api.put(`/bookings/${bookingId}/cancel`),
+};
+
+// Chat endpoints
+const chatApi = {
+    sendMessage: (data) => api.post('/chat/client/send', data),
+    getConversation: (clientId, coachId) => api.get('/chat/conversations', { params: { clientId, coachId } }),
+    getUnreadCount: () => api.get('/chat/unread-count/client'),
+    markAsRead: (messageId) => api.put(`/chat/messages/${messageId}/read`),
+};
+
+export { authApi, coachApi, bookingApi, chatApi };
 export default api;

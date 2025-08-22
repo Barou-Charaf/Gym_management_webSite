@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Star, Search, ChevronDown } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { coachApi } from '../services/coachApi';
+import { coachApi } from '../services/api';
 import { toast } from 'react-toastify';
 
 const Trainers = () => {
@@ -9,9 +9,9 @@ const Trainers = () => {
     const [filteredCoaches, setFilteredCoaches] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedSpecialty, setSelectedSpecialty] = useState('All Specialties');
+    const [selectedSpecialty, setSelectedSpecialty] = useState('All Categories');
     const [selectedRating, setSelectedRating] = useState('Any Rating');
-    const [selectedGym, setSelectedGym] = useState('All Gyms');
+    const [selectedAvailability, setSelectedAvailability] = useState('Any Availability');
 
     useEffect(() => {
         fetchCoaches();
@@ -19,7 +19,7 @@ const Trainers = () => {
 
     useEffect(() => {
         applyFilters();
-    }, [coaches, searchTerm, selectedSpecialty, selectedRating, selectedGym]);
+    }, [coaches, searchTerm, selectedSpecialty, selectedRating, selectedAvailability]);
 
     const fetchCoaches = async () => {
         try {
@@ -50,7 +50,7 @@ const Trainers = () => {
         }
 
         // Filter by specialty
-        if (selectedSpecialty !== 'All Specialties') {
+        if (selectedSpecialty !== 'All Categories') {
             filtered = filtered.filter(coach =>
                 coach.specialties?.toLowerCase().includes(selectedSpecialty.toLowerCase())
             );
@@ -64,11 +64,13 @@ const Trainers = () => {
             );
         }
 
-        // Filter by gym
-        if (selectedGym !== 'All Gyms') {
-            filtered = filtered.filter(coach =>
-                coach.gym?.name === selectedGym
-            );
+        // Filter by availability
+        if (selectedAvailability !== 'Any Availability') {
+            if (selectedAvailability === 'Available') {
+                filtered = filtered.filter(coach => coach.acceptNewClients);
+            } else if (selectedAvailability === 'Not Available') {
+                filtered = filtered.filter(coach => !coach.acceptNewClients);
+            }
         }
 
         setFilteredCoaches(filtered);
@@ -87,6 +89,11 @@ const Trainers = () => {
     const getImageUrl = (url) => {
         if (!url) return null;
         if (url.startsWith('http')) return url;
+        // If the URL already starts with /uploads/, use it as is
+        if (url.startsWith('/uploads/')) {
+            return `http://localhost:9090${url}`;
+        }
+        // Otherwise, assume it's just a filename
         return `http://localhost:9090/uploads/profile-pictures/${url}`;
     };
 
@@ -102,15 +109,7 @@ const Trainers = () => {
         return Array.from(specialties);
     };
 
-    const getGyms = () => {
-        const gyms = new Set();
-        coaches.forEach(coach => {
-            if (coach.gym?.name) {
-                gyms.add(coach.gym.name);
-            }
-        });
-        return Array.from(gyms);
-    };
+
 
     if (loading) {
         return (
@@ -136,7 +135,7 @@ const Trainers = () => {
                             <div className="w-6 h-6 bg-[#c53445] rounded-sm flex items-center justify-center">
                                 <Star className="h-4 w-4 text-white" />
                             </div>
-                            <span className="text-xl font-bold text-[#c53445]">ApexFit</span>
+                            <span className="text-xl font-bold text-gray-900">ApexFit</span>
                         </Link>
 
                         {/* Navigation */}
@@ -169,24 +168,7 @@ const Trainers = () => {
                             Login
                         </Link>
 
-                        {/* Test API Button */}
-                        <button
-                            onClick={async () => {
-                                try {
-                                    console.log('Testing API...');
-                                    const response = await fetch('http://localhost:9090/coaches/public');
-                                    const data = await response.json();
-                                    console.log('API test response:', data);
-                                    alert(`API Test: Found ${data.length} coaches`);
-                                } catch (error) {
-                                    console.error('API test error:', error);
-                                    alert('API Test Failed: ' + error.message);
-                                }
-                            }}
-                            className="ml-4 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-                        >
-                            Test API
-                        </button>
+
                     </div>
                 </div>
             </header>
@@ -217,7 +199,7 @@ const Trainers = () => {
                                 onChange={(e) => setSelectedSpecialty(e.target.value)}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                             >
-                                <option>All Specialties</option>
+                                <option>All Categories</option>
                                 {getSpecialties().map(specialty => (
                                     <option key={specialty} value={specialty}>{specialty}</option>
                                 ))}
@@ -241,17 +223,16 @@ const Trainers = () => {
                             <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
                         </div>
 
-                        {/* Gym Filter */}
+                        {/* Availability Filter */}
                         <div className="relative">
                             <select
-                                value={selectedGym}
-                                onChange={(e) => setSelectedGym(e.target.value)}
+                                value={selectedAvailability}
+                                onChange={(e) => setSelectedAvailability(e.target.value)}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                             >
-                                <option>All Gyms</option>
-                                {getGyms().map(gym => (
-                                    <option key={gym} value={gym}>{gym}</option>
-                                ))}
+                                <option>Any Availability</option>
+                                <option>Available</option>
+                                <option>Not Available</option>
                             </select>
                             <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
                         </div>
@@ -263,7 +244,7 @@ const Trainers = () => {
             <section className="py-16">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h1 className="text-4xl font-bold text-gray-900 text-center mb-12">
-                        Our Elite Trainers ({coaches.length} found)
+                        Our Trainers
                     </h1>
 
                     {filteredCoaches.length === 0 ? (
@@ -273,9 +254,9 @@ const Trainers = () => {
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                             {filteredCoaches.map((coach) => (
-                                <div key={coach.id} className="bg-white rounded-lg shadow-md p-6 text-center hover:shadow-lg transition-shadow">
+                                <div key={coach.id} className="bg-white h-[27rem] rounded-lg shadow-md px-0 pb-6 flex flex-col justify-between text-center hover:shadow-lg transition-shadow gap-y-0 ">
                                     {/* Coach Image */}
-                                    <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center overflow-hidden">
+                                    <div className="w-full h-[55%] bg-gray-300 rounded-lg rounded-b-none mx-auto mb-4 flex items-center justify-center overflow-hidden">
                                         {coach.profilePictureUrl ? (
                                             <img
                                                 src={getImageUrl(coach.profilePictureUrl)}
@@ -287,13 +268,19 @@ const Trainers = () => {
                                                 }}
                                             />
                                         ) : null}
-                                        <span className="text-gray-600 text-sm" style={{ display: coach.profilePictureUrl ? 'none' : 'flex' }}>
+                                        <span
+                                            className="text-gray-600 text-lg "
+                                            style={{
+                                                display: coach.profilePictureUrl ? 'none' : 'flex',
+                                                textTransform: 'uppercase'
+                                            }}
+                                        >
                                             {coach.firstName?.[0]}{coach.lastName?.[0]}
                                         </span>
                                     </div>
 
                                     {/* Coach Name */}
-                                    <h3 className="text-lg font-bold text-gray-900 mb-2">
+                                    <h3 className="text-xl font-bold text-gray-900 mb-2">
                                         {coach.firstName} {coach.lastName}
                                     </h3>
 
@@ -302,27 +289,22 @@ const Trainers = () => {
                                         <div className="flex space-x-1">
                                             {renderStars(coach.averageRating)}
                                         </div>
-                                        <span className="ml-2 text-sm text-gray-600">
+                                        <span className="ml-2 text-lg text-gray-600">
                                             ({coach.averageRating?.toFixed(1) || '0.0'})
                                         </span>
                                     </div>
 
                                     {/* Specialties */}
-                                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                                    <p className="text-gray-600 text-sm mb-4 line-clamp-2 ">
                                         {coach.specialties || 'No specialties listed'}
                                     </p>
 
-                                    {/* Gym */}
-                                    {coach.gym?.name && (
-                                        <p className="text-gray-500 text-xs mb-4">
-                                            {coach.gym.name}
-                                        </p>
-                                    )}
+
 
                                     {/* View Profile Button */}
                                     <Link
                                         to={`/trainers/${coach.id}`}
-                                        className="bg-[#c53445] text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors inline-block"
+                                        className="bg-[#c53445] w-[90%] m-auto my-0 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors inline-block"
                                     >
                                         View Profile
                                     </Link>
