@@ -1,127 +1,158 @@
 import { Link } from 'react-router-dom';
-import { Star, Search, ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { Star, Search, ChevronDown, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { equipmentApi } from '../../services/api';
 
 const Equipment = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All Categories');
     const [selectedStatus, setSelectedStatus] = useState('All Status');
-    const [selectedCondition, setSelectedCondition] = useState('All Conditions');
+    const [equipment, setEquipment] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [filteredEquipment, setFilteredEquipment] = useState([]);
 
-    const equipment = [
-        {
-            id: 'treadmill',
-            name: 'TechnoGym Treadmill',
-            category: 'Cardio',
-            status: 'Available',
-            image: '/equipment/treadmill.jpg'
-        },
-        {
-            id: 'barbell-set',
-            name: 'Olympic Barbell Set',
-            category: 'Strength',
-            status: 'In Use',
-            image: '/equipment/barbell-set.jpg'
-        },
-        {
-            id: 'stationary-bike',
-            name: 'Schwinn IC4 Bike',
-            category: 'Cardio',
-            status: 'Available',
-            image: '/equipment/stationary-bike.jpg'
-        },
-        {
-            id: 'weight-bench',
-            name: 'Adjustable Weight Bench',
-            category: 'Strength',
-            status: 'Available',
-            image: '/equipment/weight-bench.jpg'
-        },
-        {
-            id: 'rowing-machine',
-            name: 'Concept2 RowErg',
-            category: 'Cardio',
-            status: 'In Use',
-            image: '/equipment/rowing-machine.jpg'
-        },
-        {
-            id: 'elliptical',
-            name: 'Life Fitness Elliptical',
-            category: 'Cardio',
-            status: 'Under Maintenance',
-            image: '/equipment/elliptical.jpg'
-        },
-        {
-            id: 'dumbbell-rack',
-            name: 'Rubber Hex Dumbbell Rack',
-            category: 'Strength',
-            status: 'Available',
-            image: '/equipment/dumbbell-rack.jpg'
-        },
-        {
-            id: 'cable-machine',
-            name: 'Cable Crossover Machine',
-            category: 'Strength',
-            status: 'Available',
-            image: '/equipment/cable-machine.jpg'
-        },
-        {
-            id: 'plyometric-boxes',
-            name: 'Plyometric Box Set',
-            category: 'Functional',
-            status: 'Available',
-            image: '/equipment/plyometric-boxes.jpg'
-        },
-        {
-            id: 'kettlebells',
-            name: 'Kettlebell Collection',
-            category: 'Functional',
-            status: 'Available',
-            image: '/equipment/kettlebells.jpg'
-        },
-        {
-            id: 'trx-trainer',
-            name: 'TRX Suspension Trainer',
-            category: 'Functional',
-            status: 'Available',
-            image: '/equipment/trx-trainer.jpg'
-        },
-        {
-            id: 'yoga-mats',
-            name: 'Yoga Mat Stack',
-            category: 'Accessories',
-            status: 'Available',
-            image: '/equipment/yoga-mats.jpg'
+    // Fetch equipment data from backend
+    useEffect(() => {
+        fetchEquipment();
+    }, []);
+
+    const fetchEquipment = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+            const response = await equipmentApi.getAllEquipment();
+            setEquipment(response.data);
+            setFilteredEquipment(response.data);
+        } catch (err) {
+            console.error('Error fetching equipment:', err);
+            setError('Failed to load equipment. Please try again later.');
+        } finally {
+            setLoading(false);
         }
-    ];
+    };
+
+    // Filter equipment based on search and filter criteria
+    useEffect(() => {
+        let filtered = equipment;
+
+        // Filter by search term
+        if (searchTerm.trim()) {
+            filtered = filtered.filter(item =>
+                item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                item.description?.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
+
+        // Filter by category
+        if (selectedCategory !== 'All Categories') {
+            filtered = filtered.filter(item => item.category === selectedCategory);
+        }
+
+        // Filter by status - fix the status filtering
+        if (selectedStatus !== 'All Status') {
+            filtered = filtered.filter(item => {
+                const itemStatus = item.status?.toLowerCase();
+                const selectedStatusLower = selectedStatus.toLowerCase();
+
+                // Handle different status formats from backend
+                if (selectedStatusLower === 'available') {
+                    return itemStatus === 'available';
+                } else if (selectedStatusLower === 'in use') {
+                    return itemStatus === 'in_use' || itemStatus === 'in use';
+                } else if (selectedStatusLower === 'under maintenance') {
+                    return itemStatus === 'under_maintenance' || itemStatus === 'under maintenance';
+                }
+                return false;
+            });
+        }
+
+        setFilteredEquipment(filtered);
+    }, [equipment, searchTerm, selectedCategory, selectedStatus]);
 
     const getStatusColor = (status) => {
-        switch (status) {
-            case 'Available':
-                return 'bg-[#c53445] text-white';
-            case 'In Use':
+        switch (status?.toLowerCase()) {
+            case 'available':
+                return 'bg-green-500 text-white';
+            case 'in_use':
+            case 'in use':
                 return 'bg-purple-600 text-white';
-            case 'Under Maintenance':
+            case 'under_maintenance':
+            case 'under maintenance':
                 return 'bg-orange-500 text-white';
             default:
                 return 'bg-gray-500 text-white';
         }
     };
 
+    const getStatusDisplay = (status) => {
+        switch (status?.toLowerCase()) {
+            case 'in_use':
+                return 'In Use';
+            case 'under_maintenance':
+                return 'Under Maintenance';
+            default:
+                return status || 'Unknown';
+        }
+    };
+
     const getCategoryIcon = (category) => {
-        switch (category) {
-            case 'Cardio':
+        switch (category?.toLowerCase()) {
+            case 'cardio':
                 return 'fas fa-heartbeat';
-            case 'Strength':
+            case 'strength':
                 return 'fas fa-dumbbell';
-            case 'Functional':
+            case 'functional':
                 return 'fas fa-running';
-            case 'Accessories':
+            case 'accessories':
                 return 'fas fa-dumbbell';
             default:
                 return 'fas fa-cog';
         }
     };
+
+    const getImageUrl = (imageUrl) => {
+        if (!imageUrl) return null;
+
+        // If it's already a full URL, return as is
+        if (imageUrl.startsWith('http')) {
+            return imageUrl;
+        }
+
+        // If it's a relative path, construct the full URL
+        return `http://localhost:9090${imageUrl}`;
+    };
+
+    // Get unique categories from equipment data
+    const categories = ['All Categories', ...new Set(equipment.map(item => item.category).filter(Boolean))];
+    const statuses = ['All Status', 'Available', 'In Use', 'Under Maintenance'];
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="flex items-center space-x-2">
+                    <Loader2 className="h-6 w-6 animate-spin text-[#c53445]" />
+                    <span className="text-lg text-gray-600">Loading equipment...</span>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="text-center">
+                    <p className="text-red-600 mb-4">{error}</p>
+                    <button
+                        onClick={fetchEquipment}
+                        className="bg-[#c53445] text-white px-4 py-2 rounded-lg hover:bg-[#b02e3d] transition-colors"
+                    >
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-white">
@@ -184,7 +215,7 @@ const Equipment = () => {
 
                 {/* Search and Filter Bar */}
                 <div className="bg-white border border-gray-200 rounded-lg p-6 mb-8">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {/* Search Input */}
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
@@ -204,11 +235,9 @@ const Equipment = () => {
                                 onChange={(e) => setSelectedCategory(e.target.value)}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                             >
-                                <option>All Categories</option>
-                                <option>Cardio</option>
-                                <option>Strength</option>
-                                <option>Functional</option>
-                                <option>Accessories</option>
+                                {categories.map(category => (
+                                    <option key={category} value={category}>{category}</option>
+                                ))}
                             </select>
                             <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
                         </div>
@@ -220,61 +249,80 @@ const Equipment = () => {
                                 onChange={(e) => setSelectedStatus(e.target.value)}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                             >
-                                <option>All Status</option>
-                                <option>Available</option>
-                                <option>In Use</option>
-                                <option>Under Maintenance</option>
-                            </select>
-                            <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
-                        </div>
-
-                        {/* Condition Filter */}
-                        <div className="relative">
-                            <select
-                                value={selectedCondition}
-                                onChange={(e) => setSelectedCondition(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
-                            >
-                                <option>All Conditions</option>
-                                <option>Excellent</option>
-                                <option>Good</option>
-                                <option>Fair</option>
-                                <option>Needs Repair</option>
+                                {statuses.map(status => (
+                                    <option key={status} value={status}>{status}</option>
+                                ))}
                             </select>
                             <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
                         </div>
                     </div>
                 </div>
 
+                {/* Results Count */}
+                <div className="mb-6">
+                    <p className="text-gray-600">
+                        Showing {filteredEquipment.length} of {equipment.length} equipment
+                    </p>
+                </div>
+
                 {/* Equipment Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {equipment.map((item) => (
-                        <div key={item.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-                            {/* Equipment Image */}
-                            <div className="aspect-square bg-gray-200 flex items-center justify-center">
-                                <i className={`${getCategoryIcon(item.category)} text-4xl text-gray-400`}></i>
-                            </div>
+                {filteredEquipment.length === 0 ? (
+                    <div className="text-center py-12">
+                        <i className="fas fa-search text-6xl text-gray-300 mb-4"></i>
+                        <h3 className="text-xl font-semibold text-gray-600 mb-2">No equipment found</h3>
+                        <p className="text-gray-500">Try adjusting your search or filter criteria</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {filteredEquipment.map((item) => (
+                            <div key={item.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                                {/* Equipment Image */}
+                                <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
+                                    {item.imageUrl ? (
+                                        <img
+                                            src={getImageUrl(item.imageUrl)}
+                                            alt={item.name}
+                                            className="w-full h-full object-cover"
+                                            onError={(e) => {
+                                                e.target.style.display = 'none';
+                                                e.target.nextSibling.style.display = 'flex';
+                                            }}
+                                        />
+                                    ) : null}
+                                    <div
+                                        className={`w-full h-full flex items-center justify-center ${item.imageUrl ? 'hidden' : ''}`}
+                                        style={{ display: item.imageUrl ? 'none' : 'flex' }}
+                                    >
+                                        <i className={`${getCategoryIcon(item.category)} text-4xl text-gray-400`}></i>
+                                    </div>
+                                </div>
 
-                            {/* Equipment Info */}
-                            <div className="p-4">
-                                <h3 className="font-bold text-gray-900 mb-2">
-                                    {item.name}
-                                </h3>
-                                <p className="text-gray-600 text-sm mb-3">
-                                    <i className={`${getCategoryIcon(item.category)} mr-2`}></i>
-                                    {item.category}
-                                </p>
+                                {/* Equipment Info */}
+                                <div className="p-4">
+                                    <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">
+                                        {item.name}
+                                    </h3>
+                                    {item.description && (
+                                        <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+                                            {item.description}
+                                        </p>
+                                    )}
+                                    <p className="text-gray-600 text-sm mb-3">
+                                        <i className={`${getCategoryIcon(item.category)} mr-2`}></i>
+                                        {item.category || 'Uncategorized'}
+                                    </p>
 
-                                {/* Status Button */}
-                                <div className="flex justify-between items-center">
-                                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
-                                        {item.status}
-                                    </span>
+                                    {/* Status */}
+                                    <div className="flex flex-wrap gap-2">
+                                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
+                                            {getStatusDisplay(item.status)}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
-                </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Footer */}

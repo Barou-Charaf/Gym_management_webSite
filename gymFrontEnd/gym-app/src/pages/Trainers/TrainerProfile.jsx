@@ -111,7 +111,7 @@ const TrainerProfile = () => {
         try {
             await bookingApi.requestBooking({
                 coachId: parseInt(trainerId),
-                serviceDateTime: bookingForm.requestedDateTime, // Fix: backend expects serviceDateTime
+                requestedDateTime: bookingForm.requestedDateTime, // Backend expects requestedDateTime
                 sessionType: bookingForm.sessionType,
                 durationMinutes: bookingForm.durationMinutes,
                 notes: bookingForm.notes
@@ -436,8 +436,24 @@ const TrainerProfile = () => {
                                 <div key={review.id} className="bg-white p-6 rounded-lg shadow-sm">
                                     <div className="flex items-start justify-between mb-4">
                                         <div className="flex items-center space-x-3">
-                                            <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
-                                                <User className="h-5 w-5 text-gray-600" />
+                                            <div className="w-10 h-10 bg-gray-300 rounded-full overflow-hidden flex items-center justify-center">
+                                                {review.reviewer?.profilePictureUrl ? (
+                                                    <img
+                                                        src={getImageUrl(review.reviewer.profilePictureUrl)}
+                                                        alt={`${review.reviewer.firstName} ${review.reviewer.lastName}`}
+                                                        className="w-full h-full object-cover"
+                                                        onError={(e) => {
+                                                            e.target.style.display = 'none';
+                                                            e.target.nextSibling.style.display = 'flex';
+                                                        }}
+                                                    />
+                                                ) : null}
+                                                <div
+                                                    className="hidden w-full h-full items-center justify-center text-gray-600 text-sm font-bold"
+                                                    style={{ display: review.reviewer?.profilePictureUrl ? 'none' : 'flex' }}
+                                                >
+                                                    {review.reviewer?.firstName?.[0]}{review.reviewer?.lastName?.[0]}
+                                                </div>
                                             </div>
                                             <div>
                                                 <h4 className="font-medium text-gray-900">

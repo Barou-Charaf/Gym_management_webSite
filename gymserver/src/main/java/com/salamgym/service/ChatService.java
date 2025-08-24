@@ -6,12 +6,14 @@ import com.salamgym.entity.Coach;
 import com.salamgym.repository.ChatMessageRepository;
 import com.salamgym.repository.ClientRepository;
 import com.salamgym.repository.CoachRepository;
+import com.salamgym.dto.ChatMessageDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ChatService {
@@ -29,12 +31,13 @@ public class ChatService {
         this.messagingTemplate = messagingTemplate;
     }
 
-    public List<ChatMessage> getConversation(Long clientId, Long coachId) {
-        return chatRepo.findByClient_IdAndCoach_IdOrderByCreatedAtAsc(clientId, coachId);
+    public List<ChatMessageDTO> getConversation(Long clientId, Long coachId) {
+        List<ChatMessage> messages = chatRepo.findByClient_IdAndCoach_IdOrderByCreatedAtAsc(clientId, coachId);
+        return messages.stream().map(this::convertToDTO).collect(Collectors.toList());
     }
 
     @Transactional
-    public ChatMessage sendFromClient(Long clientId, Long coachId, String content) {
+    public ChatMessageDTO sendFromClient(Long clientId, Long coachId, String content) {
         Client client = clientRepo.findById(clientId).orElseThrow(() -> new RuntimeException("Client not found"));
         Coach coach = coachRepo.findById(coachId).orElseThrow(() -> new RuntimeException("Coach not found"));
         ChatMessage msg = new ChatMessage();
@@ -46,13 +49,18 @@ public class ChatService {
         msg.setCreatedAt(LocalDateTime.now());
         ChatMessage saved = chatRepo.save(msg);
 
-        // notify coach
-        messagingTemplate.convertAndSendToUser(coach.getEmail(), "/queue/chat", saved);
-        return saved;
+        // notify both coach and client (for real-time experience)
+        ChatMessageDTO dto = convertToDTO(saved);
+        System.out.println("🚀 BROADCASTING to coach: " + coach.getEmail() + " -> /queue/chat");
+        System.out.println("🚀 BROADCASTING to client: " + client.getEmail() + " -> /queue/chat");
+        System.out.println("📨 Message content: " + dto.getContent());
+        messagingTemplate.convertAndSendToUser(coach.getEmail(), "/queue/chat", dto);
+        messagingTemplate.convertAndSendToUser(client.getEmail(), "/queue/chat", dto);
+        return dto;
     }
 
     @Transactional
-    public ChatMessage sendFromCoach(Long coachId, Long clientId, String content) {
+    public ChatMessageDTO sendFromCoach(Long coachId, Long clientId, String content) {
         Coach coach = coachRepo.findById(coachId).orElseThrow(() -> new RuntimeException("Coach not found"));
         Client client = clientRepo.findById(clientId).orElseThrow(() -> new RuntimeException("Client not found"));
         ChatMessage msg = new ChatMessage();
@@ -64,9 +72,14 @@ public class ChatService {
         msg.setCreatedAt(LocalDateTime.now());
         ChatMessage saved = chatRepo.save(msg);
 
-        // notify client
-        messagingTemplate.convertAndSendToUser(client.getEmail(), "/queue/chat", saved);
-        return saved;
+        // notify both client and coach (for real-time experience)
+        ChatMessageDTO dto = convertToDTO(saved);
+        System.out.println("🚀 BROADCASTING to client: " + client.getEmail() + " -> /queue/chat");
+        System.out.println("🚀 BROADCASTING to coach: " + coach.getEmail() + " -> /queue/chat");
+        System.out.println("📨 Message content: " + dto.getContent());
+        messagingTemplate.convertAndSendToUser(client.getEmail(), "/queue/chat", dto);
+        messagingTemplate.convertAndSendToUser(coach.getEmail(), "/queue/chat", dto);
+        return dto;
     }
 
     @Transactional
@@ -85,11 +98,38 @@ public class ChatService {
         return chatRepo.countUnreadForClient(clientId);
     }
 
-    public List<ChatMessage> searchCoachChatsByClientName(Long coachId, String q) {
-        return chatRepo.searchCoachChatByClientName(coachId, q);
+    public List<ChatMessageDTO> searchCoachChatsByClientName(Long coachId, String q) {
+        List<ChatMessage> messages = chatRepo.searchCoachChatByClientName(coachId, q);
+        return messages.stream().map(this::convertToDTO).collect(Collectors.toList());
     }
 
-    public List<ChatMessage> searchClientChatsByCoachName(Long clientId, String q) {
-        return chatRepo.searchClientChatByCoachName(clientId, q);
+    public List<ChatMessageDTO> searchClientChatsByCoachName(Long clientId, String q) {
+        List<ChatMessage> messages = chatRepo.searchClientChatByCoachName(clientId, q);
+        return messages.stream().map(this::convertToDTO).collect(Collectors.toList());
+    }
+
+    public List<ChatMessageDTO> getClientConversations(Long clientId) {
+        List<ChatMessage> messages = chatRepo.findByClientId(clientId);
+        return messages.stream().map(this::convertToDTO).collect(Collectors.toList());
+    }
+
+    public List<ChatMessageDTO> getCoachConversations(Long coachId) {
+        List<ChatMessage> messages = chatRepo.findByCoachId(coachId);
+        return messages.stream().map(this::convertToDTO).collect(Collectors.toList());
+    }
+
+    private ChatMessageDTO convertToDTO(ChatMessage message) {
+        return new ChatMessageDTO(
+                message.getId(),
+                message.getClient().getId(),
+                message.getClient().getFirstName() + " " + message.getClient().getLastName(),
+                message.getCoach().getId(),
+                message.getCoach().getFirstName() + " " + message.getCoach().getLastName(),
+                message.getCoach().getProfilePictureUrl(),
+                message.isFromClient(),
+                message.getContent(),
+                message.isReadFlag(),
+                message.getReadAt(),
+                message.getCreatedAt());
     }
 }

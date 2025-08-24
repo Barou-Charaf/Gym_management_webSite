@@ -1,133 +1,133 @@
-import io from 'socket.io-client';
+import SockJS from 'sockjs-client';
+import { Stomp } from '@stomp/stompjs';
 
 class WebSocketService {
     constructor() {
-        this.socket = null;
-        this.isConnected = false;
+        this.stompClient = null;
+        this.connected = false;
+        this.subscriptions = new Map();
         this.reconnectAttempts = 0;
         this.maxReconnectAttempts = 5;
     }
 
-    connect(token) {
-        if (this.socket && this.isConnected) {
-            return;
+    connect(token, onConnect, onError) {
+        console.log('🔌 Initiating WebSocket connection...');
+        const socket = new SockJS('http://localhost:9090/ws');
+        this.stompClient = Stomp.over(socket);
+
+        // Enable STOMP debug logging for WebSocket debugging
+        this.stompClient.debug = (str) => {
+            console.log('🔍 STOMP DEBUG:', str);
+        };
+
+        const headers = {
+            'Authorization': `Bearer ${token}`
+        };
+
+        this.stompClient.connect(
+            headers,
+            (frame) => {
+                console.log('✅ WebSocket connected successfully:', frame);
+                this.connected = true;
+                this.reconnectAttempts = 0;
+                if (onConnect) onConnect();
+            },
+            (error) => {
+                console.error('WebSocket connection error:', error);
+                this.connected = false;
+                if (onError) onError(error);
+                this.handleReconnect(token, onConnect, onError);
+            }
+        );
+    }
+
+    handleReconnect(token, onConnect, onError) {
+        if (this.reconnectAttempts < this.maxReconnectAttempts) {
+            this.reconnectAttempts++;
+            console.log(`Attempting to reconnect... (${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+
+            setTimeout(() => {
+                this.connect(token, onConnect, onError);
+            }, 3000 * this.reconnectAttempts); // Exponential backoff
+        } else {
+            console.error('Max reconnection attempts reached');
+        }
+    }
+
+    subscribeToChat(userEmail, onMessageReceived) {
+        if (!this.connected || !this.stompClient) {
+            console.error('❌ WebSocket not connected - cannot subscribe');
+            return null;
         }
 
-        try {
-            this.socket = io('http://localhost:9090', {
-                auth: {
-                    token: token
-                },
-                transports: ['websocket', 'polling']
-            });
+        const subscriptionKey = `chat-${userEmail}`;
 
-            this.socket.on('connect', () => {
-                console.log('WebSocket connected');
-                this.isConnected = true;
-                this.reconnectAttempts = 0;
-            });
+        // Unsubscribe from existing subscription if any
+        if (this.subscriptions.has(subscriptionKey)) {
+            console.log(`🔄 Replacing existing subscription for ${userEmail}`);
+            this.unsubscribeFromChat(userEmail);
+        }
 
-            this.socket.on('disconnect', () => {
-                console.log('WebSocket disconnected');
-                this.isConnected = false;
-            });
+        // With Spring's user destinations, subscribe to `/user/queue/chat`
+        // Also subscribe to legacy path `/user/${email}/queue/chat` as a compatibility fallback
+        const destinationMain = `/user/queue/chat`;
+        const destinationLegacy = `/user/${userEmail}/queue/chat`;
+        console.log(`📡 Subscribing to chat channels: ${destinationMain} and ${destinationLegacy}`);
 
-            this.socket.on('connect_error', (error) => {
-                console.error('WebSocket connection error:', error);
-                this.isConnected = false;
+        const handler = (message) => {
+            try {
+                const chatMessage = JSON.parse(message.body);
+                console.log('📨 Real-time message received:', chatMessage);
+                onMessageReceived(chatMessage);
+            } catch (error) {
+                console.error('❌ Error parsing chat message:', error);
+            }
+        };
 
-                if (this.reconnectAttempts < this.maxReconnectAttempts) {
-                    this.reconnectAttempts++;
-                    setTimeout(() => {
-                        this.connect(token);
-                    }, 1000 * this.reconnectAttempts);
-                }
-            });
+        const subMain = this.stompClient.subscribe(destinationMain, handler);
+        const subLegacy = this.stompClient.subscribe(destinationLegacy, handler);
 
-            // Handle authentication errors
-            this.socket.on('auth_error', (error) => {
-                console.error('WebSocket authentication error:', error);
-                this.disconnect();
-            });
+        // Store both subscriptions under the same key for easy cleanup
+        this.subscriptions.set(subscriptionKey, {
+            unsubscribe: () => {
+                try { subMain.unsubscribe(); } catch { }
+                try { subLegacy.unsubscribe(); } catch { }
+            }
+        });
+        console.log(`✅ Successfully subscribed to ${destinationMain} and ${destinationLegacy}`);
+        return subMain;
+    }
 
-        } catch (error) {
-            console.error('Failed to create WebSocket connection:', error);
+    unsubscribeFromChat(userEmail) {
+        const subscriptionKey = `chat-${userEmail}`;
+        const subscription = this.subscriptions.get(subscriptionKey);
+
+        if (subscription) {
+            subscription.unsubscribe();
+            this.subscriptions.delete(subscriptionKey);
         }
     }
 
     disconnect() {
-        if (this.socket) {
-            this.socket.disconnect();
-            this.socket = null;
-            this.isConnected = false;
+        if (this.stompClient) {
+            // Unsubscribe from all subscriptions
+            this.subscriptions.forEach((subscription) => {
+                subscription.unsubscribe();
+            });
+            this.subscriptions.clear();
+
+            // Disconnect from WebSocket
+            this.stompClient.disconnect();
+            this.stompClient = null;
+            this.connected = false;
         }
     }
 
-    // Send a message to the server
-    emit(event, data) {
-        if (this.socket && this.isConnected) {
-            this.socket.emit(event, data);
-        } else {
-            console.warn('WebSocket not connected');
-        }
-    }
-
-    // Listen for events from the server
-    on(event, callback) {
-        if (this.socket) {
-            this.socket.on(event, callback);
-        }
-    }
-
-    // Remove event listener
-    off(event, callback) {
-        if (this.socket) {
-            this.socket.off(event, callback);
-        }
-    }
-
-    // Join a room/channel
-    joinRoom(room) {
-        this.emit('join_room', { room });
-    }
-
-    // Leave a room/channel
-    leaveRoom(room) {
-        this.emit('leave_room', { room });
-    }
-
-    // Send chat message
-    sendChatMessage(message) {
-        this.emit('chat_message', message);
-    }
-
-    // Listen for chat messages
-    onChatMessage(callback) {
-        this.on('chat_message', callback);
-    }
-
-    // Listen for notifications
-    onNotification(callback) {
-        this.on('notification', callback);
-    }
-
-    // Listen for booking updates
-    onBookingUpdate(callback) {
-        this.on('booking_update', callback);
-    }
-
-    // Listen for attendance updates
-    onAttendanceUpdate(callback) {
-        this.on('attendance_update', callback);
-    }
-
-    // Get connection status
-    getConnectionStatus() {
-        return this.isConnected;
+    isConnected() {
+        return this.connected && this.stompClient;
     }
 }
 
 // Create a singleton instance
 const websocketService = new WebSocketService();
-
 export default websocketService;

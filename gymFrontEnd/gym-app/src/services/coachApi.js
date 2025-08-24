@@ -4,6 +4,7 @@ import api from './api';
 export const coachApi = {
     getAllCoaches: () => api.get('/coaches'),
     getCoachById: (id) => api.get(`/coaches/${id}`),
+    getMyProfile: () => api.get('/coaches/me'),
     searchCoaches: (params) => api.get('/coaches/search', { params }),
     getAvailableCoaches: () => api.get('/coaches/public'),
     searchAvailableCoaches: (params) => api.get('/coaches/public/search', { params }),

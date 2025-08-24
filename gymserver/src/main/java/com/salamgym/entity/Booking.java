@@ -33,7 +33,8 @@ public class Booking {
     private LocalDateTime serviceDateTime;
     private LocalDateTime requestedDateTime; // When client requested the session
     private String status = STATUS_PENDING; // Default to pending
-    private String notes; // Optional notes from coach or client
+    private String notes; // Notes from client when booking
+    private String coachNotes; // Optional notes from coach when accepting/rejecting
     private String sessionType; // Type of session (Personal Training, Group Class, etc.)
     private Integer durationMinutes; // Duration of the session in minutes
     private String rejectionReason; // Reason for rejection if applicable

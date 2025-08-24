@@ -184,13 +184,20 @@ public class BookingService {
 
         booking.setStatus(Booking.STATUS_ACCEPTED);
         if (notes != null && !notes.trim().isEmpty()) {
-            booking.setNotes(notes);
+            booking.setCoachNotes(notes); // Store coach's notes in coachNotes field
         }
 
         Booking savedBooking = bookingRepository.save(booking);
 
-        // Send WebSocket notification to client
-        webSocketService.sendBookingAcceptedNotification(booking.getClient(), savedBooking);
+        // Send WebSocket notification to client (with error handling)
+        try {
+            if (booking.getClient() != null && booking.getClient().getEmail() != null) {
+                webSocketService.sendBookingAcceptedNotification(booking.getClient(), savedBooking);
+            }
+        } catch (Exception e) {
+            // Log the error but don't fail the booking acceptance
+            System.err.println("Failed to send WebSocket notification: " + e.getMessage());
+        }
 
         return savedBooking;
     }
@@ -213,8 +220,15 @@ public class BookingService {
 
         Booking savedBooking = bookingRepository.save(booking);
 
-        // Send WebSocket notification to client
-        webSocketService.sendBookingRejectedNotification(booking.getClient(), savedBooking, reason);
+        // Send WebSocket notification to client (with error handling)
+        try {
+            if (booking.getClient() != null && booking.getClient().getEmail() != null) {
+                webSocketService.sendBookingRejectedNotification(booking.getClient(), savedBooking, reason);
+            }
+        } catch (Exception e) {
+            // Log the error but don't fail the booking rejection
+            System.err.println("Failed to send WebSocket notification: " + e.getMessage());
+        }
 
         return savedBooking;
     }

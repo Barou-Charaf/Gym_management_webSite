@@ -66,7 +66,20 @@ public class AuthController {
             String role = authority.replace("ROLE_", "");
 
             String token = jwtUtil.generateToken(userDetails.getUsername(), role);
-            return ResponseEntity.ok(Map.of("token", token));
+
+            // Get user ID based on role
+            Long userId = null;
+            if ("CLIENT".equals(role)) {
+                userId = clientService.findByEmail(userDetails.getUsername()).orElse(null).getId();
+            } else if ("COACH".equals(role)) {
+                userId = coachService.findByEmail(userDetails.getUsername()).orElse(null).getId();
+            }
+
+            return ResponseEntity.ok(Map.of(
+                    "token", token,
+                    "userId", userId,
+                    "email", userDetails.getUsername(),
+                    "role", role));
         } catch (BadCredentialsException ex) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Bad credentials"));
         } catch (UsernameNotFoundException ex) {

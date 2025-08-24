@@ -1,77 +1,172 @@
 import { Link } from 'react-router-dom';
-import { Star, ShoppingCart, ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { Star, ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { productApi } from '../../services/api';
+import { useCart } from '../../context/CartContext';
+import CartModal from '../../components/CartModal';
+import CheckoutModal from '../../components/CheckoutModal';
 
 const Products = () => {
-    const [cartCount, setCartCount] = useState(0);
+    const { addToCart, getCartCount } = useCart();
     const [selectedCategory, setSelectedCategory] = useState('All Categories');
     const [selectedPrice, setSelectedPrice] = useState('All Prices');
     const [selectedSort, setSelectedSort] = useState('Sort By');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [products, setProducts] = useState([]);
+    const [filteredProducts, setFilteredProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [showCartModal, setShowCartModal] = useState(false);
+    const [showCheckoutModal, setShowCheckoutModal] = useState(false);
 
-    const products = [
-        {
-            id: 'shaker-bottle',
-            name: 'ApexFit Premium Shaker Bottle',
-            price: 19.99,
-            image: '/products/shaker-bottle.jpg',
-            category: 'Accessories'
-        },
-        {
-            id: 'performance-tshirt',
-            name: 'ApexFit Performance T-Shirt',
-            price: 34.50,
-            image: '/products/performance-tshirt.jpg',
-            category: 'Apparel'
-        },
-        {
-            id: 'lifting-gloves',
-            name: 'ApexFit Ergonomic Lifting Gloves',
-            price: 29.99,
-            image: '/products/lifting-gloves.jpg',
-            category: 'Accessories'
-        },
-        {
-            id: 'resistance-bands',
-            name: 'ApexFit Resistance Band Set',
-            price: 49.00,
-            image: '/products/resistance-bands.jpg',
-            category: 'Equipment'
-        },
-        {
-            id: 'hydration-jug',
-            name: 'ApexFit Hydration Jug 2.2L',
-            price: 24.95,
-            image: '/products/hydration-jug.jpg',
-            category: 'Accessories'
-        },
-        {
-            id: 'sport-socks',
-            name: 'ApexFit Sport Socks (3-Pack)',
-            price: 14.99,
-            image: '/products/sport-socks.jpg',
-            category: 'Apparel'
-        },
-        {
-            id: 'gym-towel',
-            name: 'ApexFit Microfiber Gym Towel',
-            price: 12.00,
-            image: '/products/gym-towel.jpg',
-            category: 'Accessories'
-        },
-        {
-            id: 'protein-blend',
-            name: 'ApexFit Protein Blend (Vanilla)',
-            price: 59.99,
-            image: '/products/protein-blend.jpg',
-            category: 'Nutrition'
+    // Fetch products from backend
+    useEffect(() => {
+        fetchProducts();
+    }, []);
+
+    const fetchProducts = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+            const response = await productApi.getAllProducts();
+            setProducts(response.data);
+            setFilteredProducts(response.data);
+        } catch (err) {
+            console.error('Error fetching products:', err);
+            setError('Failed to load products. Please try again later.');
+        } finally {
+            setLoading(false);
         }
-    ];
-
-    const addToCart = (product) => {
-        setCartCount(prev => prev + 1);
-        toast.success(`${product.name} added to cart!`);
     };
+
+    // Filter and sort products
+    useEffect(() => {
+        let filtered = products;
+
+        // Filter by search term
+        if (searchTerm.trim()) {
+            filtered = filtered.filter(product =>
+                product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                product.description?.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
+
+        // Filter by category
+        if (selectedCategory !== 'All Categories') {
+            filtered = filtered.filter(product => product.category === selectedCategory);
+        }
+
+        // Filter by price
+        if (selectedPrice !== 'All Prices') {
+            switch (selectedPrice) {
+                case 'Under $20':
+                    filtered = filtered.filter(product => product.price < 20);
+                    break;
+                case '$20 - $50':
+                    filtered = filtered.filter(product => product.price >= 20 && product.price <= 50);
+                    break;
+                case 'Over $50':
+                    filtered = filtered.filter(product => product.price > 50);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        // Sort products
+        switch (selectedSort) {
+            case 'Price: Low to High':
+                filtered = [...filtered].sort((a, b) => a.price - b.price);
+                break;
+            case 'Price: High to Low':
+                filtered = [...filtered].sort((a, b) => b.price - a.price);
+                break;
+            case 'Name: A to Z':
+                filtered = [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+                break;
+            case 'Name: Z to A':
+                filtered = [...filtered].sort((a, b) => b.name.localeCompare(a.name));
+                break;
+            default:
+                break;
+        }
+
+        setFilteredProducts(filtered);
+    }, [products, searchTerm, selectedCategory, selectedPrice, selectedSort]);
+
+    const getImageUrl = (imageUrl) => {
+        if (!imageUrl) return null;
+
+        // If it's already a full URL, return as is
+        if (imageUrl.startsWith('http')) {
+            return imageUrl;
+        }
+
+        // If it's a relative path, construct the full URL
+        return `http://localhost:9090${imageUrl}`;
+    };
+
+    const handleAddToCart = (product) => {
+        // Check if product is out of stock
+        if (product.quantity <= 0) {
+            toast.error(`${product.name} is out of stock!`);
+            return;
+        }
+
+        try {
+            addToCart(product, 1);
+            toast.success(`${product.name} added to cart!`);
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+
+    const handleOpenCart = () => {
+        setShowCartModal(true);
+    };
+
+    const handleOpenCheckout = () => {
+        setShowCheckoutModal(true);
+    };
+
+    // Helper function to check if product is at max in cart
+    const isProductAtMaxInCart = (product) => {
+        const cartItems = useCart().items;
+        const existingCartItem = cartItems.find(item => item.id === product.id);
+        const currentCartQuantity = existingCartItem ? existingCartItem.quantity : 0;
+        return product.quantity - currentCartQuantity <= 0;
+    };
+
+    // Get unique categories from products
+    const categories = ['All Categories', ...new Set(products.map(product => product.category).filter(Boolean))];
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="flex items-center space-x-2">
+                    <Loader2 className="h-6 w-6 animate-spin text-[#c53445]" />
+                    <span className="text-lg text-gray-600">Loading products...</span>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="text-center">
+                    <p className="text-red-600 mb-4">{error}</p>
+                    <button
+                        onClick={fetchProducts}
+                        className="bg-[#c53445] text-white px-4 py-2 rounded-lg hover:bg-[#b02e3d] transition-colors"
+                    >
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-white">
@@ -117,13 +212,19 @@ const Products = () => {
                             >
                                 Login
                             </Link>
-                            <div className="relative">
-                                <ShoppingCart className="h-6 w-6 text-gray-600" />
-                                {cartCount > 0 && (
-                                    <span className="absolute -top-2 -right-2 bg-[#c53445] text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                                        {cartCount}
-                                    </span>
-                                )}
+                            <div className="flex items-center space-x-3">
+                                <button
+                                    onClick={handleOpenCart}
+                                    className="relative bg-[#c53445] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
+                                >
+                                    <ShoppingCart className="h-5 w-5 inline mr-1" />
+                                    Cart
+                                    {getCartCount() > 0 && (
+                                        <span className="absolute -top-2 -right-2 bg-white text-[#c53445] text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold">
+                                            {getCartCount()}
+                                        </span>
+                                    )}
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -153,6 +254,17 @@ const Products = () => {
 
                         {/* Filter Options */}
                         <div className="flex flex-wrap gap-3">
+                            {/* Search Input */}
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    placeholder="Search products..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                />
+                            </div>
+
                             {/* Category Filter */}
                             <div className="relative">
                                 <select
@@ -160,11 +272,9 @@ const Products = () => {
                                     onChange={(e) => setSelectedCategory(e.target.value)}
                                     className="px-4 py-2 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                                 >
-                                    <option>All Categories</option>
-                                    <option>Apparel</option>
-                                    <option>Equipment</option>
-                                    <option>Accessories</option>
-                                    <option>Nutrition</option>
+                                    {categories.map(category => (
+                                        <option key={category} value={category}>{category}</option>
+                                    ))}
                                 </select>
                                 <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 pointer-events-none" />
                             </div>
@@ -202,41 +312,95 @@ const Products = () => {
                         </div>
                     </div>
 
-                    {/* Products Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {products.map((product) => (
-                            <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-                                {/* Product Image */}
-                                <Link to={`/products/${product.id}`}>
-                                    <div className="aspect-square bg-gray-200 flex items-center justify-center">
-                                        <span className="text-gray-600 text-sm">Product Image</span>
-                                    </div>
-                                </Link>
-
-                                {/* Product Info */}
-                                <div className="p-4">
-                                    <Link to={`/products/${product.id}`}>
-                                        <h3 className="font-bold text-gray-900 mb-2 hover:text-[#c53445] transition-colors">
-                                            {product.name}
-                                        </h3>
-                                    </Link>
-                                    <p className="text-[#c53445] font-bold text-lg mb-4">
-                                        ${product.price}
-                                    </p>
-
-                                    {/* Add to Cart Button */}
-                                    <button
-                                        onClick={() => addToCart(product)}
-                                        className="w-full bg-[#c53445] text-white py-2 px-4 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
-                                    >
-                                        Add to Cart
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
+                    {/* Results Count */}
+                    <div className="mb-6">
+                        <p className="text-gray-600">
+                            Showing {filteredProducts.length} of {products.length} products
+                        </p>
                     </div>
+
+                    {/* Products Grid */}
+                    {filteredProducts.length === 0 ? (
+                        <div className="text-center py-12">
+                            <i className="fas fa-search text-6xl text-gray-300 mb-4"></i>
+                            <h3 className="text-xl font-semibold text-gray-600 mb-2">No products found</h3>
+                            <p className="text-gray-500">Try adjusting your search or filter criteria</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                            {filteredProducts.map((product) => (
+                                <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                                    {/* Product Image */}
+                                    <Link to={`/products/${product.id}`}>
+                                        <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
+                                            {product.imageUrls && product.imageUrls.length > 0 ? (
+                                                <img
+                                                    src={getImageUrl(product.imageUrls[0])}
+                                                    alt={product.name}
+                                                    className="w-full h-full object-cover"
+                                                    onError={(e) => {
+                                                        e.target.style.display = 'none';
+                                                        e.target.nextSibling.style.display = 'flex';
+                                                    }}
+                                                />
+                                            ) : null}
+                                            <div
+                                                className={`w-full h-full flex items-center justify-center ${product.imageUrls && product.imageUrls.length > 0 ? 'hidden' : ''}`}
+                                                style={{ display: product.imageUrls && product.imageUrls.length > 0 ? 'none' : 'flex' }}
+                                            >
+                                                <span className="text-gray-600 text-sm">No Image</span>
+                                            </div>
+                                        </div>
+                                    </Link>
+
+                                    {/* Product Info */}
+                                    <div className="p-4">
+                                        <Link to={`/products/${product.id}`}>
+                                            <h3 className="font-bold text-gray-900 mb-2 hover:text-[#c53445] transition-colors line-clamp-2">
+                                                {product.name}
+                                            </h3>
+                                        </Link>
+                                        {product.description && (
+                                            <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+                                                {product.description}
+                                            </p>
+                                        )}
+                                        <p className="text-[#c53445] font-bold text-lg mb-4">
+                                            ${product.price.toFixed(2)}
+                                        </p>
+
+                                        {/* Add to Cart Button */}
+                                        <button
+                                            onClick={() => handleAddToCart(product)}
+                                            disabled={product.quantity <= 0 || isProductAtMaxInCart(product)}
+                                            className={`w-full py-2 px-4 rounded-lg font-medium transition-colors ${product.quantity <= 0 || isProductAtMaxInCart(product)
+                                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                                    : 'bg-[#c53445] text-white hover:bg-[#b02e3d]'
+                                                }`}
+                                        >
+                                            {product.quantity <= 0 ? 'Out of Stock' :
+                                                isProductAtMaxInCart(product) ? 'Max in Cart' : 'Add to Cart'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </section>
+
+            {/* Cart Modal */}
+            <CartModal
+                isOpen={showCartModal}
+                onClose={() => setShowCartModal(false)}
+                onOpenCheckout={handleOpenCheckout}
+            />
+
+            {/* Checkout Modal */}
+            <CheckoutModal
+                isOpen={showCheckoutModal}
+                onClose={() => setShowCheckoutModal(false)}
+            />
         </div>
     );
 };

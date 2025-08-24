@@ -36,7 +36,7 @@ api.interceptors.response.use(
             localStorage.removeItem('user');
 
             // Don't redirect for public endpoints (reviews, coaches, etc.)
-            const publicEndpoints = ['/reviews/coach/', '/coaches/public', '/coaches/'];
+            const publicEndpoints = ['/reviews/coach/', '/coaches/public', '/coaches/', '/equipments', '/products'];
             const isPublicEndpoint = publicEndpoints.some(endpoint =>
                 error.config?.url?.includes(endpoint)
             );
@@ -63,6 +63,7 @@ const authApi = {
 const coachApi = {
     getAllCoaches: () => api.get('/coaches'),
     getCoachById: (id) => api.get(`/coaches/${id}`),
+    getMyProfile: () => api.get('/coaches/me'),
     searchCoaches: (params) => api.get('/coaches/search', { params }),
     getAvailableCoaches: () => api.get('/coaches/public'),
     searchAvailableCoaches: (params) => api.get('/coaches/public/search', { params }),
@@ -73,20 +74,197 @@ const coachApi = {
     getMyReviewForCoach: (coachId) => api.get(`/reviews/coach/${coachId}/my-review`),
 };
 
-// Booking endpoints
-const bookingApi = {
-    requestBooking: (data) => api.post('/bookings/request', data),
-    getMyBookings: () => api.get('/bookings/client/all'),
-    cancelBooking: (bookingId) => api.put(`/bookings/${bookingId}/cancel`),
+
+
+
+
+// Equipment endpoints
+const equipmentApi = {
+    getAllEquipment: (params = {}) => api.get('/equipments', { params }),
+    getEquipmentById: (id) => api.get(`/equipments/${id}`),
+    filterEquipment: (filters) => api.get('/equipments', { params: filters }),
+    createEquipment: (data) => {
+        const formData = new FormData();
+        Object.keys(data).forEach(key => {
+            if (key === 'image' && data[key]) {
+                formData.append('image', data[key]);
+            } else if (data[key] !== undefined && data[key] !== null) {
+                formData.append(key, data[key]);
+            }
+        });
+        return api.post('/equipments', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+    },
+    updateEquipment: (id, data) => {
+        const formData = new FormData();
+        Object.keys(data).forEach(key => {
+            if (key === 'image' && data[key]) {
+                formData.append('image', data[key]);
+            } else if (data[key] !== undefined && data[key] !== null) {
+                formData.append(key, data[key]);
+            }
+        });
+        return api.put(`/equipments/${id}`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+    },
+    deleteEquipment: (id) => api.delete(`/equipments/${id}`),
+};
+
+// Product endpoints
+const productApi = {
+    getAllProducts: (params = {}) => api.get('/products', { params }),
+    getProductById: (id) => api.get(`/products/${id}`),
+    searchProducts: (filters) => api.get('/products/search', { params: filters }),
+    createProduct: (data) => {
+        const formData = new FormData();
+        Object.keys(data).forEach(key => {
+            if (key === 'images' && data[key]) {
+                // Handle multiple images
+                if (Array.isArray(data[key])) {
+                    data[key].forEach((image, index) => {
+                        formData.append('images', image);
+                    });
+                } else {
+                    formData.append('images', data[key]);
+                }
+            } else if (data[key] !== undefined && data[key] !== null) {
+                formData.append(key, data[key]);
+            }
+        });
+        return api.post('/products', formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+    },
+    updateProduct: (id, data) => {
+        const formData = new FormData();
+        Object.keys(data).forEach(key => {
+            if (key === 'images' && data[key]) {
+                // Handle multiple images
+                if (Array.isArray(data[key])) {
+                    data[key].forEach((image, index) => {
+                        formData.append('images', image);
+                    });
+                } else {
+                    formData.append('images', data[key]);
+                }
+            } else if (data[key] !== undefined && data[key] !== null) {
+                formData.append(key, data[key]);
+            }
+        });
+        return api.put(`/products/${id}`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+    },
+    deleteProduct: (id) => api.delete(`/products/${id}`),
+};
+
+// Order endpoints
+const orderApi = {
+    // Public endpoint - create order
+    createOrder: (orderData) => api.post('/orders', orderData),
+
+    // Admin endpoints
+    getAllOrders: () => api.get('/orders'),
+    getOrderById: (id) => api.get(`/orders/${id}`),
+    getOrdersByStatus: (status) => api.get(`/orders/status/${status}`),
+    searchOrders: (query) => api.get('/orders/search', { params: { q: query } }),
+    confirmOrder: (id) => api.put(`/orders/${id}/confirm`),
+    cancelOrder: (id) => api.put(`/orders/${id}/cancel`),
+    completeOrder: (id) => api.put(`/orders/${id}/complete`),
+    getOrderStats: () => api.get('/orders/stats'),
+    getOrdersByDateRange: (startDate, endDate) => api.get('/orders/date-range', {
+        params: { startDate, endDate }
+    })
+};
+
+// Client endpoints
+const clientApi = {
+    getMyProfile: () => api.get('/clients/me'),
+    getClientById: (id) => api.get(`/clients/${id}`),
+    updateProfile: (id, data) => api.put(`/clients/${id}`, data),
+    updateProfileWithImage: (id, data) => {
+        const formData = new FormData();
+        Object.keys(data).forEach(key => {
+            if (key === 'profileImage' && data[key]) {
+                formData.append('profileImage', data[key]);
+            } else if (data[key] !== undefined && data[key] !== null) {
+                formData.append(key, data[key]);
+            }
+        });
+        return api.put(`/clients/${id}`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+    },
+    changePassword: (id, data) => api.put(`/clients/${id}/password`, data),
+    getMembershipRemainingDays: () => api.get('/clients/me/membership-remaining-days'),
+    getMyMembership: () => api.get('/clients/me/membership'),
 };
 
 // Chat endpoints
 const chatApi = {
+    // Send message from client to coach
     sendMessage: (data) => api.post('/chat/client/send', data),
+
+    // Send message from coach to client
+    sendCoachMessage: (data) => api.post('/chat/coach/send', data),
+
+    // Get conversation between client and coach
     getConversation: (clientId, coachId) => api.get('/chat/conversations', { params: { clientId, coachId } }),
+
+    // Get all conversations for client
+    getClientConversations: () => api.get('/chat/client/conversations'),
+
+    // Get all conversations for coach
+    getCoachConversations: () => api.get('/chat/coach/conversations'),
+
+    // Get unread message count for client
     getUnreadCount: () => api.get('/chat/unread-count/client'),
+
+    // Get unread message count for coach
+    getCoachUnreadCount: () => api.get('/chat/unread-count/coach'),
+
+    // Mark message as read
     markAsRead: (messageId) => api.put(`/chat/messages/${messageId}/read`),
+
+    // Search conversations by coach name (for clients)
+    searchConversations: (query) => api.get('/chat/search/client', { params: { q: query } }),
+
+    // Search conversations by client name (for coaches)
+    searchCoachConversations: (query) => api.get('/chat/search/coach', { params: { q: query } }),
 };
 
-export { authApi, coachApi, bookingApi, chatApi };
+// Booking endpoints
+const bookingApi = {
+    // Client endpoints
+    requestBooking: (data) => api.post('/booking-requests', data),
+    getMyBookings: () => api.get('/bookings/client/all'),
+    cancelBooking: (bookingId) => api.put(`/bookings/${bookingId}/cancel`),
+
+    // Booking request endpoints (for updating/deleting pending bookings)
+    createBookingRequest: (data) => api.post('/booking-requests', data),
+    updateBookingRequest: (bookingId, data) => api.put(`/booking-requests/${bookingId}`, data),
+    deleteBookingRequest: (bookingId) => api.delete(`/booking-requests/${bookingId}`),
+    getMyBookingRequests: () => api.get('/booking-requests/my-requests'),
+
+    // Coach endpoints
+    getPendingBookings: () => api.get('/booking-requests/coach/pending'),
+    getAllCoachBookings: () => api.get('/bookings/coach/all'),
+    acceptBooking: (bookingId, notes = null) => api.put(`/booking-requests/${bookingId}/accept`, notes ? { notes } : {}),
+    rejectBooking: (bookingId, reason) => api.put(`/booking-requests/${bookingId}/reject`, { reason }),
+    completeBooking: (bookingId) => api.put(`/bookings/${bookingId}/complete`),
+};
+
+export { authApi, coachApi, clientApi, bookingApi, chatApi, equipmentApi, productApi, orderApi };
 export default api;

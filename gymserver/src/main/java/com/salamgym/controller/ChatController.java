@@ -1,6 +1,7 @@
 package com.salamgym.controller;
 
 import com.salamgym.entity.ChatMessage;
+import com.salamgym.dto.ChatMessageDTO;
 import com.salamgym.service.ChatService;
 import com.salamgym.service.ClientService;
 import com.salamgym.service.CoachService;
@@ -32,7 +33,7 @@ public class ChatController {
     @GetMapping("/conversations")
     @PreAuthorize("hasAnyRole('CLIENT','COACH')")
     public ResponseEntity<?> getConversation(@RequestParam Long clientId, @RequestParam Long coachId) {
-        List<ChatMessage> msgs = chatService.getConversation(clientId, coachId);
+        List<ChatMessageDTO> msgs = chatService.getConversation(clientId, coachId);
         return ResponseEntity.ok(msgs);
     }
 
@@ -45,7 +46,7 @@ public class ChatController {
             Long clientId = clientService.findByEmail(auth.getName()).orElseThrow().getId();
             Long coachId = Long.valueOf(body.get("coachId").toString());
             String content = body.get("content").toString();
-            ChatMessage msg = chatService.sendFromClient(clientId, coachId, content);
+            ChatMessageDTO msg = chatService.sendFromClient(clientId, coachId, content);
             return ResponseEntity.status(HttpStatus.CREATED).body(msg);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
@@ -61,7 +62,7 @@ public class ChatController {
             Long coachId = coachService.findByEmail(auth.getName()).orElseThrow().getId();
             Long clientId = Long.valueOf(body.get("clientId").toString());
             String content = body.get("content").toString();
-            ChatMessage msg = chatService.sendFromCoach(coachId, clientId, content);
+            ChatMessageDTO msg = chatService.sendFromCoach(coachId, clientId, content);
             return ResponseEntity.status(HttpStatus.CREATED).body(msg);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
@@ -97,6 +98,32 @@ public class ChatController {
                 .orElseThrow().getId();
         long count = chatService.countUnreadForCoach(coachId);
         return ResponseEntity.ok(Map.of("unread", count));
+    }
+
+    // Get all conversations for a client
+    @GetMapping("/client/conversations")
+    @PreAuthorize("hasRole('CLIENT')")
+    public ResponseEntity<?> getClientConversations() {
+        try {
+            Long clientId = clientService.findByEmail(SecurityContextHolder.getContext().getAuthentication().getName())
+                    .orElseThrow().getId();
+            return ResponseEntity.ok(chatService.getClientConversations(clientId));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Get all conversations for a coach
+    @GetMapping("/coach/conversations")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<?> getCoachConversations() {
+        try {
+            Long coachId = coachService.findByEmail(SecurityContextHolder.getContext().getAuthentication().getName())
+                    .orElseThrow().getId();
+            return ResponseEntity.ok(chatService.getCoachConversations(coachId));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
     }
 
     // Search conversations by name

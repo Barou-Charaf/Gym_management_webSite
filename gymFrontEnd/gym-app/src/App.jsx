@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
 
@@ -53,93 +54,95 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <Router>
-          <div className="min-h-screen bg-white">
-            <Routes>
-              {/* Public routes */}
-              <Route path="/" element={<Home />} />
+        <CartProvider>
+          <Router>
+            <div className="min-h-screen bg-white">
+              <Routes>
+                {/* Public routes */}
+                <Route path="/" element={<Home />} />
 
-              {/* Add more routes here as we build them */}
-              <Route path="/equipment" element={<Equipment />} />
-              <Route path="/shop" element={<Products />} />
-              <Route path="/products/:productId" element={<ProductDetail />} />
-              <Route path="/trainers" element={<Trainers />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<div className="p-8 text-center"><h1 className="text-2xl font-bold">Register Page - Coming Soon</h1></div>} />
-              <Route path="/trainers/:trainerId" element={<TrainerProfile />} />
+                {/* Add more routes here as we build them */}
+                <Route path="/equipment" element={<Equipment />} />
+                <Route path="/shop" element={<Products />} />
+                <Route path="/products/:productId" element={<ProductDetail />} />
+                <Route path="/trainers" element={<Trainers />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<div className="p-8 text-center"><h1 className="text-2xl font-bold">Register Page - Coming Soon</h1></div>} />
+                <Route path="/trainers/:trainerId" element={<TrainerProfile />} />
 
 
-              {/* Client Dashboard Routes - Protected */}
-              <Route path="/dashboard" element={
-                <ProtectedRoute requiredRole="client">
-                  <ClientDashboard />
-                </ProtectedRoute>
-              }>
-                <Route index element={<ClientProfile />} />
-                <Route path="profile" element={<ClientProfile />} />
-                <Route path="bookings" element={<ClientBookings />} />
-                <Route path="notifications" element={<ClientNotifications />} />
-                <Route path="chat" element={<ClientChat />} />
-              </Route>
+                {/* Client Dashboard Routes - Protected */}
+                <Route path="/dashboard" element={
+                  <ProtectedRoute requiredRole="client">
+                    <ClientDashboard />
+                  </ProtectedRoute>
+                }>
+                  <Route index element={<ClientProfile />} />
+                  <Route path="profile" element={<ClientProfile />} />
+                  <Route path="bookings" element={<ClientBookings />} />
+                  <Route path="notifications" element={<ClientNotifications />} />
+                  <Route path="chat" element={<ClientChat />} />
+                </Route>
 
-              {/* Coach Dashboard Routes - Protected */}
-              <Route path="/coach-dashboard" element={
-                <ProtectedRoute requiredRole="coach">
-                  <CoachDashboard />
-                </ProtectedRoute>
-              }>
-                <Route index element={<CoachMainDashboard />} />
-                <Route path="clients" element={<CoachClients />} />
-                <Route path="bookings" element={<CoachBookings />} />
-                <Route path="chat" element={<CoachChat />} />
-                <Route path="profile" element={<CoachProfile />} />
-              </Route>
+                {/* Coach Dashboard Routes - Protected */}
+                <Route path="/coach-dashboard" element={
+                  <ProtectedRoute requiredRole="coach">
+                    <CoachDashboard />
+                  </ProtectedRoute>
+                }>
+                  <Route index element={<CoachMainDashboard />} />
+                  <Route path="clients" element={<CoachClients />} />
+                  <Route path="bookings" element={<CoachBookings />} />
+                  <Route path="chat" element={<CoachChat />} />
+                  <Route path="profile" element={<CoachProfile />} />
+                </Route>
 
-              {/* Admin Dashboard Routes - Protected */}
-              <Route path="/admin-dashboard" element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }>
-                <Route index element={<AdminMainDashboard />} />
-                <Route path="manage-clients" element={<AdminManageClients />} />
-                <Route path="manage-coaches" element={<AdminManageCoaches />} />
-                <Route path="announcements" element={<AdminAnnouncements />} />
-                <Route path="equipment" element={<AdminEquipment />} />
-                <Route path="shop-products" element={<AdminShopProducts />} />
-                <Route path="bookings" element={<AdminBookingsOverview />} />
-                <Route path="reports" element={<AdminReports />} />
-                <Route path="checkin-clients" element={<AdminCheckInClients />} />
-                <Route path="settings" element={<AdminSettings />} />
-              </Route>
+                {/* Admin Dashboard Routes - Protected */}
+                <Route path="/admin-dashboard" element={
+                  <ProtectedRoute requiredRole="admin">
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }>
+                  <Route index element={<AdminMainDashboard />} />
+                  <Route path="manage-clients" element={<AdminManageClients />} />
+                  <Route path="manage-coaches" element={<AdminManageCoaches />} />
+                  <Route path="announcements" element={<AdminAnnouncements />} />
+                  <Route path="equipment" element={<AdminEquipment />} />
+                  <Route path="shop-products" element={<AdminShopProducts />} />
+                  <Route path="bookings" element={<AdminBookingsOverview />} />
+                  <Route path="reports" element={<AdminReports />} />
+                  <Route path="checkin-clients" element={<AdminCheckInClients />} />
+                  <Route path="settings" element={<AdminSettings />} />
+                </Route>
 
-              {/* Unauthorized page */}
-              <Route path="/unauthorized" element={
-                <div className="min-h-screen flex items-center justify-center">
-                  <div className="text-center">
-                    <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h1>
-                    <p className="text-gray-600 mb-4">You don't have permission to access this page.</p>
-                    <Link to="/login" className="text-[#c53445] hover:text-[#b02e3d]">Go to Login</Link>
+                {/* Unauthorized page */}
+                <Route path="/unauthorized" element={
+                  <div className="min-h-screen flex items-center justify-center">
+                    <div className="text-center">
+                      <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h1>
+                      <p className="text-gray-600 mb-4">You don't have permission to access this page.</p>
+                      <Link to="/login" className="text-[#c53445] hover:text-[#b02e3d]">Go to Login</Link>
+                    </div>
                   </div>
-                </div>
-              } />
-            </Routes>
+                } />
+              </Routes>
 
-            {/* Toast notifications */}
-            <ToastContainer
-              position="top-right"
-              autoClose={5000}
-              hideProgressBar={false}
-              newestOnTop={false}
-              closeOnClick
-              rtl={false}
-              pauseOnFocusLoss
-              draggable
-              pauseOnHover
-              theme="light"
-            />
-          </div>
-        </Router>
+              {/* Toast notifications */}
+              <ToastContainer
+                position="top-right"
+                autoClose={5000}
+                hideProgressBar={false}
+                newestOnTop={false}
+                closeOnClick
+                rtl={false}
+                pauseOnFocusLoss
+                draggable
+                pauseOnHover
+                theme="light"
+              />
+            </div>
+          </Router>
+        </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

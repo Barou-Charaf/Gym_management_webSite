@@ -25,4 +25,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     @Query("SELECT m FROM ChatMessage m WHERE m.client.id = :clientId AND LOWER(CONCAT(m.coach.firstName,' ',m.coach.lastName)) LIKE LOWER(CONCAT('%',:q,'%')) ORDER BY m.createdAt DESC")
     List<ChatMessage> searchClientChatByCoachName(@Param("clientId") Long clientId, @Param("q") String q);
+
+    @Query("SELECT m FROM ChatMessage m WHERE m.coach.id = :coachId")
+    List<ChatMessage> findByCoachId(@Param("coachId") Long coachId);
 }
