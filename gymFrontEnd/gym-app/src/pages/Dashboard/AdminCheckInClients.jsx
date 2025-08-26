@@ -16,6 +16,14 @@ const AdminCheckInClients = () => {
     const [membershipInfo, setMembershipInfo] = useState(null);
     const [renewLoading, setRenewLoading] = useState(false);
 
+    // Renew membership modal state
+    const [showRenewModal, setShowRenewModal] = useState(false);
+    const [renewForm, setRenewForm] = useState({
+        startDate: '',
+        endDate: '',
+        price: 100
+    });
+
     // Attendance filtering
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
@@ -124,17 +132,43 @@ const AdminCheckInClients = () => {
         }
     };
 
-    const handleRenewMembership = async () => {
+    const openRenewModal = () => {
         if (!client) {
             toast.error('Please search for a client first');
             return;
         }
 
-        setRenewLoading(true);
+        const today = new Date().toISOString().split('T')[0];
+        const oneMonthFromToday = new Date();
+        oneMonthFromToday.setMonth(oneMonthFromToday.getMonth() + 1);
+        const oneMonthFromTodayStr = oneMonthFromToday.toISOString().split('T')[0];
+
+        setRenewForm({
+            startDate: today,
+            endDate: oneMonthFromTodayStr,
+            price: 100
+        });
+        setShowRenewModal(true);
+    };
+
+    const closeRenewModal = () => {
+        setShowRenewModal(false);
+        setRenewForm({
+            startDate: '',
+            endDate: '',
+            price: 100
+        });
+    };
+
+    const handleRenewMembership = async (e) => {
+        e.preventDefault();
+        if (!client) return;
+
         try {
-            const startDate = new Date().toISOString().split('T')[0]; // Today's date
-            await adminApi.renewMembership(client.id, { startDate });
+            setRenewLoading(true);
+            await adminApi.renewMembership(client.id, renewForm);
             toast.success('Membership renewed successfully');
+            closeRenewModal();
 
             // Refresh membership info
             const membershipResponse = await adminApi.getClientMembership(client.id);
@@ -350,11 +384,11 @@ const AdminCheckInClients = () => {
                                         {loading ? 'Recording...' : 'Add Attendance'}
                                     </button>
                                     <button
-                                        onClick={handleRenewMembership}
+                                        onClick={openRenewModal}
                                         disabled={renewLoading}
                                         className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
                                     >
-                                        {renewLoading ? 'Renewing...' : 'Renew Membership'}
+                                        Renew Membership
                                     </button>
                                 </div>
                             </div>
@@ -442,6 +476,78 @@ const AdminCheckInClients = () => {
                                 )}
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            )}
+
+            {/* Renew Membership Modal */}
+            {showRenewModal && client && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                    <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
+                        <div className="px-6 py-4 border-b">
+                            <h3 className="text-lg font-semibold text-green-600">Renew Membership</h3>
+                        </div>
+                        <form onSubmit={handleRenewMembership} className="p-6">
+                            <div className="mb-4">
+                                <p className="text-gray-700 mb-4">
+                                    Renew membership for <strong>{client.firstName} {client.lastName}</strong>
+                                </p>
+                            </div>
+
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                                    <input
+                                        type="date"
+                                        value={renewForm.startDate}
+                                        onChange={(e) => setRenewForm({ ...renewForm, startDate: e.target.value })}
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                                    <input
+                                        type="date"
+                                        value={renewForm.endDate}
+                                        onChange={(e) => setRenewForm({ ...renewForm, endDate: e.target.value })}
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Price</label>
+                                    <input
+                                        type="number"
+                                        value={renewForm.price}
+                                        onChange={(e) => setRenewForm({ ...renewForm, price: parseFloat(e.target.value) })}
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                        min="0"
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end space-x-3 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={closeRenewModal}
+                                    className="px-4 py-2 border rounded-lg"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={renewLoading}
+                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                                >
+                                    {renewLoading ? 'Renewing...' : 'Renew Membership'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}

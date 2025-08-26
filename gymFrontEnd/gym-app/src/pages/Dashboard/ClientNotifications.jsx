@@ -1,84 +1,244 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
+import { useAuth } from '../../context/AuthContext';
+import { notificationApi } from '../../services/api';
+import websocketService from '../../services/websocketService';
+import { Loader2, Bell, Check, Trash2 } from 'lucide-react';
 
 const ClientNotifications = () => {
+    const { user } = useAuth();
     const [selectedFilter, setSelectedFilter] = useState('All');
+    const [notifications, setNotifications] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [wsConnected, setWsConnected] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
 
-    const notifications = [
-        {
-            id: 1,
-            title: 'Membership Renewal Reminder',
-            description: 'Your Premium membership is set to expire on October 31, 2024. Renew now to continue enjoying all benefits.',
-            timestamp: '2 hours ago',
-            icon: 'fas fa-bell',
-            isHighlighted: true,
-            isUnread: true
-        },
-        {
-            id: 2,
-            title: 'New Workout Plan Available',
-            description: 'Your trainer, Sarah, has uploaded a new personalized workout plan for the next 4 weeks. Check it out!',
-            timestamp: 'Yesterday',
-            icon: 'fas fa-calendar',
-            isHighlighted: false,
-            isUnread: true
-        },
-        {
-            id: 3,
-            title: 'Gym Holiday Hours',
-            description: 'Please note our adjusted opening hours for the upcoming public holiday on November 10. We will be open from 9 AM to 5 PM.',
-            timestamp: '3 days ago',
-            icon: 'fas fa-calendar',
-            isHighlighted: false,
-            isUnread: false
-        },
-        {
-            id: 4,
-            title: 'Session Rescheduled',
-            description: 'Your personal training session with John for Friday, Oct 25 has been rescheduled to Saturday, Oct 26 at 10:00 AM.',
-            timestamp: 'Last week',
-            icon: 'fas fa-calendar',
-            isHighlighted: true,
-            isUnread: false
-        },
-        {
-            id: 5,
-            title: 'Exclusive Offer: Referral Bonus',
-            description: 'Refer a friend to join our gym and get a 20% discount on your next month\'s membership! Limited time offer.',
-            timestamp: '2 weeks ago',
-            icon: 'fas fa-info-circle',
-            isHighlighted: false,
-            isUnread: false
-        },
-        {
-            id: 6,
-            title: 'New Spin Class Added!',
-            description: 'Exciting news! We\'ve added a new high-intensity spin class every Tuesday at 7 PM. Book your spot now!',
-            timestamp: '3 weeks ago',
-            icon: 'fas fa-calendar',
-            isHighlighted: false,
-            isUnread: false
+    // Load notifications from API
+    const loadNotifications = useCallback(async () => {
+        try {
+            setLoading(true);
+            console.log('Loading notifications...');
+
+            const response = await notificationApi.getMyNotifications();
+            const notificationsData = response.data || [];
+
+            console.log('Notifications loaded:', notificationsData);
+
+            // Sort notifications by creation date (newest first)
+            const sortedNotifications = notificationsData.sort((a, b) =>
+                new Date(b.createdAt) - new Date(a.createdAt)
+            );
+
+            setNotifications(sortedNotifications);
+
+            // Calculate unread count
+            const unread = notificationsData.filter(n => !n.readFlag).length;
+            setUnreadCount(unread);
+
+        } catch (error) {
+            console.error('Error loading notifications:', error);
+            toast.error('Failed to load notifications');
+        } finally {
+            setLoading(false);
         }
-    ];
+    }, []);
 
+    // Mark notification as read
+    const markAsRead = async (notificationId) => {
+        try {
+            await notificationApi.markAsRead(notificationId);
+
+            // Update local state
+            setNotifications(prev =>
+                prev.map(n =>
+                    n.id === notificationId
+                        ? { ...n, readFlag: true }
+                        : n
+                )
+            );
+
+            // Update unread count
+            setUnreadCount(prev => Math.max(0, prev - 1));
+
+        } catch (error) {
+            console.error('Error marking notification as read:', error);
+            toast.error('Failed to mark notification as read');
+        }
+    };
+
+    // Mark all notifications as read
+    const markAllAsRead = async () => {
+        try {
+            await notificationApi.markAllAsRead();
+
+            // Update local state
+            setNotifications(prev =>
+                prev.map(n => ({ ...n, readFlag: true }))
+            );
+
+            setUnreadCount(0);
+            toast.success('All notifications marked as read');
+
+        } catch (error) {
+            console.error('Error marking all notifications as read:', error);
+            toast.error('Failed to mark all notifications as read');
+        }
+    };
+
+    // WebSocket notification handler
+    const handleWebSocketNotification = useCallback((newNotification) => {
+        console.log('🔔 Received real-time notification:', newNotification);
+
+        // Format the notification for display
+        const formattedNotification = {
+            ...newNotification,
+            id: Date.now(), // Generate temporary ID for new notifications
+            title: newNotification.title || getNotificationTitle(newNotification.type),
+            body: newNotification.message || newNotification.body || '',
+            createdAt: new Date().toISOString(),
+            readFlag: false
+        };
+
+        // Add new notification to the top of the list
+        setNotifications(prev => [formattedNotification, ...prev]);
+
+        // Increment unread count
+        setUnreadCount(prev => prev + 1);
+
+        // Show toast notification
+        toast.info(newNotification.message || newNotification.title, {
+            position: "top-right",
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+        });
+    }, []);
+
+    // Helper function to get notification title based on type
+    const getNotificationTitle = (type) => {
+        switch (type) {
+            case 'MEMBERSHIP_EXPIRATION':
+                return 'Membership Expiration Reminder';
+            case 'MEMBERSHIP_RENEWED':
+                return 'Membership Renewed Successfully';
+            case 'BOOKING_ACCEPTED':
+                return 'Booking Request Accepted';
+            case 'BOOKING_REJECTED':
+                return 'Booking Request Rejected';
+            default:
+                return 'New Notification';
+        }
+    };
+
+    // Initialize WebSocket connection
+    useEffect(() => {
+        console.log('🔌 Client Notifications WebSocket useEffect triggered, user:', user);
+        if (user?.token) {
+            console.log('🚀 Connecting to notification WebSocket...');
+            websocketService.connect(
+                user.token,
+                () => {
+                    console.log('✅ Notification WebSocket connected successfully');
+                    setWsConnected(true);
+
+                    // Subscribe to notifications
+                    websocketService.subscribeToNotifications(user.email, handleWebSocketNotification);
+                },
+                (error) => {
+                    console.error('❌ Notification WebSocket connection failed:', error);
+                    setWsConnected(false);
+                    toast.error('Real-time notifications unavailable');
+                }
+            );
+        }
+
+        return () => {
+            console.log('🔌 Disconnecting notification WebSocket...');
+            websocketService.unsubscribeFromNotifications(user?.email);
+        };
+    }, [user, handleWebSocketNotification]);
+
+    // Load notifications on component mount
+    useEffect(() => {
+        loadNotifications();
+    }, [loadNotifications]);
+
+    // Filter notifications based on selected filter
     const filteredNotifications = selectedFilter === 'All'
         ? notifications
         : notifications.filter(notification =>
-            selectedFilter === 'Unread' ? notification.isUnread : true
+            selectedFilter === 'Unread' ? !notification.readFlag : true
         );
+
+    // Get notification icon based on type
+    const getNotificationIcon = (notification) => {
+        const type = notification.type || 'GENERAL';
+
+        switch (type) {
+            case 'MEMBERSHIP_EXPIRATION':
+                return 'fas fa-exclamation-triangle text-orange-500';
+            case 'MEMBERSHIP_RENEWED':
+                return 'fas fa-check-circle text-green-500';
+            case 'BOOKING_ACCEPTED':
+                return 'fas fa-calendar-check text-blue-500';
+            case 'BOOKING_REJECTED':
+                return 'fas fa-calendar-times text-red-500';
+            default:
+                return 'fas fa-bell text-gray-500';
+        }
+    };
+
+    // Get notification background color
+    const getNotificationBgColor = (notification) => {
+        if (notification.readFlag) {
+            return 'bg-white border-gray-200 border';
+        }
+
+        const type = notification.type || 'GENERAL';
+        switch (type) {
+            case 'MEMBERSHIP_EXPIRATION':
+                return 'bg-orange-50 border-orange-200';
+            case 'MEMBERSHIP_RENEWED':
+                return 'bg-green-50 border-green-200';
+            case 'BOOKING_ACCEPTED':
+                return 'bg-blue-50 border-blue-200';
+            case 'BOOKING_REJECTED':
+                return 'bg-red-50 border-red-200';
+            default:
+                return 'bg-red-50 border-blue-200';
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="flex justify-center items-center h-64">
+                <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6">
             {/* Header */}
             <div className="flex justify-between items-center">
-                <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
+                <div className="flex items-center space-x-3">
+                    <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
+                    {unreadCount > 0 && (
+                        <span className="bg-[#c53445] text-white text-sm font-medium px-2 py-1 rounded-full">
+                            {unreadCount}
+                        </span>
+                    )}
+                </div>
 
                 {/* Filter Buttons */}
                 <div className="flex space-x-2">
                     <button
                         onClick={() => setSelectedFilter('All')}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${selectedFilter === 'All'
-                                ? 'bg-[#c53445] text-white'
-                                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                            ? 'bg-[#c53445] text-white'
+                            : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
                             }`}
                     >
                         All
@@ -86,28 +246,49 @@ const ClientNotifications = () => {
                     <button
                         onClick={() => setSelectedFilter('Unread')}
                         className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${selectedFilter === 'Unread'
-                                ? 'bg-[#c53445] text-white'
-                                : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                            ? 'bg-[#c53445] text-white'
+                            : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
                             }`}
                     >
                         Unread
                     </button>
+                    {unreadCount > 0 && (
+                        <button
+                            onClick={markAllAsRead}
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex items-center space-x-2"
+                        >
+                            <Check className="w-4 h-4" />
+                            <span>Mark All Read</span>
+                        </button>
+                    )}
                 </div>
             </div>
+
+            {/* WebSocket Status */}
+            {!wsConnected && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                    <div className="flex items-center space-x-2">
+                        <Bell className="w-5 h-5 text-yellow-600" />
+                        <span className="text-yellow-800 text-sm">
+                            Real-time notifications are currently unavailable. Notifications will update when you refresh the page.
+                        </span>
+                    </div>
+                </div>
+            )}
 
             {/* Notifications List */}
             <div className="space-y-4">
                 {filteredNotifications.map((notification) => (
                     <div
                         key={notification.id}
-                        className={`bg-white rounded-lg shadow-sm border p-6 ${notification.isHighlighted ? 'border-[#c53445]' : 'border-gray-200'
-                            } ${notification.isUnread ? 'bg-blue-50' : ''}`}
+                        className={`rounded-lg shadow-sm  p-6 transition-all duration-200 ${getNotificationBgColor(notification)
+                            } ${!notification.readFlag ? 'ring-1 ring-[#c53445]' : ''}`}
                     >
                         <div className="flex items-start space-x-4">
                             {/* Icon */}
                             <div className="flex-shrink-0">
-                                <div className="w-10 h-10 bg-[#c53445] rounded-full flex items-center justify-center">
-                                    <i className={`${notification.icon} text-white text-sm`}></i>
+                                <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+                                    <i className={`${getNotificationIcon(notification)} text-lg`}></i>
                                 </div>
                             </div>
 
@@ -118,18 +299,45 @@ const ClientNotifications = () => {
                                         <h3 className="text-lg font-semibold text-gray-900 mb-2">
                                             {notification.title}
                                         </h3>
-                                        <p className="text-gray-600 mb-3 leading-relaxed">
-                                            {notification.description}
+                                        <p className="text-gray-600 mb-3 leading-relaxed whitespace-pre-line">
+                                            {notification.body}
                                         </p>
+
+                                        {/* Show coach notes for booking acceptance */}
+                                        {notification.coachNotes && notification.coachNotes.trim() && (
+                                            <div className="bg-blue-50 border-l-4 border-blue-400 p-3 mb-3">
+                                                <p className="text-sm text-blue-800">
+                                                    <strong>Coach's message:</strong> {notification.coachNotes}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {/* Show rejection reason for booking rejection */}
+                                        {notification.rejectionReason && notification.rejectionReason.trim() && (
+                                            <div className="bg-red-50 border-l-4 border-red-400 p-3 mb-3">
+                                                <p className="text-sm text-red-800">
+                                                    <strong>Reason:</strong> {notification.rejectionReason}
+                                                </p>
+                                            </div>
+                                        )}
+
                                         <p className="text-sm text-gray-500">
-                                            {notification.timestamp}
+                                            {new Date(notification.createdAt).toLocaleString()}
                                         </p>
                                     </div>
 
-                                    {/* Unread indicator */}
-                                    {notification.isUnread && (
-                                        <div className="w-3 h-3 bg-[#c53445] rounded-full ml-4"></div>
-                                    )}
+                                    {/* Actions */}
+                                    <div className="flex items-center space-x-2 ml-4">
+                                        {!notification.readFlag && (
+                                            <button
+                                                onClick={() => markAsRead(notification.id)}
+                                                className="p-2 text-gray-400 hover:text-green-600 transition-colors"
+                                                title="Mark as read"
+                                            >
+                                                <Check className="w-4 h-4" />
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -141,7 +349,7 @@ const ClientNotifications = () => {
             {filteredNotifications.length === 0 && (
                 <div className="text-center py-12">
                     <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i className="fas fa-bell text-gray-400 text-xl"></i>
+                        <Bell className="w-8 h-8 text-gray-400" />
                     </div>
                     <h3 className="text-lg font-medium text-gray-900 mb-2">No notifications</h3>
                     <p className="text-gray-500">

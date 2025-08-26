@@ -72,15 +72,15 @@ public class AdminController {
                 .filter(c -> c.getMembership() != null && c.getMembership().getEndDate() != null
                         && !java.time.LocalDate.now().isAfter(c.getMembership().getEndDate()))
                 .count();
-        // current month revenue: count clients with membership endDate in current month
-        // (renewals assumed 100)
+        // current month revenue: sum actual prices of memberships started in current
+        // month
         java.time.LocalDate now = java.time.LocalDate.now();
         java.time.YearMonth ym = java.time.YearMonth.of(now.getYear(), now.getMonth());
-        long currentMonthMemberships = clientRepository.findAll().stream()
-                .filter(c -> c.getMembership() != null && c.getMembership().getEndDate() != null)
-                .filter(c -> java.time.YearMonth.from(c.getMembership().getEndDate()).equals(ym))
-                .count();
-        double revenueThisMonth = currentMonthMemberships * 100.0;
+        double revenueThisMonth = clientRepository.findAll().stream()
+                .filter(c -> c.getMembership() != null && c.getMembership().getStartDate() != null)
+                .filter(c -> java.time.YearMonth.from(c.getMembership().getStartDate()).equals(ym))
+                .mapToDouble(c -> c.getMembership().getPrice() != null ? c.getMembership().getPrice() : 0.0)
+                .sum();
         return ResponseEntity.ok(java.util.Map.of(
                 "totalClients", totalClients,
                 "totalCoaches", totalCoaches,
@@ -88,8 +88,7 @@ public class AdminController {
                 "revenueThisMonth", revenueThisMonth));
     }
 
-    // Monthly performance (last 7 months): client signups and revenue (100 fixed
-    // each)
+    // Monthly performance (last 7 months): client signups and actual revenue
     @GetMapping("/metrics/monthly-overview")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> monthlyOverview() {
@@ -97,12 +96,17 @@ public class AdminController {
         java.util.List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
         for (int i = 6; i >= 0; i--) {
             java.time.YearMonth ym = now.minusMonths(i);
-            // Approximation: count clients whose membership startDate is in that YearMonth
-            long newClients = clientRepository.findAll().stream()
+            // Get clients whose membership startDate is in that YearMonth
+            java.util.List<Client> monthClients = clientRepository.findAll().stream()
                     .filter(c -> c.getMembership() != null && c.getMembership().getStartDate() != null)
                     .filter(c -> java.time.YearMonth.from(c.getMembership().getStartDate()).equals(ym))
-                    .count();
-            double revenue = newClients * 100.0;
+                    .collect(java.util.stream.Collectors.toList());
+
+            long newClients = monthClients.size();
+            double revenue = monthClients.stream()
+                    .mapToDouble(c -> c.getMembership().getPrice() != null ? c.getMembership().getPrice() : 0.0)
+                    .sum();
+
             java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
             row.put("year", ym.getYear());
             row.put("month", ym.getMonthValue());
@@ -247,9 +251,22 @@ public class AdminController {
             Client client = clientRepository.findById(clientId)
                     .orElseThrow(() -> new RuntimeException("Client not found"));
             String startDateStr = (String) request.get("startDate");
+            String endDateStr = (String) request.get("endDate");
+            Object priceObj = request.get("price");
+
             java.time.LocalDate startDate = java.time.LocalDate.parse(startDateStr);
-            java.time.LocalDate endDate = startDate.plusMonths(1);
-            double price = 100.0; // Fixed price
+            java.time.LocalDate endDate = java.time.LocalDate.parse(endDateStr);
+            double price = 100.0; // Default price
+
+            // Parse price from request, handle both String and Number types
+            if (priceObj != null) {
+                if (priceObj instanceof String) {
+                    price = Double.parseDouble((String) priceObj);
+                } else if (priceObj instanceof Number) {
+                    price = ((Number) priceObj).doubleValue();
+                }
+            }
+
             clientService.renewMembership(clientId, startDate, endDate, price);
             return ResponseEntity.ok(java.util.Map.of("message", "Membership renewed successfully"));
         } catch (Exception e) {
@@ -646,6 +663,43 @@ public class AdminController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Get expiring memberships (next 7 days)
+    @GetMapping("/expiring-memberships")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getExpiringMemberships() {
+        try {
+            java.time.LocalDate now = java.time.LocalDate.now();
+            java.time.LocalDate sevenDaysFromNow = now.plusDays(7);
+
+            List<Client> allClients = clientRepository.findAll();
+            List<Map<String, Object>> expiringClients = allClients.stream()
+                    .filter(c -> c.getMembership() != null && c.getMembership().getEndDate() != null)
+                    .filter(c -> {
+                        java.time.LocalDate endDate = c.getMembership().getEndDate();
+                        return !endDate.isBefore(now) && !endDate.isAfter(sevenDaysFromNow);
+                    })
+                    .sorted((c1, c2) -> c1.getMembership().getEndDate().compareTo(c2.getMembership().getEndDate()))
+                    .limit(3) // Return only the 3 most urgent
+                    .map(c -> {
+                        Map<String, Object> clientInfo = new java.util.HashMap<>();
+                        clientInfo.put("id", c.getId());
+                        clientInfo.put("firstName", c.getFirstName());
+                        clientInfo.put("lastName", c.getLastName());
+                        clientInfo.put("email", c.getEmail());
+                        clientInfo.put("expiryDate", c.getMembership().getEndDate().toString());
+                        clientInfo.put("daysUntilExpiry",
+                                java.time.temporal.ChronoUnit.DAYS.between(now, c.getMembership().getEndDate()));
+                        return clientInfo;
+                    })
+                    .collect(java.util.stream.Collectors.toList());
+
+            return ResponseEntity.ok(expiringClients);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to fetch expiring memberships: " + e.getMessage()));
         }
     }
 }

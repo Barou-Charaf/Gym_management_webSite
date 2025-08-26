@@ -98,8 +98,47 @@ class WebSocketService {
         return subMain;
     }
 
-    unsubscribeFromChat(userEmail) {
-        const subscriptionKey = `chat-${userEmail}`;
+    subscribeToNotifications(userEmail, onNotificationReceived) {
+        if (!this.connected || !this.stompClient) {
+            console.error('❌ WebSocket not connected - cannot subscribe to notifications');
+            return null;
+        }
+
+        const subscriptionKey = `notifications-${userEmail}`;
+
+        // Unsubscribe from existing subscription if any
+        if (this.subscriptions.has(subscriptionKey)) {
+            console.log(`🔄 Replacing existing notification subscription for ${userEmail}`);
+            this.unsubscribeFromNotifications(userEmail);
+        }
+
+        const destination = `/user/queue/notifications`;
+        console.log(`📡 Subscribing to notifications: ${destination}`);
+
+        const handler = (message) => {
+            try {
+                const notification = JSON.parse(message.body);
+                console.log('🔔 Real-time notification received:', notification);
+                onNotificationReceived(notification);
+            } catch (error) {
+                console.error('❌ Error parsing notification:', error);
+            }
+        };
+
+        const subscription = this.stompClient.subscribe(destination, handler);
+
+        // Store subscription for cleanup
+        this.subscriptions.set(subscriptionKey, {
+            unsubscribe: () => {
+                try { subscription.unsubscribe(); } catch { }
+            }
+        });
+        console.log(`✅ Successfully subscribed to notifications: ${destination}`);
+        return subscription;
+    }
+
+    unsubscribeFromNotifications(userEmail) {
+        const subscriptionKey = `notifications-${userEmail}`;
         const subscription = this.subscriptions.get(subscriptionKey);
 
         if (subscription) {

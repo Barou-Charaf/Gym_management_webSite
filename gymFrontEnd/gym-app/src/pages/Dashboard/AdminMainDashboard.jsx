@@ -13,6 +13,7 @@ import {
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast } from 'react-toastify';
+import { useNavigate } from 'react-router-dom';
 
 ChartJS.register(
     CategoryScale,
@@ -29,21 +30,25 @@ const AdminMainDashboard = () => {
     const [summary, setSummary] = useState(null);
     const [monthlyData, setMonthlyData] = useState([]);
     const [coachMetrics, setCoachMetrics] = useState(null);
+    const [expiringMemberships, setExpiringMemberships] = useState([]);
     const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchDashboardData = async () => {
             try {
                 setLoading(true);
-                const [summaryRes, monthlyRes, coachRes] = await Promise.all([
+                const [summaryRes, monthlyRes, coachRes, expiringRes] = await Promise.all([
                     adminApi.getSummary(),
                     adminApi.getMonthlyOverview(),
-                    adminApi.getCoachMetrics()
+                    adminApi.getCoachMetrics(),
+                    adminApi.getExpiringMemberships()
                 ]);
 
                 setSummary(summaryRes.data);
                 setMonthlyData(monthlyRes.data);
                 setCoachMetrics(coachRes.data);
+                setExpiringMemberships(expiringRes.data || []);
             } catch (error) {
                 console.error('Error fetching dashboard data:', error);
                 toast.error('Failed to load dashboard data');
@@ -117,18 +122,39 @@ const AdminMainDashboard = () => {
     };
     const lineOptions = { responsive: true, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: false } } };
 
-    const expirations = [
-        { name: 'John Doe', date: '2024-07-15' },
-        { name: 'Jane Smith', date: '2024-07-20' },
-        { name: 'Mike Johnson', date: '2024-07-28' },
+    const quickActions = [
+        {
+            icon: 'fas fa-user-plus',
+            label: 'Add New Client',
+            action: () => navigate('/admin-dashboard/manage-clients')
+        },
+        {
+            icon: 'fas fa-bullhorn',
+            label: 'Create Announcement',
+            action: () => navigate('/admin-dashboard/announcements')
+        },
+        {
+            icon: 'fas fa-dumbbell',
+            label: 'Manage Equipment',
+            action: () => navigate('/admin-dashboard/equipment')
+        },
+        {
+            icon: 'fas fa-plus-square',
+            label: 'Add New Product',
+            action: () => navigate('/admin-dashboard/shop-products')
+        },
     ];
 
-    const quickActions = [
-        { icon: 'fas fa-user-plus', label: 'Add New Client' },
-        { icon: 'fas fa-bullhorn', label: 'Create Announcement' },
-        { icon: 'fas fa-dumbbell', label: 'Manage Equipment' },
-        { icon: 'fas fa-plus-square', label: 'Add New Product' },
-    ];
+    const handleRenewMembership = async (clientId) => {
+        try {
+            // Navigate to manage clients page with focus on this client
+            navigate(`/admin-dashboard/manage-clients?clientId=${clientId}`);
+            toast.info('Redirecting to client management for renewal');
+        } catch (error) {
+            console.error('Error handling membership renewal:', error);
+            toast.error('Failed to process renewal request');
+        }
+    };
 
     if (loading) {
         return (
@@ -168,15 +194,38 @@ const AdminMainDashboard = () => {
                         <span>Client Expiration Notifications</span>
                     </h2>
                     <div className="space-y-3">
-                        {expirations.map((e, idx) => (
-                            <div key={idx} className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg p-3">
-                                <div>
-                                    <p className="font-medium text-gray-900">{e.name}</p>
-                                    <p className="text-xs text-gray-600">Membership expires on <span className="px-2 py-1 bg-gray-200 rounded">{e.date}</span></p>
+                        {expiringMemberships.length > 0 ? (
+                            expiringMemberships.map((client, idx) => (
+                                <div key={idx} className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg p-3">
+                                    <div>
+                                        <p className="font-medium text-gray-900">{client.firstName} {client.lastName}</p>
+                                        <p className="text-xs text-gray-600">
+                                            Membership expires on <span className="px-2 py-1 bg-gray-200 rounded">{client.expiryDate}</span>
+                                            {client.daysUntilExpiry === 0 && (
+                                                <span className="ml-2 px-2 py-1 bg-red-100 text-red-800 rounded text-xs font-medium">Expires Today</span>
+                                            )}
+                                            {client.daysUntilExpiry === 1 && (
+                                                <span className="ml-2 px-2 py-1 bg-orange-100 text-orange-800 rounded text-xs font-medium">Expires Tomorrow</span>
+                                            )}
+                                            {client.daysUntilExpiry > 1 && (
+                                                <span className="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs font-medium">In {client.daysUntilExpiry} days</span>
+                                            )}
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => handleRenewMembership(client.id)}
+                                        className="px-3 py-1 bg-[#c53445] text-white rounded hover:bg-[#b02e3d] text-sm transition-colors"
+                                    >
+                                        Renew Now
+                                    </button>
                                 </div>
-                                <button className="px-3 py-1 bg-[#c53445] text-white rounded hover:bg-[#b02e3d] text-sm">Renew Now</button>
+                            ))
+                        ) : (
+                            <div className="text-center py-8 text-gray-500">
+                                <i className="fas fa-check-circle text-2xl mb-2"></i>
+                                <p>No memberships expiring soon</p>
                             </div>
-                        ))}
+                        )}
                     </div>
                 </div>
 
@@ -187,9 +236,16 @@ const AdminMainDashboard = () => {
                         <span>Quick Actions</span>
                     </h2>
                     <div className="space-y-3">
-                        {quickActions.map((a) => (
-                            <button key={a.label} className="w-full flex items-center justify-between border border-gray-200 rounded-lg px-4 py-2 hover:bg-gray-50">
-                                <span className="flex items-center space-x-3 text-gray-700"><i className={`${a.icon}`}></i><span>{a.label}</span></span>
+                        {quickActions.map((action) => (
+                            <button
+                                key={action.label}
+                                onClick={action.action}
+                                className="w-full flex items-center justify-between border border-gray-200 rounded-lg px-4 py-2 hover:bg-gray-50 transition-colors"
+                            >
+                                <span className="flex items-center space-x-3 text-gray-700">
+                                    <i className={`${action.icon}`}></i>
+                                    <span>{action.label}</span>
+                                </span>
                                 <i className="fas fa-chevron-right text-gray-400"></i>
                             </button>
                         ))}

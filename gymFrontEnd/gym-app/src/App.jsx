@@ -39,6 +39,7 @@ import AdminBookingsOverview from './pages/Dashboard/AdminBookingsOverview';
 import AdminReports from './pages/Dashboard/AdminReports';
 import AdminSettings from './pages/Dashboard/AdminSettings';
 import AdminCheckInClients from './pages/Dashboard/AdminCheckInClients';
+import AdminNotifications from './pages/Dashboard/AdminNotifications';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -111,8 +112,9 @@ function App() {
                   <Route path="shop-products" element={<AdminShopProducts />} />
                   <Route path="bookings" element={<AdminBookingsOverview />} />
                   <Route path="reports" element={<AdminReports />} />
-                  <Route path="checkin-clients" element={<AdminCheckInClients />} />
                   <Route path="settings" element={<AdminSettings />} />
+                  <Route path="checkin-clients" element={<AdminCheckInClients />} />
+                  <Route path="notifications" element={<AdminNotifications />} />
                 </Route>
 
                 {/* Unauthorized page */}

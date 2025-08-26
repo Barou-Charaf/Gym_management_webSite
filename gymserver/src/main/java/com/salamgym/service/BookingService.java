@@ -1,12 +1,12 @@
 package com.salamgym.service;
 
+import com.salamgym.dto.BookingRequestDTO;
 import com.salamgym.entity.Booking;
 import com.salamgym.entity.Client;
 import com.salamgym.entity.Coach;
 import com.salamgym.repository.BookingRepository;
 import com.salamgym.repository.ClientRepository;
 import com.salamgym.repository.CoachRepository;
-import com.salamgym.dto.BookingRequestDTO;
 import com.salamgym.service.WebSocketService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -124,6 +124,25 @@ public class BookingService {
         return result;
     }
 
+    // Coach: completed sessions overview by last N months (count completed per
+    // month)
+    public List<int[]> completedSessionsLastMonths(Long coachId, int months) {
+        LocalDateTime now = LocalDateTime.now();
+        List<int[]> result = new java.util.ArrayList<>();
+        for (int i = months - 1; i >= 0; i--) {
+            LocalDateTime start = now.minusMonths(i).withDayOfMonth(1).withHour(0).withMinute(0).withSecond(0)
+                    .withNano(0);
+            LocalDateTime end = start.plusMonths(1);
+            int count = bookingRepository
+                    .findByCoach_IdAndStatusAndServiceDateTimeBetween(coachId, Booking.STATUS_COMPLETED, start, end)
+                    .size();
+            int year = start.getYear();
+            int month = start.getMonthValue();
+            result.add(new int[] { year, month, count });
+        }
+        return result;
+    }
+
     @Transactional
     public Booking createBookingRequest(Long clientId, BookingRequestDTO request) {
         // Validate coach exists and is available
@@ -193,6 +212,9 @@ public class BookingService {
         try {
             if (booking.getClient() != null && booking.getClient().getEmail() != null) {
                 webSocketService.sendBookingAcceptedNotification(booking.getClient(), savedBooking);
+                // Create notification in database
+                // notificationService.createBookingAcceptedNotification(booking.getClient(),
+                // savedBooking); // Removed
             }
         } catch (Exception e) {
             // Log the error but don't fail the booking acceptance
@@ -223,7 +245,10 @@ public class BookingService {
         // Send WebSocket notification to client (with error handling)
         try {
             if (booking.getClient() != null && booking.getClient().getEmail() != null) {
-                webSocketService.sendBookingRejectedNotification(booking.getClient(), savedBooking, reason);
+                webSocketService.sendBookingRejectedNotification(booking.getClient(), savedBooking);
+                // Create notification in database
+                // notificationService.createBookingRejectedNotification(booking.getClient(),
+                // savedBooking); // Removed
             }
         } catch (Exception e) {
             // Log the error but don't fail the booking rejection

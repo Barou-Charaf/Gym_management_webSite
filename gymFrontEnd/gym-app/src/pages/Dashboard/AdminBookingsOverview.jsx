@@ -1,61 +1,366 @@
+import { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
+import { adminApi } from '../../services/adminApi';
+import { Loader2, Search, Filter, Calendar, User, Clock, RefreshCw } from 'lucide-react';
+
 const AdminBookingsOverview = () => {
-    const summary = [
-        { label: 'Total Bookings', value: 5 },
-        { label: 'Confirmed', value: 3 },
-        { label: 'Pending', value: 1 },
-    ];
-    const bookings = [
-        { id: 8020, client: 'Alice Johnson', coach: 'Coach Emily', service: 'Personal Training', date: '2024-07-20', time: '10:00 AM', status: 'Pending' },
-        { id: 8021, client: 'Bob Williams', coach: 'Coach David', service: 'Nutrition Consulting', date: '2024-07-20', time: '02:30 PM', status: 'Confirmed' },
-        { id: 8022, client: 'Charlie Brown', coach: 'Coach Sarah', service: 'Group Fitness', date: '2024-07-21', time: '04:00 PM', status: 'Confirmed' },
-        { id: 8023, client: 'Diana Prince', coach: 'Coach Sarah', service: 'Pilates Class', date: '2024-07-22', time: '09:30 AM', status: 'Rescheduled' },
-        { id: 8025, client: 'Eve Adams', coach: 'Coach David', service: 'Weight Management', date: '2024-07-23', time: '11:00 AM', status: 'Confirmed' },
-    ];
-    const statusClass = (s) => s === 'Confirmed' ? 'bg-green-100 text-green-800' : s === 'Pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800';
+    const [bookings, setBookings] = useState([]);
+    const [summary, setSummary] = useState({
+        total: 0,
+        confirmed: 0,
+        pending: 0,
+        cancelled: 0
+    });
+    const [loading, setLoading] = useState(true);
+    const [summaryLoading, setSummaryLoading] = useState(true);
+
+    // Filter states
+    const [filters, setFilters] = useState({
+        status: '',
+        from: '',
+        to: '',
+        coachName: '',
+        clientName: ''
+    });
+    const [showFilters, setShowFilters] = useState(false);
+
+    // Load bookings summary
+    const loadSummary = async () => {
+        try {
+            setSummaryLoading(true);
+            const response = await adminApi.getBookingsSummary();
+            setSummary(response.data);
+        } catch (error) {
+            console.error('Error loading bookings summary:', error);
+            toast.error('Failed to load bookings summary');
+        } finally {
+            setSummaryLoading(false);
+        }
+    };
+
+    // Load bookings with filters
+    const loadBookings = async () => {
+        try {
+            setLoading(true);
+            const params = {};
+
+            // Add filters to params
+            if (filters.status) params.status = filters.status;
+            if (filters.from) {
+                // start of day ISO
+                params.from = new Date(filters.from + 'T00:00:00').toISOString();
+            }
+            if (filters.to) {
+                // end of day ISO
+                params.to = new Date(filters.to + 'T23:59:59').toISOString();
+            }
+            if (filters.coachName) params.coachName = filters.coachName;
+            if (filters.clientName) params.clientName = filters.clientName;
+
+            const response = await adminApi.getBookings(params);
+            setBookings(response.data);
+        } catch (error) {
+            console.error('Error loading bookings:', error);
+            toast.error('Failed to load bookings');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Apply filters
+    const applyFilters = () => {
+        loadBookings();
+    };
+
+    // Clear filters
+    const clearFilters = () => {
+        setFilters({
+            status: '',
+            from: '',
+            to: '',
+            coachName: '',
+            clientName: ''
+        });
+        loadBookings();
+    };
+
+    // Format date for display
+    const formatDate = (dateString) => {
+        if (!dateString) return 'N/A';
+        const date = new Date(dateString);
+        return date.toLocaleDateString();
+    };
+
+    // Format time for display
+    const formatTime = (dateString) => {
+        if (!dateString) return 'N/A';
+        const date = new Date(dateString);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    // Get status class for styling
+    const getStatusClass = (status) => {
+        switch (status?.toLowerCase()) {
+            case 'accepted':
+            case 'confirmed':
+                return 'bg-green-100 text-green-800';
+            case 'pending':
+                return 'bg-yellow-100 text-yellow-800';
+            case 'rejected':
+            case 'cancelled':
+                return 'bg-red-100 text-red-800';
+            case 'completed':
+                return 'bg-blue-100 text-blue-800';
+            default:
+                return 'bg-gray-100 text-gray-800';
+        }
+    };
+
+    // Load data on component mount
+    useEffect(() => {
+        loadSummary();
+        loadBookings();
+    }, []);
+
+    // Reload when filters change
+    useEffect(() => {
+        loadBookings();
+    }, [filters]);
+
     return (
         <div className="space-y-6">
-            <h1 className="text-2xl font-bold text-gray-900">Booking Overview</h1>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {summary.map(s => (
-                    <div key={s.label} className="bg-white border rounded-lg p-4">
-                        <p className="text-sm text-gray-600">{s.label}</p>
-                        <p className="text-2xl font-bold">{s.value}</p>
-                    </div>
-                ))}
+            {/* Header */}
+            <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold text-gray-900">Booking Overview</h1>
+                <div className="flex space-x-2">
+                    <button
+                        onClick={() => setShowFilters(!showFilters)}
+                        className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                        <Filter className="w-4 h-4" />
+                        <span>Filters</span>
+                    </button>
+                    <button
+                        onClick={() => {
+                            loadSummary();
+                            loadBookings();
+                        }}
+                        className="flex items-center space-x-2 px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#a02a37] transition-colors"
+                    >
+                        <RefreshCw className="w-4 h-4" />
+                        <span>Refresh</span>
+                    </button>
+                </div>
             </div>
 
+            {/* Summary Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="bg-white border rounded-lg p-4">
+                    <p className="text-sm text-gray-600">Total Bookings</p>
+                    {summaryLoading ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                    ) : (
+                        <p className="text-2xl font-bold">{summary.total}</p>
+                    )}
+                </div>
+                <div className="bg-white border rounded-lg p-4">
+                    <p className="text-sm text-gray-600">Confirmed</p>
+                    {summaryLoading ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                    ) : (
+                        <p className="text-2xl font-bold text-green-600">{summary.confirmed}</p>
+                    )}
+                </div>
+                <div className="bg-white border rounded-lg p-4">
+                    <p className="text-sm text-gray-600">Pending</p>
+                    {summaryLoading ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                    ) : (
+                        <p className="text-2xl font-bold text-yellow-600">{summary.pending}</p>
+                    )}
+                </div>
+                <div className="bg-white border rounded-lg p-4">
+                    <p className="text-sm text-gray-600">Cancelled</p>
+                    {summaryLoading ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                    ) : (
+                        <p className="text-2xl font-bold text-red-600">{summary.cancelled}</p>
+                    )}
+                </div>
+            </div>
+
+            {/* Filters */}
+            {showFilters && (
+                <div className="bg-white border rounded-lg p-6">
+                    <h3 className="text-lg font-semibold mb-4">Filters</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {/* Status Filter */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                            <select
+                                value={filters.status}
+                                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                            >
+                                <option value="">All Statuses</option>
+                                <option value="pending">Pending</option>
+                                <option value="accepted">Accepted</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="cancelled">Cancelled</option>
+                                <option value="completed">Completed</option>
+                            </select>
+                        </div>
+
+                        {/* Date Range Filters */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+                            <input
+                                type="date"
+                                value={filters.from}
+                                onChange={(e) => setFilters({ ...filters, from: e.target.value })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+                            <input
+                                type="date"
+                                value={filters.to}
+                                onChange={(e) => setFilters({ ...filters, to: e.target.value })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                            />
+                        </div>
+
+                        {/* Coach Name Filter */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Coach Name</label>
+                            <input
+                                type="text"
+                                placeholder="Search by coach name..."
+                                value={filters.coachName}
+                                onChange={(e) => setFilters({ ...filters, coachName: e.target.value })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                            />
+                        </div>
+
+                        {/* Client Name Filter */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Client Name</label>
+                            <input
+                                type="text"
+                                placeholder="Search by client name..."
+                                value={filters.clientName}
+                                onChange={(e) => setFilters({ ...filters, clientName: e.target.value })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                            />
+                        </div>
+
+                        {/* Filter Actions */}
+                        <div className="flex items-end space-x-2">
+                            <button
+                                onClick={clearFilters}
+                                className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                            >
+                                Clear
+                            </button>
+                            <button
+                                onClick={applyFilters}
+                                className="px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#a02a37] transition-colors"
+                            >
+                                Apply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Bookings Table */}
             <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-200">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-lg font-semibold text-gray-900">All Bookings</h2>
+                        <p className="text-sm text-gray-500">
+                            {loading ? 'Loading...' : `${bookings.length} bookings found`}
+                        </p>
+                    </div>
+                </div>
+
                 <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Booking#</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Client Name</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Coach</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Service</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Time</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                            {bookings.map(b => (
-                                <tr key={b.id} className="hover:bg-gray-50">
-                                    <td className="px-6 py-4 text-sm text-gray-700">{b.id}</td>
-                                    <td className="px-6 py-4 text-sm text-gray-900">{b.client}</td>
-                                    <td className="px-6 py-4 text-sm text-gray-700">{b.coach}</td>
-                                    <td className="px-6 py-4 text-sm text-gray-700">{b.service}</td>
-                                    <td className="px-6 py-4 text-sm text-gray-700">{b.date}</td>
-                                    <td className="px-6 py-4 text-sm text-gray-700">{b.time}</td>
-                                    <td className="px-6 py-4"><span className={`px-3 py-1 rounded-full text-xs font-medium ${statusClass(b.status)}`}>{b.status}</span></td>
-                                    <td className="px-6 py-4 text-right text-sm">
-                                        <button className="px-3 py-1 border rounded hover:bg-gray-50">View</button>
-                                    </td>
+                    {loading ? (
+                        <div className="flex justify-center items-center h-64">
+                            <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
+                        </div>
+                    ) : bookings.length === 0 ? (
+                        <div className="text-center py-12">
+                            <Calendar className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                            <h3 className="text-lg font-medium text-gray-900 mb-2">No bookings found</h3>
+                            <p className="text-gray-500">Try adjusting your filters or check back later.</p>
+                        </div>
+                    ) : (
+                        <table className="min-w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50">
+                                <tr>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Booking ID
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Client Name
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Coach Name
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Service Type
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Date
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Time
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Status
+                                    </th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        Notes
+                                    </th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                                {bookings.map((booking) => (
+                                    <tr key={booking.id} className="hover:bg-gray-50">
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                            #{booking.id}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            {booking.client ? `${booking.client.firstName} ${booking.client.lastName}` : 'N/A'}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            {booking.coach ? `${booking.coach.firstName} ${booking.coach.lastName}` : 'N/A'}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            {booking.sessionType || 'N/A'}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            {formatDate(booking.serviceDateTime)}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                            {formatTime(booking.serviceDateTime)}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusClass(booking.status)}`}>
+                                                {booking.status || 'Unknown'}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 text-sm text-gray-700 max-w-xs truncate">
+                                            {booking.notes || 'No notes'}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
                 </div>
             </div>
         </div>

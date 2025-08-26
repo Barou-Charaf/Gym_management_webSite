@@ -41,6 +41,10 @@ export const AuthProvider = ({ children }) => {
         if (token && userData && !isTokenExpired(token)) {
             try {
                 const parsedUser = JSON.parse(userData);
+                // Add token to user object if not present
+                if (!parsedUser.token) {
+                    parsedUser.token = token;
+                }
                 setUser(parsedUser);
             } catch (error) {
                 localStorage.removeItem('token');
@@ -76,7 +80,8 @@ export const AuthProvider = ({ children }) => {
                 id: decodedToken.sub || decodedToken.userId,
                 email: credentials.email,
                 role: normalizedRole,
-                name: credentials.email.split('@')[0]
+                name: credentials.email.split('@')[0],
+                token: token // Include the token in user object
             };
 
             // Store token and user data (both cookies and localStorage)

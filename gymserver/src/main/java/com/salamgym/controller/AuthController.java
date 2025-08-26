@@ -5,8 +5,10 @@ import com.salamgym.security.CustomUserDetailsService;
 import com.salamgym.service.EmailService;
 import com.salamgym.service.ClientService;
 import com.salamgym.service.CoachService;
+import com.salamgym.service.AdminService;
 import com.salamgym.entity.Client;
 import com.salamgym.entity.Coach;
+import com.salamgym.entity.Admin;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -30,6 +32,7 @@ public class AuthController {
     private final EmailService emailService;
     private final ClientService clientService;
     private final CoachService coachService;
+    private final AdminService adminService;
     private final PasswordEncoder passwordEncoder;
 
     public AuthController(AuthenticationManager authenticationManager,
@@ -38,6 +41,7 @@ public class AuthController {
             EmailService emailService,
             ClientService clientService,
             CoachService coachService,
+            AdminService adminService,
             PasswordEncoder passwordEncoder) {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
@@ -45,6 +49,7 @@ public class AuthController {
         this.emailService = emailService;
         this.clientService = clientService;
         this.coachService = coachService;
+        this.adminService = adminService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -70,9 +75,20 @@ public class AuthController {
             // Get user ID based on role
             Long userId = null;
             if ("CLIENT".equals(role)) {
-                userId = clientService.findByEmail(userDetails.getUsername()).orElse(null).getId();
+                var clientOpt = clientService.findByEmail(userDetails.getUsername());
+                if (clientOpt.isPresent()) {
+                    userId = clientOpt.get().getId();
+                }
             } else if ("COACH".equals(role)) {
-                userId = coachService.findByEmail(userDetails.getUsername()).orElse(null).getId();
+                var coachOpt = coachService.findByEmail(userDetails.getUsername());
+                if (coachOpt.isPresent()) {
+                    userId = coachOpt.get().getId();
+                }
+            } else if ("ADMIN".equals(role)) {
+                var adminOpt = adminService.findByEmail(userDetails.getUsername());
+                if (adminOpt.isPresent()) {
+                    userId = adminOpt.get().getId();
+                }
             }
 
             return ResponseEntity.ok(Map.of(

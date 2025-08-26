@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { notificationApi } from '../../services/api';
 
 const AdminDashboard = () => {
     const location = useLocation();
@@ -17,6 +18,7 @@ const AdminDashboard = () => {
         if (path.includes('/admin-dashboard/reports')) return 'reports';
         if (path.includes('/admin-dashboard/settings')) return 'settings';
         if (path.includes('/admin-dashboard/checkin-clients')) return 'checkin-clients';
+        if (path.includes('/admin-dashboard/notifications')) return 'notifications';
         return 'dashboard';
     });
 
@@ -78,6 +80,14 @@ const AdminDashboard = () => {
             bgColor: 'bg-teal-100'
         },
         {
+            id: 'notifications',
+            name: 'Notifications',
+            icon: 'fas fa-bell',
+            path: '/admin-dashboard/notifications',
+            color: 'text-red-600',
+            bgColor: 'bg-red-100'
+        },
+        {
             id: 'reports',
             name: 'Reports/Payments',
             icon: 'fas fa-file-invoice-dollar',
@@ -105,6 +115,21 @@ const AdminDashboard = () => {
 
     const { logout } = useAuth();
     const navigate = useNavigate();
+
+    const [unreadCount, setUnreadCount] = useState(0);
+
+    useEffect(() => {
+        let mounted = true;
+        const loadUnread = async () => {
+            try {
+                const res = await notificationApi.getUnreadCount();
+                if (mounted) setUnreadCount(Number(res.data || 0));
+            } catch (_) { }
+        };
+        loadUnread();
+        const id = setInterval(loadUnread, 30000);
+        return () => { mounted = false; clearInterval(id); };
+    }, []);
 
     const handleLogout = async () => {
         await logout();
@@ -136,8 +161,8 @@ const AdminDashboard = () => {
                                     to={item.path}
                                     onClick={() => setActiveTab(item.id)}
                                     className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors group ${activeTab === item.id
-                                            ? `${item.bgColor} ${item.color}`
-                                            : 'text-gray-700 hover:bg-gray-50'
+                                        ? `${item.bgColor} ${item.color}`
+                                        : 'text-gray-700 hover:bg-gray-50'
                                         }`}
                                     title={sidebarCollapsed ? item.name : ''}
                                 >
@@ -182,6 +207,14 @@ const AdminDashboard = () => {
                             <h1 className="text-xl font-bold text-gray-900">Admin Dashboard</h1>
                         </div>
                         <div className="flex items-center space-x-4">
+                            <Link to="/admin-dashboard/notifications" className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                <i className="fas fa-bell text-gray-600"></i>
+                                {unreadCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-[#c53445] text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
+                                        {unreadCount}
+                                    </span>
+                                )}
+                            </Link>
                             <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
                                 <i className="fas fa-user-shield text-gray-600"></i>
                             </div>

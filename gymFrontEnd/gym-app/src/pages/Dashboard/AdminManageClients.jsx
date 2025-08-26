@@ -21,6 +21,13 @@ const AdminManageClients = () => {
     });
     const [profileImage, setProfileImage] = useState(null);
     const [imagePreview, setImagePreview] = useState(null);
+    const [showRenewModal, setShowRenewModal] = useState(false);
+    const [renewingClient, setRenewingClient] = useState(null);
+    const [renewForm, setRenewForm] = useState({
+        startDate: '',
+        endDate: '',
+        price: 100
+    });
 
     useEffect(() => {
         fetchClients();
@@ -89,6 +96,57 @@ const AdminManageClients = () => {
         const endDate = new Date(client.membership.endDate);
         if (endDate < now) return 'Expired';
         return 'Active';
+    };
+
+    const shouldShowRenewButton = (client) => {
+        if (!client.membership) return true; // No membership, can renew
+        const now = new Date();
+        const endDate = new Date(client.membership.endDate);
+        const oneDayFromNow = new Date();
+        oneDayFromNow.setDate(oneDayFromNow.getDate() + 1);
+
+        // Show renew button if membership is expired or expires within 1 day
+        return endDate <= oneDayFromNow;
+    };
+
+    const openRenewModal = (client) => {
+        setRenewingClient(client);
+        const today = new Date().toISOString().split('T')[0];
+        const oneMonthFromToday = new Date();
+        oneMonthFromToday.setMonth(oneMonthFromToday.getMonth() + 1);
+        const oneMonthFromTodayStr = oneMonthFromToday.toISOString().split('T')[0];
+
+        setRenewForm({
+            startDate: today,
+            endDate: oneMonthFromTodayStr,
+            price: 100
+        });
+        setShowRenewModal(true);
+    };
+
+    const closeRenewModal = () => {
+        setShowRenewModal(false);
+        setRenewingClient(null);
+        setRenewForm({
+            startDate: '',
+            endDate: '',
+            price: 100
+        });
+    };
+
+    const handleRenewMembership = async (e) => {
+        e.preventDefault();
+        if (!renewingClient) return;
+
+        try {
+            await adminApi.renewMembership(renewingClient.id, renewForm);
+            toast.success('Membership renewed successfully');
+            closeRenewModal();
+            fetchClients(); // Refresh the list
+        } catch (error) {
+            console.error('Error renewing membership:', error);
+            toast.error('Failed to renew membership');
+        }
     };
 
     const statusClass = (status) => {
@@ -272,6 +330,15 @@ const AdminManageClients = () => {
                                             <td className="px-6 py-4 text-sm">
                                                 <div className="flex space-x-3 text-[#c53445]">
                                                     <button title="Edit" onClick={() => openEditModal(client)}><i className="fas fa-pen"></i></button>
+                                                    {shouldShowRenewButton(client) && (
+                                                        <button
+                                                            title="Renew Membership"
+                                                            className="text-green-600 hover:text-green-800"
+                                                            onClick={() => openRenewModal(client)}
+                                                        >
+                                                            <i className="fas fa-sync-alt"></i>
+                                                        </button>
+                                                    )}
                                                     <button
                                                         title="Delete"
                                                         className="text-red-600 hover:text-red-800"
@@ -389,6 +456,77 @@ const AdminManageClients = () => {
                                 </button>
                             </div>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Renew Membership Modal */}
+            {showRenewModal && renewingClient && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                    <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
+                        <div className="px-6 py-4 border-b">
+                            <h3 className="text-lg font-semibold text-green-600">Renew Membership</h3>
+                        </div>
+                        <form onSubmit={handleRenewMembership} className="p-6">
+                            <div className="mb-4">
+                                <p className="text-gray-700 mb-4">
+                                    Renew membership for <strong>{renewingClient.firstName} {renewingClient.lastName}</strong>
+                                </p>
+                            </div>
+
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                                    <input
+                                        type="date"
+                                        value={renewForm.startDate}
+                                        onChange={(e) => setRenewForm({ ...renewForm, startDate: e.target.value })}
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                                    <input
+                                        type="date"
+                                        value={renewForm.endDate}
+                                        onChange={(e) => setRenewForm({ ...renewForm, endDate: e.target.value })}
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Price</label>
+                                    <input
+                                        type="number"
+                                        value={renewForm.price}
+                                        onChange={(e) => setRenewForm({ ...renewForm, price: parseFloat(e.target.value) })}
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                        min="0"
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end space-x-3 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={closeRenewModal}
+                                    className="px-4 py-2 border rounded-lg"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                                >
+                                    Renew Membership
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}

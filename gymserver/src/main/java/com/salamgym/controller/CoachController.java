@@ -230,6 +230,8 @@ public class CoachController {
                             m.put("firstName", b.getClient().getFirstName());
                             m.put("lastName", b.getClient().getLastName());
                             m.put("email", b.getClient().getEmail());
+                            m.put("phoneNumber", b.getClient().getPhoneNumber());
+                            m.put("profilePictureUrl", b.getClient().getProfilePictureUrl());
                             boolean membershipActive = (b.getClient().getMembership() != null
                                     && b.getClient().getMembership().getEndDate() != null
                                     && !java.time.LocalDate.now()
@@ -247,10 +249,15 @@ public class CoachController {
     @DeleteMapping("/my/clients/{clientId}")
     @PreAuthorize("hasRole('COACH')")
     public ResponseEntity<?> removeClient(@PathVariable Long clientId) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        Long coachId = coachService.findByEmail(auth.getName()).orElseThrow().getId();
-        int affected = bookingService.removeClientFromCoach(coachId, clientId);
-        return ResponseEntity.ok(Map.of("removedSessions", affected));
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            Long coachId = coachService.findByEmail(auth.getName()).orElseThrow().getId();
+            int affected = bookingService.removeClientFromCoach(coachId, clientId);
+            return ResponseEntity.ok(Map.of("removedSessions", affected));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", e.getMessage()));
+        }
     }
 
     @GetMapping("/my/clients/active-count")
@@ -277,6 +284,23 @@ public class CoachController {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         Long coachId = coachService.findByEmail(auth.getName()).orElseThrow().getId();
         var data = bookingService.engagementLastMonths(coachId, months);
+        // return as [{year, month, count}] objects
+        List<Map<String, Object>> out = data.stream().map(arr -> {
+            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("year", arr[0]);
+            m.put("month", arr[1]);
+            m.put("count", arr[2]);
+            return m;
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(out);
+    }
+
+    @GetMapping("/my/completed-sessions-overview")
+    @PreAuthorize("hasRole('COACH')")
+    public ResponseEntity<?> completedSessionsOverview(@RequestParam(defaultValue = "10") int months) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        Long coachId = coachService.findByEmail(auth.getName()).orElseThrow().getId();
+        var data = bookingService.completedSessionsLastMonths(coachId, months);
         // return as [{year, month, count}] objects
         List<Map<String, Object>> out = data.stream().map(arr -> {
             java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();

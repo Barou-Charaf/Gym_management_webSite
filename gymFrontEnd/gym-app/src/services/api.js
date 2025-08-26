@@ -26,7 +26,9 @@ api.interceptors.request.use(
 
 // Response interceptor to handle errors
 api.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        return response;
+    },
     (error) => {
         if (error.response?.status === 401) {
             // Token expired or invalid
@@ -72,6 +74,34 @@ const coachApi = {
     updateReview: (reviewId, data) => api.put(`/reviews/${reviewId}`, data),
     deleteReview: (reviewId) => api.delete(`/reviews/${reviewId}`),
     getMyReviewForCoach: (coachId) => api.get(`/reviews/coach/${coachId}/my-review`),
+
+    // Coach client management endpoints
+    getMyClients: () => api.get('/coaches/my/clients'),
+    removeClient: (clientId) => api.delete(`/coaches/my/clients/${clientId}`),
+    getActiveClientCount: () => api.get('/coaches/my/clients/active-count'),
+    getUpcomingSessions: () => api.get('/coaches/my/upcoming-sessions'),
+    getEngagementOverview: (months = 10) => api.get('/coaches/my/engagement-overview', { params: { months } }),
+    getCompletedSessionsOverview: (months = 10) => api.get('/coaches/my/completed-sessions-overview', { params: { months } }),
+
+    // Coach profile management endpoints
+    getMyProfile: () => api.get('/coaches/me'),
+    updateProfile: (id, data) => api.put(`/coaches/${id}`, data),
+    updateProfileWithImage: (id, data) => {
+        const formData = new FormData();
+        Object.keys(data).forEach(key => {
+            if (key === 'profileImage' && data[key]) {
+                formData.append('profileImage', data[key]);
+            } else if (data[key] !== undefined && data[key] !== null) {
+                formData.append(key, data[key]);
+            }
+        });
+        return api.put(`/coaches/${id}`, formData, {
+            headers: {
+                'Content-Type': 'multipart/form-data',
+            },
+        });
+    },
+    changePassword: (id, data) => api.put(`/coaches/${id}/password`, data),
 };
 
 
@@ -266,5 +296,20 @@ const bookingApi = {
     completeBooking: (bookingId) => api.put(`/bookings/${bookingId}/complete`),
 };
 
-export { authApi, coachApi, clientApi, bookingApi, chatApi, equipmentApi, productApi, orderApi };
+// Notification endpoints
+const notificationApi = {
+    // Get all notifications for current user
+    getMyNotifications: () => api.get('/notifications/me'),
+
+    // Mark notification as read
+    markAsRead: (notificationId) => api.put(`/notifications/${notificationId}/read`),
+
+    // Mark all notifications as read
+    markAllAsRead: () => api.put('/notifications/mark-all-read'),
+
+    // Get unread count
+    getUnreadCount: () => api.get('/notifications/unread-count'),
+};
+
+export { authApi, coachApi, clientApi, bookingApi, chatApi, equipmentApi, productApi, orderApi, notificationApi };
 export default api;

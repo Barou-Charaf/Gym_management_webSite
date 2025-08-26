@@ -92,6 +92,9 @@ export const adminApi = {
     // Admin Settings
     changePassword: (data) => api.put('/admins/change-password', data),
 
+    // Expiring Memberships
+    getExpiringMemberships: () => api.get('/admins/expiring-memberships'),
+
     // General Search
     searchAllUsers: (name) => api.get('/admins/search', { params: { name } }),
 };

@@ -25,6 +25,7 @@ import com.salamgym.entity.Review;
 import com.salamgym.repository.ReviewRepository;
 import com.salamgym.service.EmailService;
 import com.salamgym.service.FileStorageService;
+import com.salamgym.service.NotificationService;
 
 @Service
 public class ClientService {
@@ -42,6 +43,7 @@ public class ClientService {
     private final BookingRepository bookingRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final ReviewRepository reviewRepository;
+    private final NotificationService notificationService;
 
     public ClientService(ClientRepository clientRepository,
             MembershipRepository membershipRepository,
@@ -53,7 +55,8 @@ public class ClientService {
             EmailValidationService emailValidationService,
             BookingRepository bookingRepository,
             ChatMessageRepository chatMessageRepository,
-            ReviewRepository reviewRepository) {
+            ReviewRepository reviewRepository,
+            NotificationService notificationService) {
         this.clientRepository = clientRepository;
         this.membershipRepository = membershipRepository;
         this.userRepository = userRepository;
@@ -65,6 +68,7 @@ public class ClientService {
         this.bookingRepository = bookingRepository;
         this.chatMessageRepository = chatMessageRepository;
         this.reviewRepository = reviewRepository;
+        this.notificationService = notificationService;
     }
 
     public List<Client> getAllClients() {
@@ -104,7 +108,19 @@ public class ClientService {
         // Update client's membership
         client.setMembership(savedMembership);
 
-        return clientRepository.save(client);
+        Client savedClient = clientRepository.save(client);
+
+        // Create notification for membership renewal
+        try {
+            int durationMonths = (int) java.time.temporal.ChronoUnit.MONTHS.between(startDate, endDate);
+            notificationService.createMembershipRenewedNotification(savedClient, "Monthly", durationMonths);
+        } catch (Exception e) {
+            // Don't fail the renewal if notification fails
+            Logger.getLogger(ClientService.class.getName())
+                    .warning("Failed to create membership renewal notification: " + e.getMessage());
+        }
+
+        return savedClient;
     }
 
     public Client createClient(Client client, MultipartFile profileImage) {
