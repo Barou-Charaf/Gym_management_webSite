@@ -127,8 +127,20 @@ const AdminDashboard = () => {
             } catch (_) { }
         };
         loadUnread();
-        const id = setInterval(loadUnread, 30000);
-        return () => { mounted = false; clearInterval(id); };
+        // Refresh more frequently to stay in sync
+        const id = setInterval(loadUnread, 5000); // Changed from 30000 to 5000 (5 seconds)
+
+        // Listen for custom event to refresh unread count
+        const handleRefreshUnreadCount = () => {
+            loadUnread();
+        };
+        window.addEventListener('refreshUnreadCount', handleRefreshUnreadCount);
+
+        return () => {
+            mounted = false;
+            clearInterval(id);
+            window.removeEventListener('refreshUnreadCount', handleRefreshUnreadCount);
+        };
     }, []);
 
     const handleLogout = async () => {
@@ -139,15 +151,15 @@ const AdminDashboard = () => {
     return (
         <div className="min-h-screen bg-gray-50 flex">
             {/* Sidebar */}
-            <div className={`${sidebarCollapsed ? 'w-16' : 'w-64'} bg-white shadow-lg transition-all duration-300 ease-in-out`}>
+            <div className={`${sidebarCollapsed ? 'w-0 hidden ' : 'w-64'} bg-white shadow-lg transition-all duration-300 ease-in-out`}>
                 {/* Logo */}
                 <div className="p-6 border-b">
-                    <div className="flex items-center space-x-2">
-                        <div className="w-8 h-8 bg-[#c53445] rounded-sm flex items-center justify-center">
-                            <i className="fas fa-star text-white text-sm"></i>
+                    <div className="flex flex-col items-center  space-x-2">
+                        <div className="w-8 h-8 flex items-center justify-center">
+                            <img src="/src/assets/gymlogo.jpg" alt="ApexFit Logo" className="w-full h-full object-contain" />
                         </div>
                         {!sidebarCollapsed && (
-                            <span className="text-xl font-bold text-[#c53445]">ApexFit</span>
+                            <span className="text-xl font-bold text-[#c53445] text-center">Association Asalam Benni Mellal</span>
                         )}
                     </div>
                 </div>
@@ -173,19 +185,6 @@ const AdminDashboard = () => {
                                 </Link>
                             </li>
                         ))}
-                        {/* Logout */}
-                        <li className="pt-4 border-t">
-                            <button
-                                onClick={handleLogout}
-                                className="flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors text-gray-700 hover:bg-gray-50 hover:text-red-600 w-full group"
-                                title={sidebarCollapsed ? 'Logout' : ''}
-                            >
-                                <i className="fas fa-sign-out-alt w-5 h-5 group-hover:text-red-600"></i>
-                                {!sidebarCollapsed && (
-                                    <span className="font-medium">Logout</span>
-                                )}
-                            </button>
-                        </li>
                     </ul>
                 </nav>
             </div>
@@ -215,9 +214,14 @@ const AdminDashboard = () => {
                                     </span>
                                 )}
                             </Link>
-                            <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                                <i className="fas fa-user-shield text-gray-600"></i>
-                            </div>
+                            {/* Logout Button */}
+                            <button
+                                onClick={handleLogout}
+                                className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-red-600 hover:text-red-700"
+                                title="Logout"
+                            >
+                                <i className="fas fa-sign-out-alt text-lg"></i>
+                            </button>
                         </div>
                     </div>
                 </header>

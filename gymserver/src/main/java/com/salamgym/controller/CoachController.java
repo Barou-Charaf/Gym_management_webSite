@@ -312,4 +312,14 @@ public class CoachController {
         return ResponseEntity.ok(out);
     }
 
+    // Public endpoint - Get top rated coaches
+    @GetMapping("/public/top-rated")
+    public ResponseEntity<List<CoachDTO>> getTopRatedCoaches(@RequestParam(defaultValue = "4") int limit) {
+        List<Coach> topRatedCoaches = coachService.getTopRatedCoaches(limit);
+        List<CoachDTO> coachDTOs = topRatedCoaches.stream()
+                .map(CoachDTO::fromCoach)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(coachDTOs);
+    }
+
 }

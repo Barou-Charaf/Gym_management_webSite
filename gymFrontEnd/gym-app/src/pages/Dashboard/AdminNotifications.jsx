@@ -11,7 +11,6 @@ const AdminNotifications = () => {
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [wsConnected, setWsConnected] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
 
     const loadNotifications = useCallback(async () => {
         try {
@@ -20,8 +19,6 @@ const AdminNotifications = () => {
             const notificationsData = response.data || [];
             const sorted = notificationsData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             setNotifications(sorted);
-            const unread = sorted.filter(n => !n.readFlag).length;
-            setUnreadCount(unread);
         } catch (error) {
             console.error('Error loading admin notifications:', error);
             toast.error('Failed to load notifications');
@@ -32,24 +29,24 @@ const AdminNotifications = () => {
 
     const markAsRead = async (notificationId) => {
         try {
-            await notificationApi.markAsRead(notificationId);
+            console.log('Marking notification as read:', notificationId);
+            const response = await notificationApi.markAsRead(notificationId);
+            console.log('Mark as read response:', response);
+
+            // Update local state
             setNotifications(prev => prev.map(n => n.id === notificationId ? { ...n, readFlag: true } : n));
-            setUnreadCount(prev => Math.max(0, prev - 1));
+
+            // Force refresh the navbar unread count by triggering a custom event
+            window.dispatchEvent(new CustomEvent('refreshUnreadCount'));
+
+            // Reload notifications from server to ensure sync
+            setTimeout(() => {
+                loadNotifications();
+            }, 500);
+
         } catch (error) {
             console.error('Error marking notification as read:', error);
             toast.error('Failed to mark notification as read');
-        }
-    };
-
-    const markAllAsRead = async () => {
-        try {
-            await notificationApi.markAllAsRead();
-            setNotifications(prev => prev.map(n => ({ ...n, readFlag: true })));
-            setUnreadCount(0);
-            toast.success('All notifications marked as read');
-        } catch (error) {
-            console.error('Error marking all notifications as read:', error);
-            toast.error('Failed to mark all as read');
         }
     };
 
@@ -65,7 +62,22 @@ const AdminNotifications = () => {
             rejectionReason: payload.rejectionReason,
         };
         setNotifications(prev => [formatted, ...prev]);
-        setUnreadCount(prev => prev + 1);
+    }, []);
+
+    // Auto mark all as read when component mounts
+    useEffect(() => {
+        const markAllAsReadOnVisit = async () => {
+            try {
+                await notificationApi.markAllAsRead();
+                console.log('All notifications marked as read on page visit');
+                // Force refresh the navbar unread count
+                window.dispatchEvent(new CustomEvent('refreshUnreadCount'));
+            } catch (error) {
+                console.error('Error marking all notifications as read on visit:', error);
+            }
+        };
+
+        markAllAsReadOnVisit();
     }, []);
 
     useEffect(() => {
@@ -88,6 +100,9 @@ const AdminNotifications = () => {
             websocketService.unsubscribeFromNotifications(user?.email);
         };
     }, [user, handleWsNotification]);
+
+    // Calculate unread count from current notifications
+    const unreadCount = notifications.filter(n => !n.readFlag).length;
 
     const filteredNotifications = selectedFilter === 'All'
         ? notifications
@@ -125,15 +140,6 @@ const AdminNotifications = () => {
                     >
                         Unread
                     </button>
-                    {unreadCount > 0 && (
-                        <button
-                            onClick={markAllAsRead}
-                            className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors flex items-center space-x-2"
-                        >
-                            <Check className="w-4 h-4" />
-                            <span>Mark All Read</span>
-                        </button>
-                    )}
                 </div>
             </div>
 
@@ -155,14 +161,14 @@ const AdminNotifications = () => {
                         <div className="flex items-start space-x-4">
                             <div className="flex-shrink-0">
                                 <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
-                                    <i className="fas fa-bell text-lg text-blue-500"></i>
+                                    <i className="fas fa-bell text-lg text-[#c53445]"></i>
                                 </div>
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between">
                                     <div className="flex-1">
                                         <h3 className="text-lg font-semibold text-gray-900 mb-2">{n.title || 'Notification'}</h3>
-                                        <p className="text-gray-600 mb-3 leading-relaxed whitespace-pre-line">{n.body}</p>
+                                        <p className="text-gray-600 font-semibold mb-3 leading-relaxed whitespace-pre-line">{n.body}</p>
                                         {/* Optional extra fields (coach notes / reason) */}
                                         {n.coachNotes && n.coachNotes.trim() && (
                                             <div className="bg-blue-50 border-l-4 border-blue-400 p-3 mb-3">

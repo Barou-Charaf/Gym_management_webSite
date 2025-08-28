@@ -32,33 +32,34 @@ const AdminMainDashboard = () => {
     const [coachMetrics, setCoachMetrics] = useState(null);
     const [expiringMemberships, setExpiringMemberships] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const navigate = useNavigate();
 
+    const fetchDashboardData = async () => {
+        try {
+            setLoading(true);
+            const [summaryRes, monthlyRes, coachRes, expiringRes] = await Promise.all([
+                adminApi.getSummary(),
+                adminApi.getMonthlyOverview(selectedYear),
+                adminApi.getCoachMetrics(),
+                adminApi.getExpiringMemberships()
+            ]);
+
+            setSummary(summaryRes.data);
+            setMonthlyData(monthlyRes.data);
+            setCoachMetrics(coachRes.data);
+            setExpiringMemberships(expiringRes.data || []);
+        } catch (error) {
+            console.error('Error fetching dashboard data:', error);
+            toast.error('Failed to load dashboard data');
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
-        const fetchDashboardData = async () => {
-            try {
-                setLoading(true);
-                const [summaryRes, monthlyRes, coachRes, expiringRes] = await Promise.all([
-                    adminApi.getSummary(),
-                    adminApi.getMonthlyOverview(),
-                    adminApi.getCoachMetrics(),
-                    adminApi.getExpiringMemberships()
-                ]);
-
-                setSummary(summaryRes.data);
-                setMonthlyData(monthlyRes.data);
-                setCoachMetrics(coachRes.data);
-                setExpiringMemberships(expiringRes.data || []);
-            } catch (error) {
-                console.error('Error fetching dashboard data:', error);
-                toast.error('Failed to load dashboard data');
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchDashboardData();
-    }, []);
+    }, [selectedYear]);
     const kpis = [
         {
             title: 'Total Clients',
@@ -255,13 +256,33 @@ const AdminMainDashboard = () => {
 
             {/* Charts */}
             <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-lg font-bold text-gray-900">Analytics Overview</h2>
+                    <div className="flex items-center space-x-2">
+                        <label className="text-sm font-medium text-gray-700">Year:</label>
+                        <select
+                            value={selectedYear}
+                            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+                            className="px-3 py-1 border rounded-lg text-sm focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                        >
+                            {Array.from({ length: 5 }, (_, i) => {
+                                const year = new Date().getFullYear() - i;
+                                return (
+                                    <option key={year} value={year}>
+                                        {year}
+                                    </option>
+                                );
+                            })}
+                        </select>
+                    </div>
+                </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div>
-                        <h3 className="font-semibold text-gray-900 mb-3">New Client Sign-ups</h3>
+                        <h3 className="font-semibold text-gray-900 mb-3">New Client Sign-ups ({selectedYear})</h3>
                         <Bar data={barData} options={barOptions} height={200} />
                     </div>
                     <div>
-                        <h3 className="font-semibold text-gray-900 mb-3">Revenue Trends</h3>
+                        <h3 className="font-semibold text-gray-900 mb-3">Revenue Trends ({selectedYear})</h3>
                         <Line data={lineData} options={lineOptions} height={200} />
                     </div>
                 </div>

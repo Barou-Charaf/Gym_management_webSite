@@ -16,6 +16,10 @@ public class Membership {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Client ID to track membership history
+    @Column(name = "client_id")
+    private Long clientId;
+
     // start date of the membership (inclusive)
     private LocalDate startDate;
 

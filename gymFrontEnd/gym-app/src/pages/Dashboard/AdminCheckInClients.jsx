@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { adminApi } from '../../services/adminApi';
-import { toast } from 'react-toastify';
+import { toast, ToastContainer } from 'react-toastify';
 
 const AdminCheckInClients = () => {
     const [clientId, setClientId] = useState('');
@@ -11,10 +11,56 @@ const AdminCheckInClients = () => {
     const [client, setClient] = useState(null);
     const [attendanceHistory, setAttendanceHistory] = useState([]);
     const [filteredAttendance, setFilteredAttendance] = useState([]);
+    const [membershipHistory, setMembershipHistory] = useState([]);
+    const [filteredMembershipHistory, setFilteredMembershipHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [searchLoading, setSearchLoading] = useState(false);
     const [membershipInfo, setMembershipInfo] = useState(null);
     const [renewLoading, setRenewLoading] = useState(false);
+
+    // Refs
+    const clientIdInputRef = useRef(null);
+    const pageContainerRef = useRef(null);
+
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const toastOpts = { containerId: 'checkin' };
+
+    const focusClientIdInput = () => {
+        if (clientIdInputRef.current) {
+            clientIdInputRef.current.focus();
+            clientIdInputRef.current.select?.();
+        }
+    };
+
+    // Fullscreen API helpers
+    const enterFullscreen = async () => {
+        try {
+            // Only the check-in container goes fullscreen (excludes sidebar/header)
+            if (pageContainerRef.current && !document.fullscreenElement) {
+                await pageContainerRef.current.requestFullscreen();
+            }
+        } catch (e) {
+            console.error('Failed to enter fullscreen', e);
+        }
+    };
+
+    const exitFullscreen = async () => {
+        try {
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+            }
+        } catch (e) {
+            console.error('Failed to exit fullscreen', e);
+        }
+    };
+
+    const toggleFullscreen = () => {
+        if (document.fullscreenElement) {
+            exitFullscreen();
+        } else {
+            enterFullscreen();
+        }
+    };
 
     // Renew membership modal state
     const [showRenewModal, setShowRenewModal] = useState(false);
@@ -28,9 +74,20 @@ const AdminCheckInClients = () => {
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
 
-    // Load gyms on component mount
+    // Membership history filtering
+    const [selectedMembershipYear, setSelectedMembershipYear] = useState('');
+
+    // Load gyms on component mount and focus the Client ID input for quick scanning
     useEffect(() => {
         fetchGyms();
+        // Small timeout ensures focus after initial render
+        const t = setTimeout(() => focusClientIdInput(), 0);
+        const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+        document.addEventListener('fullscreenchange', onFsChange);
+        return () => {
+            clearTimeout(t);
+            document.removeEventListener('fullscreenchange', onFsChange);
+        };
     }, []);
 
     // Filter attendance when attendanceHistory or filters change
@@ -49,13 +106,30 @@ const AdminCheckInClients = () => {
         }
     }, [attendanceHistory, selectedYear, selectedMonth]);
 
+    // Filter membership history when membershipHistory or filters change
+    useEffect(() => {
+        console.log('Filtering membership history:', membershipHistory, 'selectedYear:', selectedMembershipYear);
+        if (membershipHistory.length > 0) {
+            const filtered = membershipHistory.filter(item => {
+                if (!selectedMembershipYear) return true; // Show all if no year selected
+                const itemDate = new Date(item.startDate);
+                const itemYear = itemDate.getFullYear();
+                return itemYear === selectedMembershipYear;
+            });
+            console.log('Filtered membership history:', filtered);
+            setFilteredMembershipHistory(filtered);
+        } else {
+            setFilteredMembershipHistory([]);
+        }
+    }, [membershipHistory, selectedMembershipYear]);
+
     const fetchGyms = async () => {
         try {
             const response = await adminApi.getGyms();
             setGyms(response.data || []);
         } catch (error) {
             console.error('Error fetching gyms:', error);
-            toast.error('Failed to load gyms');
+            toast.error('Failed to load gyms', toastOpts);
         }
     };
 
@@ -65,9 +139,23 @@ const AdminCheckInClients = () => {
         return `http://localhost:9090${url.startsWith('/') ? '' : '/'}${url}`;
     };
 
-    const handleSearch = async () => {
+    // Attendance guard: require at least 5 hours since the most recent attendance
+    const canRecordAttendanceNow = (history = []) => {
+        if (!history || history.length === 0) return true;
+        // Assume history is newest-first; if not, compute most recent
+        const mostRecent = history.reduce((latest, item) => {
+            const t = new Date(item.checkedAt).getTime();
+            return t > latest ? t : latest;
+        }, 0);
+        if (!mostRecent) return true;
+        const now = Date.now();
+        const diffHours = (now - mostRecent) / (1000 * 60 * 60);
+        return diffHours >= 5; // enforce 5-hour gap
+    };
+
+    const handleSearch = async (autoRecordOnEnter = false) => {
         if (!clientId.trim() && !firstName.trim() && !lastName.trim()) {
-            toast.error('Please enter a client ID, first name, or last name');
+            toast.error('Please enter a client ID, first name, or last name', toastOpts);
             return;
         }
 
@@ -93,18 +181,56 @@ const AdminCheckInClients = () => {
                     setMembershipInfo(null);
                 }
 
+                // Fetch membership history for this client
+                try {
+                    const membershipHistoryResponse = await adminApi.getClientMembershipHistory(foundClient.id);
+                    console.log('Membership history response:', membershipHistoryResponse.data);
+                    setMembershipHistory(membershipHistoryResponse.data || []);
+                } catch (error) {
+                    console.error('Error fetching membership history:', error);
+                    setMembershipHistory([]);
+                }
+
                 // Fetch attendance history for this client
                 const attendanceResponse = await adminApi.getClientAttendance(foundClient.id);
-                setAttendanceHistory(attendanceResponse.data || []);
+                const fetchedHistory = attendanceResponse.data || [];
+                setAttendanceHistory(fetchedHistory);
+
+                // Auto record attendance when triggered from Client ID Enter
+                if (autoRecordOnEnter && clientId.trim()) {
+                    (async () => {
+                        try {
+                            // Guard: only if last attendance >= 5 hours ago
+                            const allowed = canRecordAttendanceNow(fetchedHistory);
+                            if (!allowed) {
+                                toast.warn('Attendance already recorded recently (less than 5 hours).', toastOpts);
+                                return;
+                            }
+                            await adminApi.createAttendance(foundClient.id);
+                            const refreshed = await adminApi.getClientAttendance(foundClient.id);
+                            setAttendanceHistory(refreshed.data || []);
+                            toast.success('Attendance recorded', toastOpts);
+                        } catch (err) {
+                            console.error('Auto attendance failed:', err);
+                            toast.error('Failed to auto record attendance', toastOpts);
+                        }
+                    })();
+                }
+                // After successful fetch, clear and refocus Client ID for next entry
+                setClientId('');
+                focusClientIdInput();
             } else {
                 setClient(null);
                 setAttendanceHistory([]);
+                setMembershipHistory([]);
                 setMembershipInfo(null);
-                toast.warning('No client found with the provided criteria');
+                toast.warning('No client found with the provided criteria', toastOpts);
+                // Keep the entered id, but refocus to let user correct quickly
+                focusClientIdInput();
             }
         } catch (error) {
             console.error('Error searching for client:', error);
-            toast.error('Failed to search for client');
+            toast.error('Failed to search for client', toastOpts);
         } finally {
             setSearchLoading(false);
         }
@@ -112,21 +238,27 @@ const AdminCheckInClients = () => {
 
     const handleAddAttendance = async () => {
         if (!client) {
-            toast.error('Please search for a client first');
+            toast.error('Please search for a client first', toastOpts);
             return;
         }
 
         setLoading(true);
         try {
+            // Guard based on current in-memory history
+            const allowed = canRecordAttendanceNow(attendanceHistory);
+            if (!allowed) {
+                toast.warn('You cannot record more than one attendance within 5 hours.', toastOpts);
+                return;
+            }
             await adminApi.createAttendance(client.id);
-            toast.success('Attendance recorded successfully');
+            toast.success('Attendance recorded successfully', toastOpts);
 
             // Refresh attendance history
             const attendanceResponse = await adminApi.getClientAttendance(client.id);
             setAttendanceHistory(attendanceResponse.data || []);
         } catch (error) {
             console.error('Error creating attendance:', error);
-            toast.error('Failed to record attendance');
+            toast.error('Failed to record attendance', toastOpts);
         } finally {
             setLoading(false);
         }
@@ -134,7 +266,7 @@ const AdminCheckInClients = () => {
 
     const openRenewModal = () => {
         if (!client) {
-            toast.error('Please search for a client first');
+            toast.error('Please search for a client first', toastOpts);
             return;
         }
 
@@ -167,17 +299,43 @@ const AdminCheckInClients = () => {
         try {
             setRenewLoading(true);
             await adminApi.renewMembership(client.id, renewForm);
-            toast.success('Membership renewed successfully');
+            toast.success('Membership renewed successfully', toastOpts);
             closeRenewModal();
 
-            // Refresh membership info
+            // Refresh membership info and history
             const membershipResponse = await adminApi.getClientMembership(client.id);
             setMembershipInfo(membershipResponse.data);
+
+            // Refresh membership history
+            const membershipHistoryResponse = await adminApi.getClientMembershipHistory(client.id);
+            setMembershipHistory(membershipHistoryResponse.data || []);
         } catch (error) {
             console.error('Error renewing membership:', error);
-            toast.error('Failed to renew membership');
+            toast.error('Failed to renew membership', toastOpts);
         } finally {
             setRenewLoading(false);
+        }
+    };
+
+    const refreshMembershipHistory = async () => {
+        if (!client) return;
+
+        try {
+            // Refresh both membership info and history
+            const [membershipResponse, membershipHistoryResponse] = await Promise.all([
+                adminApi.getClientMembership(client.id),
+                adminApi.getClientMembershipHistory(client.id)
+            ]);
+
+            console.log('Refreshed membership info:', membershipResponse.data);
+            console.log('Refreshed membership history:', membershipHistoryResponse.data);
+
+            setMembershipInfo(membershipResponse.data);
+            setMembershipHistory(membershipHistoryResponse.data || []);
+            toast.success('Membership data refreshed', toastOpts);
+        } catch (error) {
+            console.error('Error refreshing membership data:', error);
+            toast.error('Failed to refresh membership data', toastOpts);
         }
     };
 
@@ -188,9 +346,11 @@ const AdminCheckInClients = () => {
         setSelectedGym('');
         setClient(null);
         setAttendanceHistory([]);
+        setMembershipHistory([]);
         setMembershipInfo(null);
         setSelectedYear(new Date().getFullYear());
         setSelectedMonth(new Date().getMonth() + 1);
+        setSelectedMembershipYear('');
     };
 
     const getMembershipStatusColor = (remainingDays, isExpired) => {
@@ -237,19 +397,54 @@ const AdminCheckInClients = () => {
     };
 
     return (
-        <div className="space-y-6">
+        <div
+            ref={pageContainerRef}
+            className={`space-y-6 ${isFullscreen ? 'h-full min-h-screen w-full bg-white overflow-auto' : ''}`}
+        >
+            {/* Toast container scoped to this page, positioned above fullscreen content */}
+            <ToastContainer
+                containerId="checkin"
+                position="top-center"
+                newestOnTop
+                closeOnClick
+                pauseOnFocusLoss={false}
+                draggable
+                pauseOnHover
+                style={{ zIndex: 999999 }}
+            />
             {/* Header Card: Search & Filters */}
             <div className="bg-white border rounded-lg p-6">
                 <h2 className="text-sm font-bold text-gray-900 mb-2">Client Details & Check-in</h2>
                 <p className="text-xs text-gray-500 mb-4">View client profile and manage attendance.</p>
 
+                {/* Fullscreen Toggle */}
+                <div className="mb-3">
+                    <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        className="px-3 py-1.5 text-xs rounded-md border hover:bg-gray-50"
+                        title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                    >
+                        {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Check-in'}
+                    </button>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-4">
                     <div className="relative">
                         <input
+                            type='number'
+                            min={1}
                             value={clientId}
                             onChange={(e) => setClientId(e.target.value)}
                             placeholder="Client ID"
                             className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                            ref={clientIdInputRef}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSearch(true);
+                                }
+                            }}
                         />
                     </div>
                     <div className="relative">
@@ -284,7 +479,7 @@ const AdminCheckInClients = () => {
                     </div>
                     <div className="flex items-center space-x-2">
                         <button
-                            onClick={handleSearch}
+                            onClick={() => handleSearch(false)}
                             disabled={searchLoading}
                             className="px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d] disabled:opacity-50"
                         >
@@ -305,7 +500,7 @@ const AdminCheckInClients = () => {
                         <div className="flex items-start space-x-6">
                             {/* Client Image */}
                             <div className="flex-shrink-0">
-                                <div className="w-[400px] h-[400px] rounded-2xl overflow-hidden bg-gray-200 flex items-center justify-center">
+                                <div className="relative w-80 h-96 sm:w-96 sm:h-[480px] border-[.1rem] border-white shadow-lg rounded-2xl  outline outline-2 outline-gray-200 overflow-hidden bg-gradient-to-br from-gray-50 to-gray-200">
                                     {client.profilePictureUrl ? (
                                         <img
                                             src={getImageUrl(client.profilePictureUrl)}
@@ -316,20 +511,29 @@ const AdminCheckInClients = () => {
                                                 e.target.nextSibling.style.display = 'flex';
                                             }}
                                         />
-                                    ) : null}
-                                    <div className="hidden w-full h-full items-center justify-center">
-                                        <i className="fas fa-user text-gray-400 text-6xl"></i>
+                                    ) : (
+                                        <div className="w-full h-full flex flex-col items-center justify-center text-gray-400">
+                                            <i className="fas fa-user-circle text-7xl sm:text-8xl mb-2"></i>
+                                            <span className="text-sm font-medium text-gray-500">No Photo</span>
+                                        </div>
+                                    )}
+                                    <div className="hidden w-full h-full flex flex-col items-center justify-center text-gray-400">
+                                        <i className="fas fa-user-circle text-7xl sm:text-8xl mb-2"></i>
+                                        <span className="text-sm font-medium text-gray-500">No Photo</span>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Client Info */}
-                            <div className="flex-1 space-y-4">
-                                <div>
+                            <div className="flex-1 space-y-6">
+                                <div className='space-y-2 text-sm'>
                                     <h3 className="text-2xl font-bold text-gray-900">
                                         {client.firstName} {client.lastName}
                                     </h3>
-                                    <p className="text-gray-600">ID: {client.id}</p>
+                                    <div className='flex items-center gap-2 text-xl  '>
+                                        <span className=' text-2xl'>ID : </span>
+                                        <span className='font-bold text-[#c53445]'>{client.id}</span>
+                                    </div>
                                     <p className="text-gray-600">Email: {client.email}</p>
                                     <p className="text-gray-600">Phone: {client.phoneNumber || 'N/A'}</p>
                                     <p className="text-gray-600">Gym: {client.gym?.name || 'N/A'}</p>
@@ -337,7 +541,7 @@ const AdminCheckInClients = () => {
 
                                 {/* Membership Info */}
                                 {membershipInfo && (
-                                    <div className="bg-white p-4 rounded-lg border">
+                                    <div className="bg-white py-10 px-8 rounded-lg border">
                                         <h4 className="font-semibold text-gray-900 mb-2">Membership Information</h4>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
@@ -375,18 +579,18 @@ const AdminCheckInClients = () => {
                                 )}
 
                                 {/* Action Buttons */}
-                                <div className="flex space-x-3">
+                                <div className="flex justify-between px-1">
                                     <button
                                         onClick={handleAddAttendance}
                                         disabled={loading}
-                                        className="px-6 py-3 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d] disabled:opacity-50"
+                                        className="px-5 py-2 text-sm h-fit bg-[#c53445] text-white rounded-3xl hover:bg-[#b02e3d] disabled:opacity-50"
                                     >
                                         {loading ? 'Recording...' : 'Add Attendance'}
                                     </button>
                                     <button
                                         onClick={openRenewModal}
                                         disabled={renewLoading}
-                                        className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                                        className="px-5 py-2 h-fit text-sm bg-green-500 text-white rounded-3xl hover:bg-green-600 disabled:opacity-50"
                                     >
                                         Renew Membership
                                     </button>
@@ -397,9 +601,119 @@ const AdminCheckInClients = () => {
                 )}
             </div>
 
+            {/* Membership History - Only show if client is found */}
+            {client && (
+                <div className="bg-white rounded-lg shadow-sm border overflow-hidden mx-auto" style={{ width: isFullscreen ? '95%' : '100%' }}>
+                    <div className="p-4">
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 className="text-sm font-bold text-gray-900">Membership History</h3>
+                                <p className="text-xs text-gray-500">Complete history of all memberships from newest to oldest.</p>
+                            </div>
+
+                            {/* Membership History Filters */}
+                            <div className="flex items-center space-x-3">
+                                <div>
+                                    <select
+                                        value={selectedMembershipYear}
+                                        onChange={(e) => setSelectedMembershipYear(parseInt(e.target.value))}
+                                        className="px-3 py-2 border rounded-lg text-sm"
+                                    >
+                                        <option value="">All Years</option>
+                                        {getYearOptions().map(year => (
+                                            <option key={year} value={year}>{year}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <button
+                                    onClick={refreshMembershipHistory}
+                                    className="px-3 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d] text-sm"
+                                    title="Refresh membership data"
+                                >
+                                    <i className="fas fa-sync-alt mr-1"></i>
+                                    Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50">
+                                <tr>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Start Date</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">End Date</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Duration</th>
+                                </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                                {filteredMembershipHistory.length > 0 ? (
+                                    filteredMembershipHistory.map((membership, idx) => {
+                                        const startDate = new Date(membership.startDate);
+                                        const endDate = new Date(membership.endDate);
+                                        const now = new Date();
+                                        const isExpired = endDate < now;
+                                        const isActive = startDate <= now && endDate >= now;
+                                        const isFuture = startDate > now;
+
+                                        const durationDays = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+
+                                        const getStatusColor = () => {
+                                            if (isExpired) return 'bg-red-100 text-red-800';
+                                            if (isActive) return 'bg-green-100 text-green-800';
+                                            if (isFuture) return 'bg-blue-100 text-blue-800';
+                                            return 'bg-gray-100 text-gray-800';
+                                        };
+
+                                        const getStatusText = () => {
+                                            if (isExpired) return 'Expired';
+                                            if (isActive) return 'Active';
+                                            if (isFuture) return 'Future';
+                                            return 'Unknown';
+                                        };
+
+                                        return (
+                                            <tr key={idx} className="hover:bg-gray-50">
+                                                <td className="px-6 py-4 text-sm text-gray-700">
+                                                    {startDate.toLocaleDateString()}
+                                                </td>
+                                                <td className="px-6 py-4 text-sm text-gray-700">
+                                                    {endDate.toLocaleDateString()}
+                                                </td>
+                                                <td className="px-6 py-4 text-sm text-gray-700">
+                                                    ${membership.price}
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor()}`}>
+                                                        {getStatusText()}
+                                                    </span>
+                                                </td>
+                                                <td className="px-6 py-4 text-sm text-gray-700">
+                                                    {durationDays} days
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td colSpan="5" className="px-6 py-4 text-center text-gray-500">
+                                            {membershipHistory.length > 0 ?
+                                                `No memberships found for ${selectedMembershipYear}` :
+                                                'No membership history found'
+                                            }
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+
             {/* Attendance History - Only show if client is found */}
             {client && (
-                <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+                <div className="bg-white rounded-lg shadow-sm border overflow-hidden mx-auto" style={{ width: isFullscreen ? '95%' : '100%' }}>
                     <div className="p-4">
                         <div className="flex items-center justify-between mb-4">
                             <div>

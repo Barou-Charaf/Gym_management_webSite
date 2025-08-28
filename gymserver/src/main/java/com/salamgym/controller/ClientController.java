@@ -62,10 +62,20 @@ public class ClientController {
     public ResponseEntity<?> createClient(
             @ModelAttribute Client client,
             @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
-            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture) {
+            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture,
+            @RequestParam(value = "membershipStartDate", required = false) String membershipStartDate,
+            @RequestParam(value = "membershipEndDate", required = false) String membershipEndDate,
+            @RequestParam(value = "membershipPrice", required = false) Double membershipPrice) {
         try {
+            // Debug logging to verify parameters are received
+            System.out.println("ClientController - Creating client with membership params:");
+            System.out.println("Start Date: " + membershipStartDate);
+            System.out.println("End Date: " + membershipEndDate);
+            System.out.println("Price: " + membershipPrice);
+
             MultipartFile fileToUse = profileImage != null ? profileImage : profilePicture;
-            Client saved = clientService.createClient(client, fileToUse);
+            Client saved = clientService.createClient(client, fileToUse, membershipStartDate, membershipEndDate,
+                    membershipPrice);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));

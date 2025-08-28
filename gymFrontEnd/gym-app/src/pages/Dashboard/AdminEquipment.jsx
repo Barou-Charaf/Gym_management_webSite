@@ -193,14 +193,14 @@ const AdminEquipment = () => {
                                 <h3 className="font-bold text-gray-900 truncate" title={it.name}>{it.name}</h3>
                                 <p className="text-gray-600 text-sm"><i className={`${categoryIcon(it.category)} mr-2`}></i>{it.category || '-'}</p>
                                 <div className="flex items-center justify-between">
-                                <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusPill(it.status)}`}>
-  {it.status === 'in_use' 
-    ? 'In Use' 
-    : it.status === 'under_maintenance' 
-    ? 'Under Maintenance' 
-    : 'Available'
-  }
-</span>
+                                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusPill(it.status)}`}>
+                                        {it.status === 'in_use'
+                                            ? 'In Use'
+                                            : it.status === 'under_maintenance'
+                                                ? 'Under Maintenance'
+                                                : 'Available'
+                                        }
+                                    </span>
                                     <div className="flex items-center gap-2 text-[#c53445]">
                                         <button title="Edit" onClick={() => openEdit(it)} className="px-2 py-1 border rounded text-gray-700 hover:text-[#c53445]"><i className="fas fa-edit"></i></button>
                                         <button title="Delete" onClick={() => confirmDelete(it)} className="px-2 py-1 border rounded text-red-600"><i className="fas fa-trash"></i></button>

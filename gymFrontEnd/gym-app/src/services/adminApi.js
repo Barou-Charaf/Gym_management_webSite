@@ -4,12 +4,13 @@ import api from './api';
 export const adminApi = {
     // Dashboard Metrics
     getSummary: () => api.get('/admins/metrics/summary'),
-    getMonthlyOverview: () => api.get('/admins/metrics/monthly-overview'),
+    getMonthlyOverview: (year) => api.get('/admins/metrics/monthly-overview', { params: { year } }),
     getCoachMetrics: () => api.get('/admins/metrics/coaches'),
 
     // Client Management
     searchClients: (params) => api.get('/admins/clients/search', { params }),
     getClientMembership: (clientId) => api.get(`/admins/clients/${clientId}/membership`),
+    getClientMembershipHistory: (clientId) => api.get(`/admins/clients/${clientId}/membership-history`),
     renewMembership: (clientId, data) => api.post(`/admins/clients/${clientId}/renew-membership`, data),
     // Admin-scoped (kept for compatibility)
     createClient: (clientData) => api.post('/admins/clients', clientData),
@@ -20,6 +21,10 @@ export const adminApi = {
     updateClientMultipart: (clientId, formData) =>
         api.put(`/clients/${clientId}`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
     deleteClient: (clientId) => api.delete(`/admins/clients/${clientId}`),
+
+    // Bulk import clients from CSV
+    importClients: (formData) =>
+        api.post('/admins/clients/import', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 
     // Coach Management
     // Admin-scoped search (name required on backend) – kept for completeness

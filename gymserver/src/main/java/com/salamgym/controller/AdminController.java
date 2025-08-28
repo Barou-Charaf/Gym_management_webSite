@@ -8,6 +8,7 @@ import com.salamgym.entity.Booking;
 import com.salamgym.repository.ClientRepository;
 import com.salamgym.repository.CoachRepository;
 import com.salamgym.repository.BookingRepository;
+import com.salamgym.repository.MembershipRepository;
 import com.salamgym.dto.ClientCreationRequest;
 import com.salamgym.dto.CoachCreationRequest;
 import com.salamgym.service.ClientService;
@@ -40,11 +41,12 @@ public class AdminController {
     private final AttendanceService attendanceService;
     private final JwtSecretRotationService jwtSecretRotationService;
     private final PasswordEncoder passwordEncoder;
+    private final MembershipRepository membershipRepository;
 
     public AdminController(AdminService adminService, ClientService clientService, CoachService coachService,
             ClientRepository clientRepository, CoachRepository coachRepository, BookingRepository bookingRepository,
             AttendanceService attendanceService, JwtSecretRotationService jwtSecretRotationService,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, MembershipRepository membershipRepository) {
         this.adminService = adminService;
         this.clientService = clientService;
         this.coachService = coachService;
@@ -54,6 +56,7 @@ public class AdminController {
         this.attendanceService = attendanceService;
         this.jwtSecretRotationService = jwtSecretRotationService;
         this.passwordEncoder = passwordEncoder;
+        this.membershipRepository = membershipRepository;
     }
 
     @GetMapping
@@ -88,23 +91,47 @@ public class AdminController {
                 "revenueThisMonth", revenueThisMonth));
     }
 
-    // Monthly performance (last 7 months): client signups and actual revenue
+    // Monthly performance for a specific year: client signups and actual revenue
     @GetMapping("/metrics/monthly-overview")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> monthlyOverview() {
-        java.time.YearMonth now = java.time.YearMonth.now();
+    public ResponseEntity<?> monthlyOverview(@RequestParam(value = "year", required = false) Integer year) {
+        // Use current year if no year specified
+        int targetYear = year != null ? year : java.time.LocalDate.now().getYear();
+
         java.util.List<java.util.Map<String, Object>> out = new java.util.ArrayList<>();
-        for (int i = 6; i >= 0; i--) {
-            java.time.YearMonth ym = now.minusMonths(i);
-            // Get clients whose membership startDate is in that YearMonth
-            java.util.List<Client> monthClients = clientRepository.findAll().stream()
-                    .filter(c -> c.getMembership() != null && c.getMembership().getStartDate() != null)
-                    .filter(c -> java.time.YearMonth.from(c.getMembership().getStartDate()).equals(ym))
+
+        // Get data for all 12 months of the specified year
+        for (int month = 1; month <= 12; month++) {
+            java.time.YearMonth ym = java.time.YearMonth.of(targetYear, month);
+
+            // Get clients who actually SIGNED UP in that YearMonth (using createdAt),
+            // with fallback to earliest membership startDate if createdAt missing
+            java.util.List<Client> signupClients = clientRepository.findAll().stream()
+                    .filter(c -> {
+                        if (c.getCreatedAt() != null) {
+                            return java.time.YearMonth.from(c.getCreatedAt()).equals(ym);
+                        }
+                        // fallback: earliest membership
+                        try {
+                            java.util.List<com.salamgym.entity.Membership> hist = membershipRepository
+                                    .findByClientIdOrderByStartDateAsc(c.getId());
+                            if (!hist.isEmpty() && hist.get(0).getStartDate() != null) {
+                                return java.time.YearMonth.from(hist.get(0).getStartDate()).equals(ym);
+                            }
+                        } catch (Exception ignore) {
+                        }
+                        return false;
+                    })
                     .collect(java.util.stream.Collectors.toList());
 
-            long newClients = monthClients.size();
-            double revenue = monthClients.stream()
-                    .mapToDouble(c -> c.getMembership().getPrice() != null ? c.getMembership().getPrice() : 0.0)
+            long newClients = signupClients.size();
+
+            // Get revenue from ALL memberships that started in that YearMonth (including
+            // renewals)
+            java.time.LocalDate monthStart = ym.atDay(1);
+            java.time.LocalDate monthEnd = ym.atEndOfMonth().plusDays(1);
+            double revenue = membershipRepository.findByStartDateBetween(monthStart, monthEnd).stream()
+                    .mapToDouble(m -> m.getPrice() != null ? m.getPrice() : 0.0)
                     .sum();
 
             java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
@@ -274,6 +301,31 @@ public class AdminController {
         }
     }
 
+    // Client membership history
+    @GetMapping("/clients/{clientId}/membership-history")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> getClientMembershipHistory(@PathVariable Long clientId) {
+        try {
+            java.util.List<com.salamgym.entity.Membership> membershipHistory = membershipRepository
+                    .findByClientIdOrderByStartDateDesc(clientId);
+            return ResponseEntity.ok(membershipHistory);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Migrate existing clients to have createdAt timestamps
+    @PostMapping("/migrate/client-created-at")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> migrateClientCreatedAt() {
+        try {
+            clientService.updateCreatedAtForExistingClients();
+            return ResponseEntity.ok(java.util.Map.of("message", "Migration completed successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
     // Client membership info
     @GetMapping("/clients/{clientId}/membership")
     @PreAuthorize("hasRole('ADMIN')")
@@ -370,7 +422,10 @@ public class AdminController {
             @ModelAttribute Client client,
             @RequestParam(value = "gymId", required = true) Long gymId,
             @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
-            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture) {
+            @RequestParam(value = "profilePicture", required = false) MultipartFile profilePicture,
+            @RequestParam(value = "membershipStartDate", required = false) String membershipStartDate,
+            @RequestParam(value = "membershipEndDate", required = false) String membershipEndDate,
+            @RequestParam(value = "membershipPrice", required = false) Double membershipPrice) {
         try {
             // Set the gym for the client
             Gym gym = new Gym();
@@ -378,7 +433,10 @@ public class AdminController {
             client.setGym(gym);
 
             MultipartFile fileToUse = profileImage != null ? profileImage : profilePicture;
-            Client saved = clientService.createClient(client, fileToUse);
+
+            // Pass optional membership parameters to the service
+            Client saved = clientService.createClient(client, fileToUse, membershipStartDate, membershipEndDate,
+                    membershipPrice);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
@@ -421,6 +479,18 @@ public class AdminController {
     public ResponseEntity<Void> deleteClient(@PathVariable Long id) {
         clientService.deleteClient(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Bulk import clients from CSV (multipart upload)
+    @PostMapping(value = "/clients/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> importClients(@RequestPart("file") MultipartFile file) {
+        try {
+            int created = clientService.importClientsFromCsv(file);
+            return ResponseEntity.ok(Map.of("created", created));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
     }
 
     // Admin update client with form-data

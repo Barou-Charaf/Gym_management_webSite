@@ -53,6 +53,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/equipments/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/products/**").permitAll()
 
+                        // public GET endpoints for announcements
+                        .requestMatchers(HttpMethod.GET, "/announcements/**").permitAll()
+
                         // public POST endpoint for order creation
                         .requestMatchers(HttpMethod.POST, "/orders").permitAll()
 

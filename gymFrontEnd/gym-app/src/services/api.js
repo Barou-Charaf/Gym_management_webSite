@@ -69,6 +69,7 @@ const coachApi = {
     searchCoaches: (params) => api.get('/coaches/search', { params }),
     getAvailableCoaches: () => api.get('/coaches/public'),
     searchAvailableCoaches: (params) => api.get('/coaches/public/search', { params }),
+    getTopRatedCoaches: (limit = 4) => api.get('/coaches/public/top-rated', { params: { limit } }),
     getCoachReviews: (coachId) => api.get(`/reviews/coach/${coachId}`),
     createReview: (data) => api.post('/reviews', data),
     updateReview: (reviewId, data) => api.put(`/reviews/${reviewId}`, data),
@@ -311,5 +312,17 @@ const notificationApi = {
     getUnreadCount: () => api.get('/notifications/unread-count'),
 };
 
-export { authApi, coachApi, clientApi, bookingApi, chatApi, equipmentApi, productApi, orderApi, notificationApi };
+// Announcement endpoints
+const announcementApi = {
+    // Get all announcements
+    getAllAnnouncements: () => api.get('/announcements'),
+
+    // Get latest announcements (public)
+    getLatestAnnouncements: () => api.get('/announcements/latest'),
+
+    // Get announcement by ID
+    getAnnouncementById: (id) => api.get(`/announcements/${id}`),
+};
+
+export { authApi, coachApi, clientApi, bookingApi, chatApi, equipmentApi, productApi, orderApi, notificationApi, announcementApi };
 export default api;

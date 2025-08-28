@@ -95,8 +95,16 @@ public class ClientService {
         Client client = clientRepository.findById(clientId)
                 .orElseThrow(() -> new RuntimeException("Client not found"));
 
+        // Ensure old membership (if any) is preserved and linked via clientId
+        Membership oldMembership = client.getMembership();
+        if (oldMembership != null && oldMembership.getClientId() == null) {
+            oldMembership.setClientId(client.getId());
+            membershipRepository.save(oldMembership);
+        }
+
         // Create new membership
         Membership membership = new Membership();
+        membership.setClientId(client.getId()); // Set the client ID for history tracking
         membership.setStartDate(startDate);
         membership.setEndDate(endDate);
         membership.setType("monthly");
@@ -104,10 +112,12 @@ public class ClientService {
 
         // Save membership first
         Membership savedMembership = membershipRepository.save(membership);
+        logger.info("Created new membership with ID: " + savedMembership.getId() +
+                ", Period: " + savedMembership.getStartDate() + " to " + savedMembership.getEndDate() +
+                ", ClientId: " + savedMembership.getClientId());
 
-        // Update client's membership
+        // Update client's membership without nulling previous one (no orphan removal)
         client.setMembership(savedMembership);
-
         Client savedClient = clientRepository.save(client);
 
         // Create notification for membership renewal
@@ -123,7 +133,9 @@ public class ClientService {
         return savedClient;
     }
 
-    public Client createClient(Client client, MultipartFile profileImage) {
+    // Overloaded method with optional membership parameters
+    public Client createClient(Client client, MultipartFile profileImage, String membershipStartDate,
+            String membershipEndDate, Double membershipPrice) {
         // 0) Check if email already exists
         emailValidationService.validateEmailUniqueness(client.getEmail());
 
@@ -151,25 +163,68 @@ public class ClientService {
             client.setGym(gym);
         }
 
-        // 4) Membership - Always create a new membership with fixed price and dates
+        // 4) Membership - Create with provided parameters or use defaults
         Membership membership = new Membership();
-        LocalDate startDate = LocalDate.now();
-        membership.setStartDate(startDate);
-        membership.setEndDate(startDate.plusMonths(1));
-        membership.setType("monthly");
-        membership.setPrice(100.0); // Fixed price as requested
 
-        // Save the membership first
-        Membership savedMembership = membershipRepository.save(membership);
-        client.setMembership(savedMembership);
+        // Use provided start date or default to today
+        LocalDate startDate = LocalDate.now();
+        if (membershipStartDate != null && !membershipStartDate.trim().isEmpty()) {
+            try {
+                startDate = LocalDate.parse(membershipStartDate);
+            } catch (Exception e) {
+                logger.warning(
+                        "Invalid membership start date format: " + membershipStartDate + ", using default (today)");
+            }
+        }
+        membership.setStartDate(startDate);
+
+        // Use provided end date or default to start date + 1 month
+        LocalDate endDate = startDate.plusDays(30);
+        if (membershipEndDate != null && !membershipEndDate.trim().isEmpty()) {
+            try {
+                endDate = LocalDate.parse(membershipEndDate);
+            } catch (Exception e) {
+                logger.warning(
+                        "Invalid membership end date format: " + membershipEndDate + ", using default (+1 month)");
+            }
+        }
+        membership.setEndDate(endDate);
+
+        // Use provided price or default to $100
+        double price = 100.0;
+        if (membershipPrice != null && membershipPrice > 0) {
+            price = membershipPrice;
+        }
+        membership.setPrice(price);
+
+        membership.setType("monthly");
 
         // 5) Defaults
         if (client.getRemainingCheckIns() <= 0) {
             client.setRemainingCheckIns(3);
         }
 
-        // 6) Save the client
+        // 6) Set createdAt timestamp
+        // If admin provided a membership startDate (possibly in the past),
+        // treat that as the client's real signup moment for analytics.
+        if (client.getCreatedAt() == null) {
+            if (membershipStartDate != null && !membershipStartDate.trim().isEmpty()) {
+                client.setCreatedAt(startDate.atStartOfDay());
+            } else {
+                client.setCreatedAt(java.time.LocalDateTime.now());
+            }
+        }
+
+        // 7) Save the client first to get the client ID
         Client savedClient = clientRepository.save(client);
+
+        // 8) Set the clientId in membership and save it
+        membership.setClientId(savedClient.getId());
+        Membership savedMembership = membershipRepository.save(membership);
+
+        // 9) Associate the membership with the client
+        savedClient.setMembership(savedMembership);
+        savedClient = clientRepository.save(savedClient);
 
         // 7) Send welcome email with login credentials
         try {
@@ -184,6 +239,34 @@ public class ClientService {
         }
 
         return savedClient;
+    }
+
+    // Backward-compatible method that uses default membership parameters
+    public Client createClient(Client client, MultipartFile profileImage) {
+        return createClient(client, profileImage, null, null, null);
+    }
+
+    // Migration method to set createdAt for existing clients based on their oldest
+    // membership
+    public void updateCreatedAtForExistingClients() {
+        List<Client> clientsWithoutCreatedAt = clientRepository.findAll().stream()
+                .filter(c -> c.getCreatedAt() == null)
+                .collect(java.util.stream.Collectors.toList());
+
+        for (Client client : clientsWithoutCreatedAt) {
+            // Prefer earliest membership if available
+            List<Membership> history = membershipRepository.findByClientIdOrderByStartDateAsc(client.getId());
+            if (!history.isEmpty() && history.get(0).getStartDate() != null) {
+                client.setCreatedAt(history.get(0).getStartDate().atStartOfDay());
+            } else if (client.getMembership() != null && client.getMembership().getStartDate() != null) {
+                client.setCreatedAt(client.getMembership().getStartDate().atStartOfDay());
+            } else {
+                client.setCreatedAt(java.time.LocalDateTime.now());
+            }
+            clientRepository.save(client);
+            logger.info("Updated createdAt for client ID: " + client.getId() +
+                    " to: " + client.getCreatedAt());
+        }
     }
 
     public Client updateClient(Long id, Client newData) {
@@ -226,6 +309,57 @@ public class ClientService {
         }
 
         return clientRepository.save(existing);
+    }
+
+    // CSV import: columns supported (header optional):
+    // firstName,lastName,email,phoneNumber,gymId,startDate,endDate,price
+    public int importClientsFromCsv(org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(file.getInputStream()));
+        String line;
+        int created = 0;
+        boolean first = true;
+        while ((line = reader.readLine()) != null) {
+            if (line.trim().isEmpty())
+                continue;
+            String[] parts = line.split(",");
+            // Skip header row if present
+            if (first && (parts[0].equalsIgnoreCase("firstName") || parts.length < 3)) {
+                first = false;
+                continue;
+            }
+            first = false;
+
+            Client client = new Client();
+            if (parts.length > 0)
+                client.setFirstName(parts[0].trim());
+            if (parts.length > 1)
+                client.setLastName(parts[1].trim());
+            if (parts.length > 2)
+                client.setEmail(parts[2].trim());
+            if (parts.length > 3)
+                client.setPhoneNumber(parts[3].trim());
+            if (parts.length > 4 && !parts[4].trim().isEmpty()) {
+                Long gymIdParsed = Long.parseLong(parts[4].trim());
+                Gym gym = gymRepository.findById(gymIdParsed).orElse(null);
+                if (gym != null)
+                    client.setGym(gym);
+            }
+            String startDateStr = parts.length > 5 ? parts[5].trim() : null;
+            String endDateStr = parts.length > 6 ? parts[6].trim() : null;
+            Double price = null;
+            if (parts.length > 7 && !parts[7].trim().isEmpty()) {
+                try {
+                    price = Double.parseDouble(parts[7].trim());
+                } catch (Exception ignore) {
+                }
+            }
+
+            // Reuse existing creation flow
+            createClient(client, null, startDateStr, endDateStr, price);
+            created++;
+        }
+        return created;
     }
 
     // update with optional image - DOES NOT throw checked exceptions

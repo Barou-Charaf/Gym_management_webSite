@@ -1,7 +1,92 @@
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { Star, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { coachApi, announcementApi } from '../services/api';
 
 const Home = () => {
+    const [topCoaches, setTopCoaches] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [announcements, setAnnouncements] = useState([]);
+    const [announcementsLoading, setAnnouncementsLoading] = useState(true);
+    const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
+
+    useEffect(() => {
+        const fetchTopCoaches = async () => {
+            try {
+                setLoading(true);
+                const response = await coachApi.getTopRatedCoaches(4);
+                setTopCoaches(response.data || []);
+            } catch (error) {
+                console.error('Error fetching top coaches:', error);
+                // Fallback to empty array if API fails
+                setTopCoaches([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        const fetchAnnouncements = async () => {
+            try {
+                setAnnouncementsLoading(true);
+                console.log('Fetching announcements from /announcements/latest...');
+
+                const response = await announcementApi.getLatestAnnouncements();
+                console.log('Announcements response:', response);
+
+                if (response && response.data && response.data.length > 0) {
+                    setAnnouncements(response.data);
+                    console.log('Announcements set:', response.data);
+                } else {
+                    console.log('No announcements data in response, using fallback');
+                    // Fallback announcements for testing
+                    setAnnouncements([
+                        {
+                            id: 1,
+                            title: "New Group Classes Launching!",
+                            content: "We're excited to announce our new group fitness classes starting next week. Join us for HIIT, Yoga, and Strength Training sessions.",
+                            createdAt: new Date().toISOString()
+                        },
+                        {
+                            id: 2,
+                            title: "Gym Equipment Upgrade",
+                            content: "We've just installed brand new cardio machines and weightlifting equipment. Come check out our upgraded facilities!",
+                            createdAt: new Date(Date.now() - 86400000).toISOString() // 1 day ago
+                        },
+                        {
+                            id: 3,
+                            title: "Personal Training Special Offer",
+                            content: "Get 20% off your first month of personal training sessions. Limited time offer - book now!",
+                            createdAt: new Date(Date.now() - 172800000).toISOString() // 2 days ago
+                        }
+                    ]);
+                }
+
+            } catch (error) {
+                console.error('Error fetching announcements:', error);
+                console.error('Error response:', error.response);
+                console.error('Error status:', error.response?.status);
+                console.error('Error data:', error.response?.data);
+                setAnnouncements([]);
+            } finally {
+                setAnnouncementsLoading(false);
+            }
+        };
+
+        fetchTopCoaches();
+        fetchAnnouncements();
+    }, []);
+
+    const nextAnnouncement = () => {
+        setCurrentAnnouncementIndex((prev) =>
+            prev === announcements.length - 1 ? 0 : prev + 1
+        );
+    };
+
+    const prevAnnouncement = () => {
+        setCurrentAnnouncementIndex((prev) =>
+            prev === 0 ? announcements.length - 1 : prev - 1
+        );
+    };
     return (
         <div className="min-h-screen bg-white">
             {/* Header */}
@@ -95,107 +180,64 @@ const Home = () => {
                     </div>
 
                     {/* Trainer Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-                        {/* Trainer 1 - Coach Elena Rodriguez */}
-                        <div className="bg-white rounded-lg shadow-md p-6 text-center">
-                            <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center">
-                                <span className="text-gray-600 text-sm">Photo</span>
-                            </div>
-                            <h3 className="text-lg font-bold text-gray-900 mb-2">Coach Elena Rodriguez</h3>
-                            <div className="flex justify-center items-center mb-3">
-                                <div className="flex space-x-1">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star key={i} className={`h-4 w-4 ${i < 5 ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-                                    ))}
-                                </div>
-                                <span className="ml-2 text-sm text-gray-600">(5.0)</span>
-                            </div>
-                            <p className="text-gray-600 text-sm mb-4">
-                                Specializing in strength & conditioning. Elena's progressive training methods empower clients to achieve peak performance safely.
-                            </p>
-                            <Link
-                                to="/trainers/elena"
-                                className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d]"
-                            >
-                                View Profile
-                            </Link>
+                    {loading ? (
+                        <div className="flex justify-center items-center h-64">
+                            <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
                         </div>
-
-                        {/* Trainer 2 - Coach Marcus 'The Beast' Thorne */}
-                        <div className="bg-white rounded-lg shadow-md p-6 text-center">
-                            <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center">
-                                <span className="text-gray-600 text-sm">Photo</span>
-                            </div>
-                            <h3 className="text-lg font-bold text-gray-900 mb-2">Coach Marcus 'The Beast' Thorne</h3>
-                            <div className="flex justify-center items-center mb-3">
-                                <div className="flex space-x-1">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star key={i} className={`h-4 w-4 ${i < 4.9 ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-                                    ))}
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+                            {topCoaches.map((coach) => (
+                                <div key={coach.id} className="bg-white rounded-lg shadow-md p-6 text-center">
+                                    <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center overflow-hidden">
+                                        {coach.profilePictureUrl ? (
+                                            <img
+                                                src={`http://localhost:9090${coach.profilePictureUrl}`}
+                                                alt={`${coach.firstName} ${coach.lastName}`}
+                                                className="w-full h-full object-cover rounded-full"
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div className={`w-full h-full flex items-center justify-center ${coach.profilePictureUrl ? 'hidden' : 'flex'}`}>
+                                            <div className="w-12 h-12 bg-[#c53445] rounded-full flex items-center justify-center">
+                                                <span className="text-white font-bold text-lg">
+                                                    {coach.firstName ? coach.firstName.charAt(0).toUpperCase() : 'C'}
+                                                    {coach.lastName ? coach.lastName.charAt(0).toUpperCase() : 'O'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <h3 className="text-lg font-bold text-gray-900 mb-2">
+                                        Coach {coach.firstName} {coach.lastName}
+                                    </h3>
+                                    <div className="flex justify-center items-center mb-3">
+                                        <div className="flex space-x-1">
+                                            {[...Array(5)].map((_, i) => (
+                                                <Star
+                                                    key={i}
+                                                    className={`h-4 w-4 ${i < Math.floor(coach.averageRating || 0) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
+                                                />
+                                            ))}
+                                        </div>
+                                        <span className="ml-2 text-sm text-gray-600">
+                                            ({coach.averageRating ? coach.averageRating.toFixed(1) : '0.0'})
+                                        </span>
+                                    </div>
+                                    <p className="text-gray-600 text-sm mb-4">
+                                        {coach.specialties || 'Specialized fitness coach helping clients achieve their goals with personalized training programs.'}
+                                    </p>
+                                    <Link
+                                        to={`/trainers/${coach.id}`}
+                                        className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d]"
+                                    >
+                                        View Profile
+                                    </Link>
                                 </div>
-                                <span className="ml-2 text-sm text-gray-600">(4.9)</span>
-                            </div>
-                            <p className="text-gray-600 text-sm mb-4">
-                                Bodybuilding and competitive fitness expert. Marcus focuses on muscle growth, cutting, and competition prep for serious athletes.
-                            </p>
-                            <Link
-                                to="/trainers/marcus"
-                                className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d]"
-                            >
-                                View Profile
-                            </Link>
+                            ))}
                         </div>
-
-                        {/* Trainer 3 - Coach Sarah Chen */}
-                        <div className="bg-white rounded-lg shadow-md p-6 text-center">
-                            <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center">
-                                <span className="text-gray-600 text-sm">Photo</span>
-                            </div>
-                            <h3 className="text-lg font-bold text-gray-900 mb-2">Coach Sarah Chen</h3>
-                            <div className="flex justify-center items-center mb-3">
-                                <div className="flex space-x-1">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star key={i} className={`h-4 w-4 ${i < 4.8 ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-                                    ))}
-                                </div>
-                                <span className="ml-2 text-sm text-gray-600">(4.8)</span>
-                            </div>
-                            <p className="text-gray-600 text-sm mb-4">
-                                Holistic wellness coach, specializing in nutrition and functional fitness. Sarah helps clients build sustainable healthy habits.
-                            </p>
-                            <Link
-                                to="/trainers/sarah"
-                                className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d]"
-                            >
-                                View Profile
-                            </Link>
-                        </div>
-
-                        {/* Trainer 4 - Coach David Kim */}
-                        <div className="bg-white rounded-lg shadow-md p-6 text-center">
-                            <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center">
-                                <span className="text-gray-600 text-sm">Photo</span>
-                            </div>
-                            <h3 className="text-lg font-bold text-gray-900 mb-2">Coach David Kim</h3>
-                            <div className="flex justify-center items-center mb-3">
-                                <div className="flex space-x-1">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star key={i} className={`h-4 w-4 ${i < 4.7 ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-                                    ))}
-                                </div>
-                                <span className="ml-2 text-sm text-gray-600">(4.7)</span>
-                            </div>
-                            <p className="text-gray-600 text-sm mb-4">
-                                Certified yoga instructor and mobility specialist. David helps clients improve flexibility, balance, and injury prevention.
-                            </p>
-                            <Link
-                                to="/trainers/david"
-                                className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d]"
-                            >
-                                View Profile
-                            </Link>
-                        </div>
-                    </div>
+                    )}
 
                     {/* Discover More Button */}
                     <div className="text-center">
@@ -218,36 +260,85 @@ const Home = () => {
                         </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-                        {/* Announcement 1 */}
-                        <div className="bg-white rounded-lg shadow-md p-6 border">
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">New Group Classes Launching!</h3>
-                            <p className="text-gray-500 text-sm mb-3">October 28, 2024</p>
-                            <p className="text-gray-600">
-                                Exciting new group fitness classes including HIIT, Zumba, and Yoga are starting next month. Check the schedule and sign up!
-                            </p>
+                    {announcementsLoading ? (
+                        <div className="flex justify-center items-center h-64">
+                            <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
                         </div>
+                    ) : announcements.length > 0 ? (
+                        <div className="relative max-w-4xl mx-auto">
+                            {/* Announcement Card */}
+                            <div className="bg-gray-50 rounded-lg shadow-md p-8 relative">
+                                {/* Red accent line at top */}
+                                <div className="absolute top-0 left-0 right-0 h-1 bg-[#c53445] rounded-t-lg"></div>
 
-                        {/* Announcement 2 */}
-                        <div className="bg-white rounded-lg shadow-md p-6 border">
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">ApexFit Gym Expansion Complete</h3>
-                            <p className="text-gray-500 text-sm mb-3">October 20, 2024</p>
-                            <p className="text-gray-600">
-                                Our gym facility has been expanded with new state-of-the-art equipment and a dedicated functional training zone.
-                            </p>
+                                {/* Announcement Content */}
+                                <div className="mt-4">
+                                    <h3 className="text-2xl font-bold text-gray-900 mb-3">
+                                        {announcements[currentAnnouncementIndex]?.title || 'No Title'}
+                                    </h3>
+                                    <p className="text-[#c53445] text-sm font-medium mb-4">
+                                        {announcements[currentAnnouncementIndex]?.createdAt
+                                            ? new Date(announcements[currentAnnouncementIndex].createdAt).toLocaleDateString('en-US', {
+                                                day: 'numeric',
+                                                month: 'long',
+                                                year: 'numeric'
+                                            })
+                                            : 'No Date'
+                                        }
+                                    </p>
+                                    <p className="text-gray-700 leading-relaxed">
+                                        {announcements[currentAnnouncementIndex]?.content || 'No content available.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Navigation Controls */}
+                            <div className="flex justify-between items-center mt-8">
+                                {/* Left Arrow */}
+                                <button
+                                    onClick={prevAnnouncement}
+                                    className="w-12 h-12 bg-gray-200 hover:bg-gray-300 rounded-full flex items-center justify-center transition-colors"
+                                    aria-label="Previous announcement"
+                                >
+                                    <ChevronLeft className="w-6 h-6 text-gray-600" />
+                                </button>
+
+                                {/* Pagination Dots */}
+                                <div className="flex space-x-2">
+                                    {announcements.map((_, index) => (
+                                        <button
+                                            key={index}
+                                            onClick={() => setCurrentAnnouncementIndex(index)}
+                                            className={`w-3 h-3 rounded-full transition-colors ${index === currentAnnouncementIndex
+                                                ? 'bg-[#c53445]'
+                                                : 'bg-gray-400'
+                                                }`}
+                                            aria-label={`Go to announcement ${index + 1}`}
+                                        />
+                                    ))}
+                                </div>
+
+                                {/* Right Arrow */}
+                                <button
+                                    onClick={nextAnnouncement}
+                                    className="w-12 h-12 bg-gray-200 hover:bg-gray-300 rounded-full flex items-center justify-center transition-colors"
+                                    aria-label="Next announcement"
+                                >
+                                    <ChevronRight className="w-6 h-6 text-gray-600" />
+                                </button>
+                            </div>
                         </div>
-
-                        {/* Announcement 3 */}
-                        <div className="bg-white rounded-lg shadow-md p-6 border">
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">Holiday Membership Offers</h3>
-                            <p className="text-gray-500 text-sm mb-3">October 15, 2024</p>
-                            <p className="text-gray-600">
-                                Don't miss out on our exclusive holiday membership deals! Limited slots available for new members. Inquire at reception.
-                            </p>
+                    ) : (
+                        <div className="text-center py-12">
+                            <p className="text-gray-500 text-lg">No announcements available at the moment.</p>
                         </div>
-                    </div>
+                    )}
+                </div>
+            </section>
 
-                    {/* Location Section */}
+            {/* Location Section */}
+            <section className="py-20 bg-white">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center">
                         <h2 className="text-4xl font-bold text-gray-900 mb-4">
                             Our Location

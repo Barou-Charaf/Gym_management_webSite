@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -20,7 +21,10 @@ public class Client extends User {
     private String profilePictureUrl;
     private int remainingCheckIns = 3;
 
-    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
+
+    @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "membership_id")
     private Membership membership;
 

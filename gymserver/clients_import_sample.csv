@@ -1,0 +1,12 @@
+firstName,lastName,email,phoneNumber,gymId,startDate,endDate,price
+Alice,Brown,alice.import1@example.com,5550001001,1,2025-02-12,2025-03-12,90
+Bob,Smith,bob.import2@example.com,5550001002,1,2025-02-18,2025-03-18,100
+Carol,Jones,carol.import3@example.com,5550001003,1,2025-03-05,2025-04-05,120
+David,Lee,david.import4@example.com,5550001004,1,2025-04-10,2025-05-10,100
+Erin,White,erin.import5@example.com,5550001005,1,2025-05-01,2025-06-01,110
+Frank,Green,frank.import6@example.com,5550001006,1,2025-06-15,2025-07-15,100
+Grace,Hall,grace.import7@example.com,5550001007,1,2025-07-20,2025-08-20,100
+Henry,King,henry.import8@example.com,5550001008,1,2025-08-05,2025-09-05,150
+Iris,Long,iris.import9@example.com,5550001009,1,2025-09-02,2025-10-02,100
+Jack,Moon,jack.import10@example.com,5550001010,1,2025-10-11,2025-11-11,100
+

@@ -284,4 +284,13 @@ public class CoachService {
         } catch (Exception ignore) {
         }
     }
+
+    // Get top rated coaches
+    public List<Coach> getTopRatedCoaches(int limit) {
+        return getAvailableCoaches().stream()
+                .filter(coach -> coach.getAverageRating() != null && coach.getAverageRating() > 0)
+                .sorted((c1, c2) -> Double.compare(c2.getAverageRating(), c1.getAverageRating()))
+                .limit(limit)
+                .toList();
+    }
 }
