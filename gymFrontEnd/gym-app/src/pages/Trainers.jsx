@@ -3,6 +3,7 @@ import { Star, Search, ChevronDown } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { coachApi } from '../services/api';
 import { toast } from 'react-toastify';
+import Header from '../components/Layout/Header';
 
 const Trainers = () => {
     const [coaches, setCoaches] = useState([]);
@@ -127,51 +128,7 @@ const Trainers = () => {
     return (
         <div className="min-h-screen bg-white">
             {/* Header */}
-            <header className="bg-white shadow-sm border-b">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center h-16">
-                        {/* Logo */}
-                        <Link to="/" className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-[#c53445] rounded-sm flex items-center justify-center">
-                                <Star className="h-4 w-4 text-white" />
-                            </div>
-                            <span className="text-xl font-bold text-gray-900">ApexFit</span>
-                        </Link>
-
-                        {/* Navigation */}
-                        <nav className="hidden md:flex space-x-8">
-                            <Link
-                                to="/equipment"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Equipment
-                            </Link>
-                            <Link
-                                to="/shop"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Shop
-                            </Link>
-                            <Link
-                                to="/trainers"
-                                className="text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Trainers
-                            </Link>
-                        </nav>
-
-                        {/* Login Button */}
-                        <Link
-                            to="/login"
-                            className="bg-[#c53445] text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
-                        >
-                            Login
-                        </Link>
-
-
-                    </div>
-                </div>
-            </header>
+            <Header />
 
             {/* Search and Filter Section */}
             <section className="py-8 bg-white border-b">
@@ -191,7 +148,7 @@ const Trainers = () => {
                     </div>
 
                     {/* Filter Dropdowns */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex flex-col space-y-4">
                         {/* Specialty Filter */}
                         <div className="relative">
                             <select
@@ -235,6 +192,21 @@ const Trainers = () => {
                                 <option>Not Available</option>
                             </select>
                             <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
+                        </div>
+
+                        {/* Clear Filters Button */}
+                        <div className="flex justify-end">
+                            <button
+                                onClick={() => {
+                                    setSearchTerm('');
+                                    setSelectedSpecialty('All Categories');
+                                    setSelectedRating('Any Rating');
+                                    setSelectedAvailability('Any Availability');
+                                }}
+                                className="text-sm border border-gray-300 rounded-3xl px-4 py-2 text-gray-600 hover:bg-gray-50 transition-colors"
+                            >
+                                Clear All Filters
+                            </button>
                         </div>
                     </div>
                 </div>

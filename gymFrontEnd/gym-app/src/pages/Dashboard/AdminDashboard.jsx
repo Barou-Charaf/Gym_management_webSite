@@ -2,10 +2,11 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { notificationApi } from '../../services/api';
+import Header from '../../components/Layout/Header';
 
 const AdminDashboard = () => {
     const location = useLocation();
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [sidebarOpen, setSidebarOpen] = useState(true);
     const [activeTab, setActiveTab] = useState(() => {
         const path = location.pathname;
         if (path === '/admin-dashboard' || path === '/admin-dashboard/') return 'dashboard';
@@ -149,87 +150,79 @@ const AdminDashboard = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 flex">
-            {/* Sidebar */}
-            <div className={`${sidebarCollapsed ? 'w-0 hidden ' : 'w-64'} bg-white shadow-lg transition-all duration-300 ease-in-out`}>
-                {/* Logo */}
-                <div className="p-6 border-b">
-                    <div className="flex flex-col items-center  space-x-2">
-                        <div className="w-8 h-8 flex items-center justify-center">
-                            <img src="/src/assets/gymlogo.jpg" alt="ApexFit Logo" className="w-full h-full object-contain" />
-                        </div>
-                        {!sidebarCollapsed && (
-                            <span className="text-xl font-bold text-[#c53445] text-center">Association Asalam Benni Mellal</span>
-                        )}
-                    </div>
+        <div className="min-h-screen bg-gray-50">
+            {/* Full Width Header */}
+            <Header />
+
+            <div className="flex relative">
+                {/* Toggle Button - Outside sidebar so it stays visible */}
+                <button
+                    onClick={() => setSidebarOpen(!sidebarOpen)}
+                    className={`group absolute -top-[.1rem] size-10 rounded-full bg-white shadow-lg hover:bg-[#b02e3d] transition-colors z-10 border border-gray-200 ${sidebarOpen ? 'left-[248px]' : 'left-4'}`}
+                    title={sidebarOpen ? "Hide Sidebar" : "Show Sidebar"}
+                >
+                    <i className={`fas ${sidebarOpen ? 'fa-chevron-left' : 'fa-chevron-right'} text-[#c53445] group-hover:text-white text-sm`}></i>
+                </button>
+
+                {/* Sidebar */}
+                <div className={`${sidebarOpen ? 'w-64' : 'w-0'} bg-white shadow-lg transition-all duration-300 overflow-hidden`}>
+                    {/* Navigation */}
+                    {sidebarOpen && (
+                        <nav className="p-4">
+                            <ul className="space-y-2">
+                                {navigationItems.map((item) => (
+                                    <li key={item.id}>
+                                        <Link
+                                            to={item.path}
+                                            onClick={() => setActiveTab(item.id)}
+                                            className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors group ${activeTab === item.id
+                                                ? `${item.bgColor} ${item.color}`
+                                                : 'text-gray-700 hover:bg-gray-50'
+                                                }`}
+                                            title={!sidebarOpen ? item.name : ''}
+                                        >
+                                            <i className={`${item.icon} w-5 h-5 ${activeTab === item.id ? item.color : 'group-hover:' + item.color}`}></i>
+                                            <span className="font-medium">{item.name}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                    )}
                 </div>
 
-                {/* Navigation */}
-                <nav className="p-4">
-                    <ul className="space-y-2">
-                        {navigationItems.map((item) => (
-                            <li key={item.id}>
-                                <Link
-                                    to={item.path}
-                                    onClick={() => setActiveTab(item.id)}
-                                    className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors group ${activeTab === item.id
-                                        ? `${item.bgColor} ${item.color}`
-                                        : 'text-gray-700 hover:bg-gray-50'
-                                        }`}
-                                    title={sidebarCollapsed ? item.name : ''}
-                                >
-                                    <i className={`${item.icon} w-5 h-5 ${activeTab === item.id ? item.color : 'group-hover:' + item.color}`}></i>
-                                    {!sidebarCollapsed && (
-                                        <span className="font-medium">{item.name}</span>
+                {/* Main Content */}
+                <div className="flex-1 flex flex-col">
+                    {/* Welcome Section */}
+                    <div className="bg-white shadow-sm border-b px-6 py-4">
+                        <div className="flex items-center justify-between">
+                            <h1 className="text-xl font-bold text-gray-900">Admin Dashboard</h1>
+                            <div className="flex items-center space-x-4">
+                                <Link to="/admin-dashboard/notifications" className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                                    <i className="fas fa-bell text-gray-600"></i>
+                                    {unreadCount > 0 && (
+                                        <span className="absolute -top-1 -right-1 bg-[#c53445] text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
+                                            {unreadCount}
+                                        </span>
                                     )}
                                 </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
-            </div>
-
-            {/* Main Content */}
-            <div className="flex-1 flex flex-col">
-                {/* Top Header */}
-                <header className="bg-white shadow-sm border-b px-6 py-4">
-                    <div className="flex justify-between items-center">
-                        <div className="flex items-center space-x-4">
-                            {/* Sidebar Toggle Button */}
-                            <button
-                                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-                                title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                            >
-                                <i className={`fas ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'} text-gray-600`}></i>
-                            </button>
-                            <h1 className="text-xl font-bold text-gray-900">Admin Dashboard</h1>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                            <Link to="/admin-dashboard/notifications" className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors">
-                                <i className="fas fa-bell text-gray-600"></i>
-                                {unreadCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-[#c53445] text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-                                        {unreadCount}
-                                    </span>
-                                )}
-                            </Link>
-                            {/* Logout Button */}
-                            <button
-                                onClick={handleLogout}
-                                className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-red-600 hover:text-red-700"
-                                title="Logout"
-                            >
-                                <i className="fas fa-sign-out-alt text-lg"></i>
-                            </button>
+                                {/* Logout Button */}
+                                <button
+                                    onClick={handleLogout}
+                                    className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-red-600 hover:text-red-700"
+                                    title="Logout"
+                                >
+                                    <i className="fas fa-sign-out-alt text-lg"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </header>
 
-                {/* Page Content */}
-                <main className="flex-1 p-6">
-                    <Outlet />
-                </main>
+                    {/* Page Content */}
+                    <main className="flex-1 p-6">
+                        <Outlet />
+                    </main>
+                </div>
             </div>
         </div>
     );

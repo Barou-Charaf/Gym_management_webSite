@@ -203,58 +203,57 @@ const AdminManageCoaches = () => {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold text-gray-900">Manage Coaches</h1>
-                <div className="flex items-center space-x-2">
-                    <button className="px-4 py-2 bg-[#c53445] text-white rounded hover:bg-[#b02e3d]" onClick={openCreateModal}>Add New Coach</button>
+        <div className="max-w-full space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <h1 className="text-xl font-bold text-gray-900">Manage Coaches</h1>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <button className="px-3 py-2 bg-[#c53445] text-white rounded hover:bg-[#b02e3d] text-sm" onClick={openCreateModal}>Add New Coach</button>
                     <div className="relative">
-                        <input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} placeholder="Search coaches..." className="w-72 pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445]" />
-                        <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} placeholder="Search coaches..." className="w-full sm:w-64 pl-8 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] text-sm" />
+                        <i className="fas fa-search absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
                     </div>
-                    <button onClick={handleSearch} disabled={searchLoading} className="px-3 py-2 border rounded hover:bg-gray-50 disabled:opacity-50">{searchLoading ? 'Searching...' : 'Search'}</button>
+                    <button onClick={handleSearch} disabled={searchLoading} className="px-3 py-2 border rounded hover:bg-gray-50 disabled:opacity-50 text-sm">{searchLoading ? 'Searching...' : 'Search'}</button>
                 </div>
             </div>
 
             {/* Filters */}
-            <div className="bg-white border rounded-lg p-4 grid grid-cols-1 md:grid-cols-5 gap-3">
+            <div className="bg-white border rounded-lg p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Specialty</label>
-                    <input value={specialtyFilter} onChange={(e) => setSpecialtyFilter(e.target.value)} placeholder="e.g., strength" className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445]" />
+                    <input value={specialtyFilter} onChange={(e) => setSpecialtyFilter(e.target.value)} placeholder="e.g., strength" className="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-[#c53445] text-sm" />
                 </div>
                 <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Gym</label>
-                    <select value={gymFilter} onChange={(e) => setGymFilter(e.target.value)} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445]">
+                    <select value={gymFilter} onChange={(e) => setGymFilter(e.target.value)} className="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-[#c53445] text-sm">
                         <option value="">All gyms</option>
                         {gyms.map(g => (<option key={g.id} value={g.id}>{g.name}</option>))}
                     </select>
                 </div>
                 <div className="flex items-center space-x-2">
-                    <button type="button" onClick={() => setActiveOnly(!activeOnly)} className={`relative inline-flex h-6 w-11 items-center rounded-full ${activeOnly ? 'bg-[#c53445]' : 'bg-gray-200'}`}>
-                        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${activeOnly ? 'translate-x-6' : 'translate-x-1'}`} />
+                    <button type="button" onClick={() => setActiveOnly(!activeOnly)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${activeOnly ? 'bg-[#c53445]' : 'bg-gray-200'}`}>
+                        <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${activeOnly ? 'translate-x-5' : 'translate-x-1'}`} />
                     </button>
-                    <span className="text-sm text-gray-700">Active only</span>
+                    <span className="text-xs text-gray-700">Active only</span>
                 </div>
-                {/* acceptingOnly toggle removed */}
                 <div className="flex items-center space-x-2">
-                    <button onClick={handleSearch} className="px-3 py-2 border rounded hover:bg-gray-50">Apply</button>
-                    <button onClick={() => { setSpecialtyFilter(''); setGymFilter(''); setActiveOnly(false); setSearch(''); fetchCoaches(); }} className="px-3 py-2 border rounded hover:bg-gray-50">Clear</button>
+                    <button onClick={handleSearch} className="px-2 py-1.5 border rounded hover:bg-gray-50 text-sm">Apply</button>
+                    <button onClick={() => { setSpecialtyFilter(''); setGymFilter(''); setActiveOnly(false); setSearch(''); fetchCoaches(); }} className="px-2 py-1.5 border rounded hover:bg-gray-50 text-sm">Clear</button>
                 </div>
             </div>
 
             {/* Overview */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm text-gray-600">Total Coaches</p>
-                    <p className="text-2xl font-bold">{coaches.length}</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="bg-white border rounded-lg p-3">
+                    <p className="text-xs text-gray-600">Total Coaches</p>
+                    <p className="text-xl font-bold">{coaches.length}</p>
                 </div>
-                <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm text-gray-600">Active Coaches</p>
-                    <p className="text-2xl font-bold">{coaches.filter(c => c.active).length}</p>
+                <div className="bg-white border rounded-lg p-3">
+                    <p className="text-xs text-gray-600">Active Coaches</p>
+                    <p className="text-xl font-bold">{coaches.filter(c => c.active).length}</p>
                 </div>
-                <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm text-gray-600">New This Month</p>
-                    <p className="text-2xl font-bold">
+                <div className="bg-white border rounded-lg p-3">
+                    <p className="text-xs text-gray-600">New This Month</p>
+                    <p className="text-xl font-bold">
                         {coachMetrics?.newCoachesThisMonth !== undefined
                             ? coachMetrics.newCoachesThisMonth
                             : (() => {
@@ -278,61 +277,61 @@ const AdminManageCoaches = () => {
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Specialty</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Gym</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Specialty</th>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Gym</th>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
                             {coaches.map(c => (
                                 <tr key={c.id} className="hover:bg-gray-50">
-                                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                                        <div className="flex items-center space-x-3">
+                                    <td className="px-3 py-2 text-sm font-medium text-gray-900">
+                                        <div className="flex items-center space-x-2">
                                             {c.profilePictureUrl ? (
-                                                <img src={getImageUrl(c.profilePictureUrl)} alt="coach" className="w-9 h-9 rounded-full object-cover border" onError={(ev) => { ev.currentTarget.onerror = null; ev.currentTarget.src = 'https://via.placeholder.com/36?text=C'; }} />
+                                                <img src={getImageUrl(c.profilePictureUrl)} alt="coach" className="w-7 h-7 rounded-full object-cover border" onError={(ev) => { ev.currentTarget.onerror = null; ev.currentTarget.src = 'https://via.placeholder.com/28?text=C'; }} />
                                             ) : (
-                                                <div className="w-9 h-9 rounded-full bg-gray-300 flex items-center justify-center text-gray-600"><i className="fas fa-user"></i></div>
+                                                <div className="w-7 h-7 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 text-xs"><i className="fas fa-user"></i></div>
                                             )}
-                                            <div className="relative group max-w-[180px]">
-                                                <span className="inline-block truncate">{c.firstName} {c.lastName}</span>
-                                                <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-2 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-3 text-sm text-gray-800 max-w-[360px]">
+                                            <div className="relative group max-w-[120px]">
+                                                <span className="inline-block truncate text-xs">{c.firstName} {c.lastName}</span>
+                                                <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-1 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-2 text-xs text-gray-800 max-w-[200px]">
                                                     {c.firstName} {c.lastName}
                                                 </div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 text-sm text-gray-700">
-                                        <div className="relative group max-w-[220px]">
-                                            <span className="block truncate">{c.email}</span>
-                                            <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-2 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-3 text-sm text-gray-800 max-w-[360px]">
+                                    <td className="px-3 py-2 text-sm text-gray-700">
+                                        <div className="relative group max-w-[140px]">
+                                            <span className="block truncate text-xs">{c.email}</span>
+                                            <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-1 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-2 text-xs text-gray-800 max-w-[200px]">
                                                 {c.email}
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 text-sm text-gray-700">
-                                        <div className="relative group max-w-[220px]">
-                                            <span className="block truncate">{c.specialties || '-'}</span>
-                                            <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-2 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-3 text-sm text-gray-800 max-w-[360px]">
+                                    <td className="px-3 py-2 text-sm text-gray-700">
+                                        <div className="relative group max-w-[120px]">
+                                            <span className="block truncate text-xs">{c.specialties || '-'}</span>
+                                            <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-1 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-2 text-xs text-gray-800 max-w-[200px]">
                                                 {c.specialties || '-'}
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 text-sm text-gray-700">
-                                        <div className="relative group max-w-[160px]">
-                                            <span className="block truncate">{c.gym?.name || '-'}</span>
-                                            <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-2 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-3 text-sm text-gray-800 max-w-[360px]">
+                                    <td className="px-3 py-2 text-sm text-gray-700">
+                                        <div className="relative group max-w-[100px]">
+                                            <span className="block truncate text-xs">{c.gym?.name || '-'}</span>
+                                            <div className="absolute z-50 hidden group-hover:block left-0 top-full mt-1 whitespace-normal break-words bg-white border border-gray-300 rounded-lg shadow-lg p-2 text-xs text-gray-800 max-w-[200px]">
                                                 {c.gym?.name || '-'}
                                             </div>
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4"><span className={`px-3 py-1 rounded-full text-xs font-medium ${statusClass(c.active)}`}>{c.active ? 'Active' : 'Inactive'}</span></td>
-                                    <td className="px-6 py-4 text-sm">
-                                        <div className="flex space-x-3 text-[#c53445]">
-                                            <button title="Edit" onClick={() => openEditModal(c)}><i className="fas fa-pen"></i></button>
-                                            <button title="Delete" className="text-red-600" onClick={() => confirmDelete(c)}><i className="fas fa-trash"></i></button>
+                                    <td className="px-3 py-2"><span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusClass(c.active)}`}>{c.active ? 'Active' : 'Inactive'}</span></td>
+                                    <td className="px-3 py-2 text-sm">
+                                        <div className="flex space-x-2 text-[#c53445]">
+                                            <button title="Edit" onClick={() => openEditModal(c)} className="text-xs"><i className="fas fa-pen"></i></button>
+                                            <button title="Delete" className="text-red-600 text-xs" onClick={() => confirmDelete(c)}><i className="fas fa-trash"></i></button>
                                         </div>
                                     </td>
                                 </tr>

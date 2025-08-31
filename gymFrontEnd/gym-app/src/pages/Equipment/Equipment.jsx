@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Star, Search, ChevronDown, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { equipmentApi } from '../../services/api';
+import Header from '../../components/Layout/Header';
 
 const Equipment = () => {
     const [searchTerm, setSearchTerm] = useState('');
@@ -157,172 +158,136 @@ const Equipment = () => {
     return (
         <div className="min-h-screen bg-white">
             {/* Header */}
-            <header className="bg-white shadow-sm border-b">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center h-16">
-                        {/* Logo */}
-                        <Link to="/" className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-[#c53445] rounded-sm flex items-center justify-center">
-                                <Star className="h-4 w-4 text-white" />
-                            </div>
-                            <span className="text-xl font-bold text-[#c53445]">ApexFit</span>
-                        </Link>
-
-                        {/* Navigation */}
-                        <nav className="hidden md:flex space-x-8">
-                            <Link
-                                to="/equipment"
-                                className="text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Equipment
-                            </Link>
-                            <Link
-                                to="/shop"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Shop
-                            </Link>
-                            <Link
-                                to="/trainers"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Trainers
-                            </Link>
-                        </nav>
-
-                        {/* Login Button */}
-                        <Link
-                            to="/login"
-                            className="bg-[#c53445] text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
-                        >
-                            Login
-                        </Link>
-                    </div>
-                </div>
-            </header>
+            <Header />
 
             {/* Main Content */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-                {/* Title and Description */}
-                <div className="text-center mb-12">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-4">
-                        Gym Equipment
-                    </h1>
-                    <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                        Explore our state-of-the-art gym equipment, optimized for your fitness journey. Check real-time status and find what you need.
-                    </p>
-                </div>
-
-                {/* Search and Filter Bar */}
-                <div className="bg-white border border-gray-200 rounded-lg p-6 mb-8">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {/* Search Input */}
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-                            <input
-                                type="text"
-                                placeholder="Search equipment..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                            />
-                        </div>
-
-                        {/* Category Filter */}
-                        <div className="relative">
-                            <select
-                                value={selectedCategory}
-                                onChange={(e) => setSelectedCategory(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
-                            >
-                                {categories.map(category => (
-                                    <option key={category} value={category}>{category}</option>
-                                ))}
-                            </select>
-                            <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
-                        </div>
-
-                        {/* Status Filter */}
-                        <div className="relative">
-                            <select
-                                value={selectedStatus}
-                                onChange={(e) => setSelectedStatus(e.target.value)}
-                                className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
-                            >
-                                {statuses.map(status => (
-                                    <option key={status} value={status}>{status}</option>
-                                ))}
-                            </select>
-                            <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
-                        </div>
+            <div className="w-full mx-auto pb-12">
+                {/* Title and Description - Full Width */}
+                <div className="text-center mb-12 bg-[#fdf2f8] pt-12 pb-[6rem] w-full">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <h1 className="text-4xl font-bold text-gray-900 mb-4">
+                            Gym Equipment
+                        </h1>
+                        <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+                            Explore our state-of-the-art gym equipment, optimized for your fitness journey. Check real-time status and find what you need.
+                        </p>
                     </div>
                 </div>
 
-                {/* Results Count */}
-                <div className="mb-6">
-                    <p className="text-gray-600">
-                        Showing {filteredEquipment.length} of {equipment.length} equipment
-                    </p>
-                </div>
+                {/* Content Container */}
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-                {/* Equipment Grid */}
-                {filteredEquipment.length === 0 ? (
-                    <div className="text-center py-12">
-                        <i className="fas fa-search text-6xl text-gray-300 mb-4"></i>
-                        <h3 className="text-xl font-semibold text-gray-600 mb-2">No equipment found</h3>
-                        <p className="text-gray-500">Try adjusting your search or filter criteria</p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {filteredEquipment.map((item) => (
-                            <div key={item.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-                                {/* Equipment Image */}
-                                <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
-                                    {item.imageUrl ? (
-                                        <img
-                                            src={getImageUrl(item.imageUrl)}
-                                            alt={item.name}
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.target.style.display = 'none';
-                                                e.target.nextSibling.style.display = 'flex';
-                                            }}
-                                        />
-                                    ) : null}
-                                    <div
-                                        className={`w-full h-full flex items-center justify-center ${item.imageUrl ? 'hidden' : ''}`}
-                                        style={{ display: item.imageUrl ? 'none' : 'flex' }}
-                                    >
-                                        <i className={`${getCategoryIcon(item.category)} text-4xl text-gray-400`}></i>
-                                    </div>
-                                </div>
-
-                                {/* Equipment Info */}
-                                <div className="p-4">
-                                    <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">
-                                        {item.name}
-                                    </h3>
-                                    {item.description && (
-                                        <p className="text-gray-600 text-sm mb-3 line-clamp-2">
-                                            {item.description}
-                                        </p>
-                                    )}
-                                    <p className="text-gray-600 text-sm mb-3">
-                                        <i className={`${getCategoryIcon(item.category)} mr-2`}></i>
-                                        {item.category || 'Uncategorized'}
-                                    </p>
-
-                                    {/* Status */}
-                                    <div className="flex flex-wrap gap-2">
-                                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
-                                            {getStatusDisplay(item.status)}
-                                        </span>
-                                    </div>
-                                </div>
+                    {/* Search and Filter Bar */}
+                    <div className="bg-white border border-gray-200 rounded-lg p-6 mb-8">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            {/* Search Input */}
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+                                <input
+                                    type="text"
+                                    placeholder="Search equipment..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                />
                             </div>
-                        ))}
+
+                            {/* Category Filter */}
+                            <div className="relative">
+                                <select
+                                    value={selectedCategory}
+                                    onChange={(e) => setSelectedCategory(e.target.value)}
+                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
+                                >
+                                    {categories.map(category => (
+                                        <option key={category} value={category}>{category}</option>
+                                    ))}
+                                </select>
+                                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
+                            </div>
+
+                            {/* Status Filter */}
+                            <div className="relative">
+                                <select
+                                    value={selectedStatus}
+                                    onChange={(e) => setSelectedStatus(e.target.value)}
+                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
+                                >
+                                    {statuses.map(status => (
+                                        <option key={status} value={status}>{status}</option>
+                                    ))}
+                                </select>
+                                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5 pointer-events-none" />
+                            </div>
+                        </div>
                     </div>
-                )}
+
+                    {/* Results Count */}
+                    <div className="mb-6">
+                        <p className="text-gray-600">
+                            Showing {filteredEquipment.length} of {equipment.length} equipment
+                        </p>
+                    </div>
+
+                    {/* Equipment Grid */}
+                    {filteredEquipment.length === 0 ? (
+                        <div className="text-center py-12">
+                            <i className="fas fa-search text-6xl text-gray-300 mb-4"></i>
+                            <h3 className="text-xl font-semibold text-gray-600 mb-2">No equipment found</h3>
+                            <p className="text-gray-500">Try adjusting your search or filter criteria</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {filteredEquipment.map((item) => (
+                                <div key={item.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                                    {/* Equipment Image */}
+                                    <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
+                                        {item.imageUrl ? (
+                                            <img
+                                                src={getImageUrl(item.imageUrl)}
+                                                alt={item.name}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.nextSibling.style.display = 'flex';
+                                                }}
+                                            />
+                                        ) : null}
+                                        <div
+                                            className={`w-full h-full flex items-center justify-center ${item.imageUrl ? 'hidden' : ''}`}
+                                            style={{ display: item.imageUrl ? 'none' : 'flex' }}
+                                        >
+                                            <i className={`${getCategoryIcon(item.category)} text-4xl text-gray-400`}></i>
+                                        </div>
+                                    </div>
+
+                                    {/* Equipment Info */}
+                                    <div className="p-4">
+                                        <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">
+                                            {item.name}
+                                        </h3>
+                                        {item.description && (
+                                            <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+                                                {item.description}
+                                            </p>
+                                        )}
+                                        <p className="text-gray-600 text-sm mb-3">
+                                            <i className={`${getCategoryIcon(item.category)} mr-2`}></i>
+                                            {item.category || 'Uncategorized'}
+                                        </p>
+
+                                        {/* Status */}
+                                        <div className="flex flex-wrap gap-2">
+                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
+                                                {getStatusDisplay(item.status)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Footer */}

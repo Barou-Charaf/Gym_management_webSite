@@ -6,6 +6,7 @@ import { productApi } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import CartModal from '../../components/CartModal';
 import CheckoutModal from '../../components/CheckoutModal';
+import Header from '../../components/Layout/Header';
 
 const ProductDetail = () => {
     const { productId } = useParams();
@@ -155,65 +156,23 @@ const ProductDetail = () => {
     return (
         <div className="min-h-screen bg-white">
             {/* Header */}
-            <header className="bg-white shadow-sm border-b">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center h-16">
-                        {/* Logo */}
-                        <Link to="/" className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-[#c53445] rounded-sm flex items-center justify-center">
-                                <Star className="h-4 w-4 text-white" />
-                            </div>
-                            <span className="text-xl font-bold text-[#c53445]">ApexFit</span>
-                        </Link>
+            <Header />
 
-                        {/* Navigation */}
-                        <nav className="hidden md:flex space-x-8">
-                            <Link
-                                to="/equipment"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Equipment
-                            </Link>
-                            <Link
-                                to="/shop"
-                                className="text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Shop
-                            </Link>
-                            <Link
-                                to="/trainers"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Trainers
-                            </Link>
-                        </nav>
-
-                        {/* Login and Cart */}
-                        <div className="flex items-center space-x-4">
-                            <Link
-                                to="/login"
-                                className="bg-[#c53445] text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
-                            >
-                                Login
-                            </Link>
-                            <div className="flex items-center space-x-3">
-                                <button
-                                    onClick={handleOpenCart}
-                                    className="relative bg-[#c53445] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
-                                >
-                                    <ShoppingCart className="h-5 w-5 inline mr-1" />
-                                    Cart
-                                    {getCartCount() > 0 && (
-                                        <span className="absolute -top-2 -right-2 bg-white text-[#c53445] text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold">
-                                            {getCartCount()}
-                                        </span>
-                                    )}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </header>
+            {/* Cart Button - Additional to Header */}
+            <div className="absolute top-28 right-7 z-10">
+                <button
+                    onClick={handleOpenCart}
+                    className="relative bg-[#c53445] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
+                >
+                    <ShoppingCart className="h-5 w-5 inline mr-1" />
+                    Cart
+                    {getCartCount() > 0 && (
+                        <span className="absolute -top-2 -right-2 bg-white text-[#c53445] text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold">
+                            {getCartCount()}
+                        </span>
+                    )}
+                </button>
+            </div>
 
             {/* Main Product Section */}
             <section className="py-12">

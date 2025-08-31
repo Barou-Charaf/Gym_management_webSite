@@ -542,18 +542,6 @@ const ClientProfile = () => {
                                 </button>
                             </form>
                         </div>
-
-                        {/* Account Management */}
-                        <div>
-                            <h3 className="text-md font-medium text-gray-900 mb-4">Account Management</h3>
-                            <p className="text-sm text-gray-600 mb-4">
-                                For account deletion or other account-related inquiries, please contact our support team.
-                            </p>
-                            <div className="text-sm text-gray-500">
-                                <p>Email: support@gym.com</p>
-                                <p>Phone: +1 (555) 123-4567</p>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>

@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { Star, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { coachApi, announcementApi } from '../services/api';
+import LocationMap from '../components/LocationMap';
+import Header from '../components/Layout/Header';
 
 const Home = () => {
     const [topCoaches, setTopCoaches] = useState([]);
@@ -90,49 +92,7 @@ const Home = () => {
     return (
         <div className="min-h-screen bg-white">
             {/* Header */}
-            <header className="bg-white shadow-sm border-b">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center h-16">
-                        {/* Logo */}
-                        <div className="flex items-center space-x-2">
-                            <div className="w-6 h-6 bg-[#c53445] rounded-sm flex items-center justify-center">
-                                <Star className="h-4 w-4 text-white" />
-                            </div>
-                            <span className="text-xl font-bold text-[#c53445]">ApexFit</span>
-                        </div>
-
-                        {/* Navigation */}
-                        <nav className="hidden md:flex space-x-8">
-                            <Link
-                                to="/equipment"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Equipment
-                            </Link>
-                            <Link
-                                to="/shop"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Shop
-                            </Link>
-                            <Link
-                                to="/trainers"
-                                className="text-gray-900 hover:text-[#c53445] px-3 py-2 text-sm font-medium transition-colors"
-                            >
-                                Trainers
-                            </Link>
-                        </nav>
-
-                        {/* Login Button */}
-                        <Link
-                            to="/login"
-                            className="bg-[#c53445] text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
-                        >
-                            Login
-                        </Link>
-                    </div>
-                </div>
-            </header>
+            <Header />
 
             {/* Hero Section */}
             <section className="py-20">
@@ -142,14 +102,14 @@ const Home = () => {
                         <div>
                             <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
                                 Unleash Your Potential at{' '}
-                                <span className="text-[#c53445]">ApexFit</span>
+                                <span className="text-[#c53445]">ASEDR</span>
                             </h1>
                             <p className="text-xl text-gray-600 mb-8 leading-relaxed">
                                 Join a community dedicated to strength, wellness, and achieving your fitness goals with expert guidance and state-of-the-art facilities.
                             </p>
                             <Link
                                 to="/register"
-                                className="bg-[#c53445] text-white px-8 py-4 rounded-lg text-lg font-semibold hover:bg-[#b02e3d] transition-colors inline-block"
+                                className="bg-[#c53445] text-white px-8 py-3 rounded-[4rem] text-sm font-semibold hover:bg-[#b02e3d] transition-colors inline-block"
                             >
                                 Join Now
                             </Link>
@@ -157,13 +117,12 @@ const Home = () => {
 
                         {/* Right Image */}
                         <div className="relative">
-                            <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl p-8 h-96 flex items-center justify-center">
-                                <div className="text-center">
-                                    <div className="w-32 h-32 bg-[#c53445] rounded-full mx-auto mb-4 flex items-center justify-center">
-                                        <Star className="h-16 w-16 text-white" />
-                                    </div>
-                                    <p className="text-gray-600 text-lg">Gym Image Placeholder</p>
-                                </div>
+                            <div className=" rounded-2xl p-6 aspect-[4/3] flex items-center justify-center overflow-hidden">
+                                <img
+                                    src="/src/assets/image.png"
+                                    alt="Gym Image"
+                                    className="w-full h-full object-cover rounded-xl"
+                                />
                             </div>
                         </div>
                     </div>
@@ -171,10 +130,10 @@ const Home = () => {
             </section>
 
             {/* Meet Our Top Trainers Section */}
-            <section className="py-20 bg-gray-50">
+            <section className="py-20 mx-3 rounded-2xl bg-gray-50 border-[.1rem] border-gray-200">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center mb-16">
-                        <h2 className="text-4xl font-bold text-gray-900 mb-4">
+                    <div className=" mb-16">
+                        <h2 className="text-4xl font-bold text-gray-700 mb-4">
                             Meet Our Top Trainers
                         </h2>
                     </div>
@@ -185,15 +144,15 @@ const Home = () => {
                             <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-9 mb-12">
                             {topCoaches.map((coach) => (
-                                <div key={coach.id} className="bg-white rounded-lg shadow-md p-6 text-center">
-                                    <div className="w-24 h-24 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center overflow-hidden">
+                                <div key={coach.id} className="bg-white rounded-lg shadow-sm border-[.1rem] border-gray-200 p-6 text-center flex flex-col h-full">
+                                    <div className="w-40 h-40 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center overflow-hidden">
                                         {coach.profilePictureUrl ? (
                                             <img
                                                 src={`http://localhost:9090${coach.profilePictureUrl}`}
                                                 alt={`${coach.firstName} ${coach.lastName}`}
-                                                className="w-full h-full object-cover rounded-full"
+                                                className="w-40 h-40 object-cover rounded-full"
                                                 onError={(e) => {
                                                     e.target.style.display = 'none';
                                                     e.target.nextSibling.style.display = 'flex';
@@ -225,15 +184,17 @@ const Home = () => {
                                             ({coach.averageRating ? coach.averageRating.toFixed(1) : '0.0'})
                                         </span>
                                     </div>
-                                    <p className="text-gray-600 text-sm mb-4">
-                                        {coach.specialties || 'Specialized fitness coach helping clients achieve their goals with personalized training programs.'}
+                                    <p className="text-gray-600 text-sm mb-4 flex-grow line-clamp-4">
+                                        {coach.bio || coach.specialties || 'Specialized fitness coach helping clients achieve their goals with personalized training programs.'}
                                     </p>
-                                    <Link
-                                        to={`/trainers/${coach.id}`}
-                                        className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d]"
-                                    >
-                                        View Profile
-                                    </Link>
+                                    <div className="mt-auto">
+                                        <Link
+                                            to={`/trainers/${coach.id}`}
+                                            className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d] border-[.08rem] border-transparent hover:border-[#c53445] rounded-lg px-6 py-2 inline-block transition-all duration-200"
+                                        >
+                                            View Profile
+                                        </Link>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -243,7 +204,7 @@ const Home = () => {
                     <div className="text-center">
                         <Link
                             to="/trainers"
-                            className="bg-white border-2 border-[#c53445] text-[#c53445] px-8 py-3 rounded-lg text-lg font-semibold hover:bg-gray-50 transition-colors inline-block"
+                            className="bg-white border-[.08rem] border-[#c53445] text-[#c53445] px-8 py-3 rounded-[9rem] text-sm font-semibold hover:bg-gray-50 transition-colors inline-block hover:bg-[#c53445] hover:text-white"
                         >
                             Discover More Trainers
                         </Link>
@@ -265,20 +226,15 @@ const Home = () => {
                             <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
                         </div>
                     ) : announcements.length > 0 ? (
-                        <div className="relative max-w-4xl mx-auto">
-                            {/* Announcement Card */}
-                            <div className="bg-gray-50 rounded-lg shadow-md p-8 relative">
-                                {/* Red accent line at top */}
-                                <div className="absolute top-0 left-0 right-0 h-1 bg-[#c53445] rounded-t-lg"></div>
-
-                                {/* Announcement Content */}
-                                <div className="mt-4">
-                                    <h3 className="text-2xl font-bold text-gray-900 mb-3">
-                                        {announcements[currentAnnouncementIndex]?.title || 'No Title'}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {announcements.slice(0, 3).map((announcement) => (
+                                <div key={announcement.id} className="bg-white rounded-lg shadow-md p-6 flex flex-col h-full">
+                                    <h3 className="text-xl font-bold text-gray-900 mb-2">
+                                        {announcement.title || 'No Title'}
                                     </h3>
-                                    <p className="text-[#c53445] text-sm font-medium mb-4">
-                                        {announcements[currentAnnouncementIndex]?.createdAt
-                                            ? new Date(announcements[currentAnnouncementIndex].createdAt).toLocaleDateString('en-US', {
+                                    <p className="text-[#c53445] text-sm font-medium mb-3">
+                                        {announcement.createdAt
+                                            ? new Date(announcement.createdAt).toLocaleDateString('en-US', {
                                                 day: 'numeric',
                                                 month: 'long',
                                                 year: 'numeric'
@@ -286,47 +242,11 @@ const Home = () => {
                                             : 'No Date'
                                         }
                                     </p>
-                                    <p className="text-gray-700 leading-relaxed">
-                                        {announcements[currentAnnouncementIndex]?.content || 'No content available.'}
+                                    <p className="text-gray-700 text-sm leading-relaxed flex-grow line-clamp-4">
+                                        {announcement.content || 'No content available.'}
                                     </p>
                                 </div>
-                            </div>
-
-                            {/* Navigation Controls */}
-                            <div className="flex justify-between items-center mt-8">
-                                {/* Left Arrow */}
-                                <button
-                                    onClick={prevAnnouncement}
-                                    className="w-12 h-12 bg-gray-200 hover:bg-gray-300 rounded-full flex items-center justify-center transition-colors"
-                                    aria-label="Previous announcement"
-                                >
-                                    <ChevronLeft className="w-6 h-6 text-gray-600" />
-                                </button>
-
-                                {/* Pagination Dots */}
-                                <div className="flex space-x-2">
-                                    {announcements.map((_, index) => (
-                                        <button
-                                            key={index}
-                                            onClick={() => setCurrentAnnouncementIndex(index)}
-                                            className={`w-3 h-3 rounded-full transition-colors ${index === currentAnnouncementIndex
-                                                ? 'bg-[#c53445]'
-                                                : 'bg-gray-400'
-                                                }`}
-                                            aria-label={`Go to announcement ${index + 1}`}
-                                        />
-                                    ))}
-                                </div>
-
-                                {/* Right Arrow */}
-                                <button
-                                    onClick={nextAnnouncement}
-                                    className="w-12 h-12 bg-gray-200 hover:bg-gray-300 rounded-full flex items-center justify-center transition-colors"
-                                    aria-label="Next announcement"
-                                >
-                                    <ChevronRight className="w-6 h-6 text-gray-600" />
-                                </button>
-                            </div>
+                            ))}
                         </div>
                     ) : (
                         <div className="text-center py-12">
@@ -344,10 +264,12 @@ const Home = () => {
                             Our Location
                         </h2>
                         <p className="text-gray-600 mb-8">
-                            123 Fitness Way, Sportsville, CA 90210, United States
+                            Ouled Zmam, Fkih Ben Saleh, Morocco
                         </p>
-                        <div className="bg-gray-200 rounded-lg h-64 flex items-center justify-center">
-                            <p className="text-gray-600">Map Placeholder</p>
+                        <LocationMap />
+                        <div className="mt-6 text-sm text-gray-500">
+                            <p>📍 Located in the beautiful village of Ouled Zmam, near Fkih Ben Saleh</p>
+                            <p className="mt-2">🚗 Easy access from major roads • 🅿️ Free parking available</p>
                         </div>
                     </div>
                 </div>

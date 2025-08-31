@@ -128,14 +128,14 @@ const AdminBookingsOverview = () => {
     }, [filters]);
 
     return (
-        <div className="space-y-6">
+        <div className="max-w-full space-y-4">
             {/* Header */}
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-gray-900">Booking Overview</h1>
-                <div className="flex space-x-2">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <h1 className="text-xl font-bold text-gray-900">Booking Overview</h1>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <button
                         onClick={() => setShowFilters(!showFilters)}
-                        className="flex items-center space-x-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                        className="flex items-center space-x-2 px-3 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm"
                     >
                         <Filter className="w-4 h-4" />
                         <span>Filters</span>
@@ -145,7 +145,7 @@ const AdminBookingsOverview = () => {
                             loadSummary();
                             loadBookings();
                         }}
-                        className="flex items-center space-x-2 px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#a02a37] transition-colors"
+                        className="flex items-center space-x-2 px-3 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#a02a37] transition-colors text-sm"
                     >
                         <RefreshCw className="w-4 h-4" />
                         <span>Refresh</span>
@@ -154,53 +154,53 @@ const AdminBookingsOverview = () => {
             </div>
 
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm text-gray-600">Total Bookings</p>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div className="bg-white border rounded-lg p-3">
+                    <p className="text-xs text-gray-600">Total Bookings</p>
                     {summaryLoading ? (
-                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                        <Loader2 className="w-5 h-5 animate-spin text-[#c53445] mt-1" />
                     ) : (
-                        <p className="text-2xl font-bold">{summary.total}</p>
+                        <p className="text-xl font-bold">{summary.total}</p>
                     )}
                 </div>
-                <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm text-gray-600">Confirmed</p>
+                <div className="bg-white border rounded-lg p-3">
+                    <p className="text-xs text-gray-600">Confirmed</p>
                     {summaryLoading ? (
-                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                        <Loader2 className="w-5 h-5 animate-spin text-[#c53445] mt-1" />
                     ) : (
-                        <p className="text-2xl font-bold text-green-600">{summary.confirmed}</p>
+                        <p className="text-xl font-bold text-green-600">{summary.confirmed}</p>
                     )}
                 </div>
-                <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm text-gray-600">Pending</p>
+                <div className="bg-white border rounded-lg p-3">
+                    <p className="text-xs text-gray-600">Pending</p>
                     {summaryLoading ? (
-                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                        <Loader2 className="w-5 h-5 animate-spin text-[#c53445] mt-1" />
                     ) : (
-                        <p className="text-2xl font-bold text-yellow-600">{summary.pending}</p>
+                        <p className="text-xl font-bold text-yellow-600">{summary.pending}</p>
                     )}
                 </div>
-                <div className="bg-white border rounded-lg p-4">
-                    <p className="text-sm text-gray-600">Cancelled</p>
+                <div className="bg-white border rounded-lg p-3">
+                    <p className="text-xs text-gray-600">Cancelled</p>
                     {summaryLoading ? (
-                        <Loader2 className="w-6 h-6 animate-spin text-[#c53445] mt-2" />
+                        <Loader2 className="w-5 h-5 animate-spin text-[#c53445] mt-1" />
                     ) : (
-                        <p className="text-2xl font-bold text-red-600">{summary.cancelled}</p>
+                        <p className="text-xl font-bold text-red-600">{summary.cancelled}</p>
                     )}
                 </div>
             </div>
 
             {/* Filters */}
             {showFilters && (
-                <div className="bg-white border rounded-lg p-6">
-                    <h3 className="text-lg font-semibold mb-4">Filters</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="bg-white border rounded-lg p-3">
+                    <h3 className="text-base font-semibold mb-3">Filters</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {/* Status Filter */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
                             <select
                                 value={filters.status}
                                 onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
                             >
                                 <option value="">All Statuses</option>
                                 <option value="pending">Pending</option>
@@ -213,46 +213,46 @@ const AdminBookingsOverview = () => {
 
                         {/* Date Range Filters */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">From Date</label>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">From Date</label>
                             <input
                                 type="date"
                                 value={filters.from}
                                 onChange={(e) => setFilters({ ...filters, from: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">To Date</label>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">To Date</label>
                             <input
                                 type="date"
                                 value={filters.to}
                                 onChange={(e) => setFilters({ ...filters, to: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
                             />
                         </div>
 
                         {/* Coach Name Filter */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Coach Name</label>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Coach Name</label>
                             <input
                                 type="text"
                                 placeholder="Search by coach name..."
                                 value={filters.coachName}
                                 onChange={(e) => setFilters({ ...filters, coachName: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
                             />
                         </div>
 
                         {/* Client Name Filter */}
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">Client Name</label>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Client Name</label>
                             <input
                                 type="text"
                                 placeholder="Search by client name..."
                                 value={filters.clientName}
                                 onChange={(e) => setFilters({ ...filters, clientName: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
                             />
                         </div>
 
@@ -260,13 +260,13 @@ const AdminBookingsOverview = () => {
                         <div className="flex items-end space-x-2">
                             <button
                                 onClick={clearFilters}
-                                className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                                className="px-2 py-1.5 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors text-sm"
                             >
                                 Clear
                             </button>
                             <button
                                 onClick={applyFilters}
-                                className="px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#a02a37] transition-colors"
+                                className="px-2 py-1.5 bg-[#c53445] text-white rounded-lg hover:bg-[#a02a37] transition-colors text-sm"
                             >
                                 Apply
                             </button>
@@ -277,10 +277,10 @@ const AdminBookingsOverview = () => {
 
             {/* Bookings Table */}
             <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-200">
+                <div className="px-3 py-2 border-b border-gray-200">
                     <div className="flex justify-between items-center">
-                        <h2 className="text-lg font-semibold text-gray-900">All Bookings</h2>
-                        <p className="text-sm text-gray-500">
+                        <h2 className="text-base font-semibold text-gray-900">All Bookings</h2>
+                        <p className="text-xs text-gray-500">
                             {loading ? 'Loading...' : `${bookings.length} bookings found`}
                         </p>
                     </div>
@@ -301,28 +301,25 @@ const AdminBookingsOverview = () => {
                         <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
                                 <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                        Booking ID
-                                    </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Client Name
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Coach Name
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Service Type
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Date
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Time
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                         Status
                                     </th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
                                         Notes
                                     </th>
                                 </tr>
@@ -330,30 +327,27 @@ const AdminBookingsOverview = () => {
                             <tbody className="bg-white divide-y divide-gray-200">
                                 {bookings.map((booking) => (
                                     <tr key={booking.id} className="hover:bg-gray-50">
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                            #{booking.id}
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-900">
                                             {booking.client ? `${booking.client.firstName} ${booking.client.lastName}` : 'N/A'}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-900">
                                             {booking.coach ? `${booking.coach.firstName} ${booking.coach.lastName}` : 'N/A'}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                        <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-700">
                                             {booking.sessionType || 'N/A'}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                        <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-700">
                                             {formatDate(booking.serviceDateTime)}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                        <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-700">
                                             {formatTime(booking.serviceDateTime)}
                                         </td>
-                                        <td className="px-6 py-4 whitespace-nowrap">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusClass(booking.status)}`}>
+                                        <td className="px-3 py-2 whitespace-nowrap">
+                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusClass(booking.status)}`}>
                                                 {booking.status || 'Unknown'}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-gray-700 max-w-xs truncate">
+                                        <td className="px-3 py-2 text-xs text-gray-700 w-32 break-words">
                                             {booking.notes || 'No notes'}
                                         </td>
                                     </tr>
