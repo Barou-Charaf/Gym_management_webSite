@@ -4,8 +4,11 @@ package com.salamgym.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import jakarta.persistence.DiscriminatorColumn;
+
 @Entity
-@Inheritance(strategy = InheritanceType.JOINED)
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "user_type")
 @Getter
 @Setter
 @NoArgsConstructor

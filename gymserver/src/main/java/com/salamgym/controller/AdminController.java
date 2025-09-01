@@ -65,6 +65,46 @@ public class AdminController {
         return adminService.getAllAdmins();
     }
 
+    // Create admin user (for initial setup - no auth required)
+    @PostMapping("/create")
+    public ResponseEntity<?> createAdmin(@RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            String password = request.get("password");
+            String firstName = request.get("firstName");
+            String lastName = request.get("lastName");
+
+            if (email == null || password == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Email and password are required"));
+            }
+
+            // Check if admin already exists
+            if (adminService.findByEmail(email).isPresent()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Admin with this email already exists"));
+            }
+
+            // Create new admin
+            Admin admin = new Admin();
+            admin.setEmail(email);
+            admin.setPassword(passwordEncoder.encode(password));
+            admin.setFirstName(firstName != null ? firstName : "Admin");
+            admin.setLastName(lastName != null ? lastName : "User");
+            admin.setPhoneNumber(null);
+            admin.setHiddenAdmin(true);
+
+            Admin savedAdmin = adminService.createAdmin(admin);
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "message", "Admin created successfully",
+                    "email", savedAdmin.getEmail(),
+                    "id", savedAdmin.getId()));
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to create admin: " + e.getMessage()));
+        }
+    }
+
     // Metrics: totals and current month revenue
     @GetMapping("/metrics/summary")
     @PreAuthorize("hasRole('ADMIN')")

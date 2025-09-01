@@ -3,10 +3,13 @@ package com.salamgym.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import jakarta.persistence.DiscriminatorValue;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@DiscriminatorValue("CLIENT")
 @Getter
 @Setter
 @NoArgsConstructor

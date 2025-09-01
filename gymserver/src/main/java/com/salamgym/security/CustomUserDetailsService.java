@@ -13,21 +13,44 @@ public class CustomUserDetailsService implements UserDetailsService {
     public CustomUserDetailsService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
+
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        System.out.println("=== CustomUserDetailsService.loadUserByUsername ===");
+        System.out.println("Looking for user with email: " + email);
+
         User user = userRepository.findByEmail(email)
-            .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                .orElseThrow(() -> {
+                    System.out.println("User not found in database for email: " + email);
+                    return new UsernameNotFoundException("User not found");
+                });
+
+        System.out.println("User found in database:");
+        System.out.println("  - ID: " + user.getId());
+        System.out.println("  - Email: " + user.getEmail());
+        System.out.println("  - First Name: " + user.getFirstName());
+        System.out.println("  - Last Name: " + user.getLastName());
+        System.out.println("  - Role: " + user.getRole());
+        System.out.println("  - Password: " + (user.getPassword() != null
+                ? user.getPassword().substring(0, Math.min(20, user.getPassword().length())) + "..."
+                : "null"));
 
         String dbPass = user.getPassword();
         if (dbPass == null || dbPass.isBlank()) {
+            System.out.println("ERROR: User has no password set!");
             throw new UsernameNotFoundException("User has no password set");
         }
 
         String authority = "ROLE_" + user.getRole();
-        return org.springframework.security.core.userdetails.User
+        System.out.println("Creating UserDetails with authority: " + authority);
+
+        UserDetails userDetails = org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
                 .password(dbPass)
                 .authorities(authority)
                 .build();
+
+        System.out.println("UserDetails created successfully");
+        return userDetails;
     }
 }

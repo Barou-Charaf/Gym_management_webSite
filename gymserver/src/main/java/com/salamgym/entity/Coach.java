@@ -3,11 +3,14 @@ package com.salamgym.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
+import jakarta.persistence.DiscriminatorValue;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import java.util.List;
 import java.time.LocalDateTime;
 
 @Entity
+@DiscriminatorValue("COACH")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -40,6 +43,7 @@ public class Coach extends User {
     @JsonManagedReference
     private List<Review> reviews;
 
+    @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @Override
