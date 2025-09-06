@@ -39,7 +39,7 @@ const CoachChat = () => {
 
     // WebSocket message handler
     const handleWebSocketMessage = useCallback((newMessage) => {
-        console.log('📨 Received new WebSocket message:', newMessage);
+        console.log('📨 Coach received new WebSocket message:', newMessage);
 
         // Add new message to current conversation if it matches
         setMessages(prev => {
@@ -48,6 +48,13 @@ const CoachChat = () => {
                 newMessage.clientId === selectedChat.clientId &&
                 newMessage.coachId === selectedChat.coachId) {
                 console.log('✅ Adding WebSocket message to current conversation');
+
+                // Avoid duplicates by checking if message already exists
+                const exists = prev.some(msg => msg.id === newMessage.id);
+                if (exists) {
+                    console.log('⚠️ Message already exists, skipping duplicate');
+                    return prev;
+                }
                 return [...prev, newMessage];
             }
             return prev;
@@ -78,37 +85,64 @@ const CoachChat = () => {
         if (newMessage.fromClient && !newMessage.readFlag && selectedChat &&
             selectedChat.clientId === newMessage.clientId &&
             selectedChat.coachId === newMessage.coachId) {
-            chatApi.markAsRead(newMessage.id).catch(error => {
-                console.error('❌ Error marking message as read:', error);
-            });
+            setTimeout(() => {
+                chatApi.markAsRead(newMessage.id).catch(error => {
+                    console.error('❌ Error marking message as read:', error);
+                });
+            }, 100); // Small delay to ensure message is processed
         }
     }, [selectedChat]);
 
     // Initialize WebSocket connection
     useEffect(() => {
-        console.log('WebSocket useEffect triggered, user:', user);
-        if (user?.token) {
-            console.log('Connecting to WebSocket with token...');
-            websocketService.connect(
-                user.token,
-                () => {
-                    console.log('WebSocket connected successfully');
-                    setWsConnected(true);
+        console.log('🔌 Coach WebSocket useEffect triggered, user:', user);
+        if (user?.token && user?.email) {
+            console.log('🚀 Connecting coach to WebSocket with token...');
 
-                    // Subscribe to chat messages with optimized handler
-                    websocketService.subscribeToChat(user.email, handleWebSocketMessage);
-                },
-                (error) => {
-                    console.error('WebSocket connection error:', error);
+            const connectWithRetry = () => {
+                websocketService.connect(
+                    user.token,
+                    () => {
+                        console.log('✅ Coach WebSocket connected successfully');
+                        setWsConnected(true);
+
+                        // Subscribe to chat messages with a small delay to ensure connection is stable
+                        setTimeout(() => {
+                            console.log('📡 Subscribing to chat messages for:', user.email);
+                            websocketService.subscribeToChat(user.email, handleWebSocketMessage);
+                        }, 500);
+                    },
+                    (error) => {
+                        console.error('❌ Coach WebSocket connection failed:', error);
+                        setWsConnected(false);
+                        toast.error('Chat connection failed. Messages may not be real-time.');
+                    }
+                );
+            };
+
+            // Initial connection
+            connectWithRetry();
+
+            // Set up periodic connection check
+            const connectionCheck = setInterval(() => {
+                if (!websocketService.isConnected()) {
+                    console.log('🔄 WebSocket disconnected, attempting to reconnect...');
                     setWsConnected(false);
+                    connectWithRetry();
                 }
-            );
+            }, 30000); // Check every 30 seconds
+
+            return () => {
+                clearInterval(connectionCheck);
+            };
         }
 
         return () => {
+            console.log('🔌 Disconnecting WebSocket...');
             websocketService.disconnect();
+            setWsConnected(false);
         };
-    }, [user?.token, handleWebSocketMessage]);
+    }, [user?.token, user?.email, handleWebSocketMessage]);
 
     // Load coach ID on component mount
     useEffect(() => {
@@ -148,10 +182,12 @@ const CoachChat = () => {
     const loadConversations = async () => {
         try {
             setLoading(true);
-            console.log('Loading coach conversations...');
+            console.log('🔄 Loading coach conversations...');
             const response = await chatApi.getCoachConversations();
             const conversationsData = response.data;
-            console.log('Raw conversations data:', conversationsData);
+            console.log('📊 Raw coach conversations data:', conversationsData);
+            console.log('📊 Response status:', response.status);
+            console.log('📊 Response headers:', response.headers);
 
             if (!conversationsData || conversationsData.length === 0) {
                 console.log('No conversations found');
@@ -385,11 +421,38 @@ const CoachChat = () => {
                 content: message.trim()
             });
 
-            console.log('Send message response:', response.data);
+            console.log('Coach send message response:', response.data);
 
-            // Clear the message input - the message will be added via WebSocket
+            // Add message to local state immediately (fallback if WebSocket is slow/failing)
+            const sentMessage = response.data;
+            if (sentMessage) {
+                setMessages(prev => {
+                    // Check if message already exists (to avoid duplicates from WebSocket)
+                    const exists = prev.some(msg => msg.id === sentMessage.id);
+                    if (!exists) {
+                        // Sort messages by creation time for proper order
+                        const newMessages = [...prev, sentMessage];
+                        return newMessages.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+                    }
+                    return prev;
+                });
+
+                // Update conversation list immediately
+                setConversations(prev => prev.map(conv => {
+                    if (conv.clientId === selectedChat.clientId) {
+                        return {
+                            ...conv,
+                            lastMessage: sentMessage.content,
+                            lastMessageTime: sentMessage.createdAt
+                        };
+                    }
+                    return conv;
+                }));
+            }
+
+            // Clear the message input
             setMessage('');
-            console.log('Message sent successfully');
+            console.log('Coach message sent successfully');
         } catch (error) {
             console.error('Error sending message:', error);
             toast.error('Failed to send message');

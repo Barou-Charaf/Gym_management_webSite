@@ -59,7 +59,7 @@ public class EmailService {
                     .replace("{email}", email)
                     .replace("{password}", password);
 
-            sendEmail(to, "🏋️‍♂️ Welcome to Our Gym - Your Account is Ready!", htmlContent);
+            sendEmail(to, "Your Account Credentials", htmlContent);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -77,7 +77,7 @@ public class EmailService {
                     .replace("{password}", password)
                     .replace("{gymId}", gymId != null ? gymId.toString() : "Not assigned");
 
-            sendEmail(to, "💪 Welcome Coach - Your Account is Ready!", htmlContent);
+            sendEmail(to, "Your Account Credentials", htmlContent);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -88,61 +88,216 @@ public class EmailService {
     public void sendPasswordResetEmail(String to, String firstName, String newPassword) {
         try {
             String htmlContent = """
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <meta charset="UTF-8">
-                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                    <title>Password Reset</title>
-                    <style>
-                        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-                        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-                        .password-box { background: #e8f5e8; border: 2px solid #4CAF50; border-radius: 8px; padding: 15px; margin: 20px 0; text-align: center; font-size: 18px; font-weight: bold; color: #2E7D32; }
-                        .warning { background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 5px; padding: 15px; margin: 20px 0; }
-                        .footer { text-align: center; margin-top: 30px; color: #666; font-size: 14px; }
-                    </style>
-                </head>
-                <body>
-                    <div class="container">
-                        <div class="header">
-                            <h1>🔐 Password Reset Request</h1>
-                            <p>Your gym account password has been reset</p>
-                        </div>
-                        <div class="content">
-                            <h2>Hello {firstName}!</h2>
-                            <p>We received a request to reset your password for your gym account.</p>
-                            <p>Your new password is:</p>
-                            <div class="password-box">
-                                {newPassword}
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>Password Reset</title>
+                        <style>
+                            body {
+                                font-family: Arial, sans-serif;
+                                background-color: #f6f6f6;
+                                margin: 0;
+                                padding: 20px;
+                                -webkit-text-size-adjust: 100%;
+                                -ms-text-size-adjust: 100%;
+                            }
+                            .container {
+                                max-width: 500px;
+                                margin: 0 auto;
+                                background-color: #ffffff;
+                                border-radius: 8px;
+                                overflow: hidden;
+                                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                            }
+                            .header {
+                                background-color: #c53445;
+                                padding: 20px;
+                                text-align: center;
+                                color: white;
+                            }
+                            .content {
+                                padding: 30px;
+                                color: #333333;
+                                line-height: 1.6;
+                            }
+                            .credentials {
+                                background-color: #f8f9fa;
+                                border: 1px solid #dee2e6;
+                                border-radius: 6px;
+                                padding: 20px;
+                                margin: 20px 0;
+                            }
+                            .credential-item {
+                                margin: 10px 0;
+                                font-size: 16px;
+                            }
+                            .label {
+                                font-weight: bold;
+                                color: #495057;
+                            }
+                            .value {
+                                color: #212529;
+                                margin-left: 10px;
+                            }
+                            .footer {
+                                background-color: #f8f9fa;
+                                padding: 20px;
+                                text-align: center;
+                                color: #6c757d;
+                                font-size: 12px;
+                                border-top: 1px solid #dee2e6;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <div class="header">
+                                <h1 style="margin: 0; font-size: 24px;">Password Reset</h1>
                             </div>
-                            <div class="warning">
-                                <strong>⚠️ Security Notice:</strong><br>
-                                • Please change this password immediately after logging in<br>
-                                • Do not share this password with anyone<br>
-                                • If you didn't request this reset, please contact support immediately
+
+                            <div class="content">
+                                <p>Hello {firstName},</p>
+
+                                <p>Your password has been reset. Here is your new password:</p>
+
+                                <div class="credentials">
+                                    <div class="credential-item">
+                                        <span class="label">New Password:</span>
+                                        <span class="value">{newPassword}</span>
+                                    </div>
+                                </div>
+
+                                <p>Please change your password after logging in for security purposes.</p>
                             </div>
-                            <p>You can now log in to your account using your email and this new password.</p>
-                            <p>For security reasons, we recommend changing your password to something you can remember easily.</p>
+
+                            <div class="footer">
+                                <p style="margin: 0;">This message was sent by ASEDR Association</p>
+                            </div>
                         </div>
-                        <div class="footer">
-                            <p>This is an automated message from your gym management system.</p>
-                            <p>If you have any questions, please contact our support team.</p>
-                        </div>
-                    </div>
-                </body>
-                </html>
-                """;
+                    </body>
+                    </html>
+                    """;
 
             htmlContent = htmlContent.replace("{firstName}", firstName)
                     .replace("{newPassword}", newPassword);
 
-            sendEmail(to, "🔐 Password Reset - Your Gym Account", htmlContent);
+            sendEmail(to, "Password Reset", htmlContent);
 
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException("Failed to send password reset email: " + e.getMessage());
+        }
+    }
+
+    public void sendVerificationCodeEmail(String to, String firstName, String code) {
+        try {
+            String htmlContent = """
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <title>Password Reset Verification</title>
+                        <style>
+                            body {
+                                font-family: Arial, sans-serif;
+                                background-color: #f6f6f6;
+                                margin: 0;
+                                padding: 20px;
+                                -webkit-text-size-adjust: 100%;
+                                -ms-text-size-adjust: 100%;
+                            }
+                            .container {
+                                max-width: 500px;
+                                margin: 0 auto;
+                                background-color: #ffffff;
+                                border-radius: 8px;
+                                overflow: hidden;
+                                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                            }
+                            .header {
+                                background-color: #c53445;
+                                padding: 20px;
+                                text-align: center;
+                                color: white;
+                            }
+                            .content {
+                                padding: 30px;
+                                color: #333333;
+                                line-height: 1.6;
+                                text-align: center;
+                            }
+                            .verification-code {
+                                background-color: #f8f9fa;
+                                border: 2px solid #c53445;
+                                border-radius: 8px;
+                                padding: 20px;
+                                margin: 20px 0;
+                                font-size: 32px;
+                                font-weight: bold;
+                                color: #c53445;
+                                letter-spacing: 8px;
+                                text-align: center;
+                            }
+                            .expiry-info {
+                                background-color: #fff3cd;
+                                border: 1px solid #ffeaa7;
+                                border-radius: 6px;
+                                padding: 15px;
+                                margin: 20px 0;
+                                color: #856404;
+                                font-size: 14px;
+                            }
+                            .footer {
+                                background-color: #f8f9fa;
+                                padding: 20px;
+                                text-align: center;
+                                color: #6c757d;
+                                font-size: 12px;
+                                border-top: 1px solid #dee2e6;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="container">
+                            <div class="header">
+                                <h1 style="margin: 0; font-size: 24px;">Password Reset Verification</h1>
+                            </div>
+
+                            <div class="content">
+                                <p>Hello {firstName},</p>
+
+                                <p>You requested a password reset. Please use the verification code below to continue:</p>
+
+                                <div class="verification-code">
+                                    {code}
+                                </div>
+
+                                <div class="expiry-info">
+                                    <strong>⚠️ Important:</strong> This code will expire in 15 minutes and can only be used once.
+                                </div>
+
+                                <p>If you didn't request this password reset, please ignore this email.</p>
+                            </div>
+
+                            <div class="footer">
+                                <p style="margin: 0;">This message was sent by ASEDR Association</p>
+                            </div>
+                        </div>
+                    </body>
+                    </html>
+                    """;
+
+            htmlContent = htmlContent.replace("{firstName}", firstName)
+                    .replace("{code}", code);
+
+            sendEmail(to, "Password Reset Verification Code", htmlContent);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("Failed to send verification code email: " + e.getMessage());
         }
     }
 }

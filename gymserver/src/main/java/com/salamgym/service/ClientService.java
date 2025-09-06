@@ -23,6 +23,8 @@ import com.salamgym.entity.ChatMessage;
 import com.salamgym.repository.ChatMessageRepository;
 import com.salamgym.entity.Review;
 import com.salamgym.repository.ReviewRepository;
+import com.salamgym.entity.SignupRequest;
+import com.salamgym.repository.SignupRequestRepository;
 import com.salamgym.service.EmailService;
 import com.salamgym.service.FileStorageService;
 import com.salamgym.service.NotificationService;
@@ -43,6 +45,7 @@ public class ClientService {
     private final BookingRepository bookingRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final ReviewRepository reviewRepository;
+    private final SignupRequestRepository signupRequestRepository;
     private final NotificationService notificationService;
 
     public ClientService(ClientRepository clientRepository,
@@ -56,6 +59,7 @@ public class ClientService {
             BookingRepository bookingRepository,
             ChatMessageRepository chatMessageRepository,
             ReviewRepository reviewRepository,
+            SignupRequestRepository signupRequestRepository,
             NotificationService notificationService) {
         this.clientRepository = clientRepository;
         this.membershipRepository = membershipRepository;
@@ -68,6 +72,7 @@ public class ClientService {
         this.bookingRepository = bookingRepository;
         this.chatMessageRepository = chatMessageRepository;
         this.reviewRepository = reviewRepository;
+        this.signupRequestRepository = signupRequestRepository;
         this.notificationService = notificationService;
     }
 
@@ -413,6 +418,13 @@ public class ClientService {
         List<ChatMessage> chatMessages = chatMessageRepository.findByClientId(id);
         if (!chatMessages.isEmpty()) {
             chatMessageRepository.deleteAll(chatMessages);
+        }
+
+        // Delete related signup request (if exists)
+        Optional<SignupRequest> signupRequest = signupRequestRepository.findByEmail(client.getEmail());
+        if (signupRequest.isPresent()) {
+            signupRequestRepository.delete(signupRequest.get());
+            logger.info("Deleted signup request for client email: " + client.getEmail());
         }
 
         // Now delete the client

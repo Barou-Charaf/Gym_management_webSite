@@ -77,49 +77,48 @@ const CartModal = ({ isOpen, onClose, onOpenCheckout }) => {
                                             )}
                                         </div>
 
-                                                                                 {/* Product Info */}
-                                         <div className="flex-1 min-w-0">
-                                             <h3 className="text-sm font-medium text-gray-900 truncate">
-                                                 {item.name}
-                                             </h3>
-                                             <p className="text-sm text-gray-500">
-                                                 ${item.price.toFixed(2)} each
-                                             </p>
-                                             {item.productQuantity && (
-                                                 <p className="text-xs text-gray-400">
-                                                     Stock: {item.productQuantity} available
-                                                 </p>
-                                             )}
-                                         </div>
+                                        {/* Product Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-sm font-medium text-gray-900 truncate">
+                                                {item.name}
+                                            </h3>
+                                            <p className="text-sm text-gray-500">
+                                                MAD {item.price.toFixed(2)} each
+                                            </p>
+                                            {item.productQuantity && (
+                                                <p className="text-xs text-gray-400">
+                                                    Stock: {item.productQuantity} available
+                                                </p>
+                                            )}
+                                        </div>
 
-                                                                                 {/* Quantity Controls */}
-                                         <div className="flex items-center space-x-2">
-                                             <button
-                                                 onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                                                 className="w-8 h-8 border border-gray-300 rounded flex items-center justify-center hover:bg-gray-50"
-                                             >
-                                                 <Minus className="h-3 w-3" />
-                                             </button>
-                                             <span className="w-8 text-center text-sm font-medium">
-                                                 {item.quantity}
-                                             </span>
-                                             <button
-                                                 onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                                                 disabled={item.productQuantity && item.quantity >= item.productQuantity}
-                                                 className={`w-8 h-8 border border-gray-300 rounded flex items-center justify-center ${
-                                                     item.productQuantity && item.quantity >= item.productQuantity
-                                                         ? 'bg-gray-100 cursor-not-allowed'
-                                                         : 'hover:bg-gray-50'
-                                                 }`}
-                                             >
-                                                 <Plus className="h-3 w-3" />
-                                             </button>
-                                         </div>
+                                        {/* Quantity Controls */}
+                                        <div className="flex items-center space-x-2">
+                                            <button
+                                                onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
+                                                className="w-8 h-8 border border-gray-300 rounded flex items-center justify-center hover:bg-gray-50"
+                                            >
+                                                <Minus className="h-3 w-3" />
+                                            </button>
+                                            <span className="w-8 text-center text-sm font-medium">
+                                                {item.quantity}
+                                            </span>
+                                            <button
+                                                onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                                                disabled={item.productQuantity && item.quantity >= item.productQuantity}
+                                                className={`w-8 h-8 border border-gray-300 rounded flex items-center justify-center ${item.productQuantity && item.quantity >= item.productQuantity
+                                                        ? 'bg-gray-100 cursor-not-allowed'
+                                                        : 'hover:bg-gray-50'
+                                                    }`}
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                            </button>
+                                        </div>
 
                                         {/* Price and Remove */}
                                         <div className="flex flex-col items-end space-y-2">
                                             <p className="text-sm font-medium text-gray-900">
-                                                ${(item.price * item.quantity).toFixed(2)}
+                                                MAD {(item.price * item.quantity).toFixed(2)}
                                             </p>
                                             <button
                                                 onClick={() => {
@@ -141,7 +140,7 @@ const CartModal = ({ isOpen, onClose, onOpenCheckout }) => {
                                 <div className="flex justify-between items-center mb-4">
                                     <span className="text-lg font-semibold text-gray-900">Total:</span>
                                     <span className="text-xl font-bold text-[#c53445]">
-                                        ${getCartTotal().toFixed(2)}
+                                        MAD {getCartTotal().toFixed(2)}
                                     </span>
                                 </div>
 

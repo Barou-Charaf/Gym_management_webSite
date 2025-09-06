@@ -25,6 +25,17 @@ const AdminCheckInClients = () => {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const toastOpts = { containerId: 'checkin' };
 
+    // Helper: format date as D-M-Y
+    const formatDMY = (value) => {
+        if (!value) return 'N/A';
+        const d = new Date(value);
+        if (isNaN(d)) return 'N/A';
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = d.getFullYear();
+        return `${day}-${month}-${year}`;
+    };
+
     const focusClientIdInput = () => {
         if (clientIdInputRef.current) {
             clientIdInputRef.current.focus();
@@ -562,10 +573,7 @@ const AdminCheckInClients = () => {
                                             <div>
                                                 <p className="text-sm text-gray-600">Expiration Date</p>
                                                 <p className="font-semibold">
-                                                    {membershipInfo.expirationDate ?
-                                                        new Date(membershipInfo.expirationDate).toLocaleDateString() :
-                                                        'N/A'
-                                                    }
+                                                    {formatDMY(membershipInfo.expirationDate)}
                                                 </p>
                                             </div>
                                             <div>
@@ -676,13 +684,13 @@ const AdminCheckInClients = () => {
                                         return (
                                             <tr key={idx} className="hover:bg-gray-50">
                                                 <td className="px-6 py-4 text-sm text-gray-700">
-                                                    {startDate.toLocaleDateString()}
+                                                    {formatDMY(startDate)}
                                                 </td>
                                                 <td className="px-6 py-4 text-sm text-gray-700">
-                                                    {endDate.toLocaleDateString()}
+                                                    {formatDMY(endDate)}
                                                 </td>
                                                 <td className="px-6 py-4 text-sm text-gray-700">
-                                                    ${membership.price}
+                                                    MAD {membership.price}
                                                 </td>
                                                 <td className="px-6 py-4">
                                                     <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor()}`}>
@@ -763,7 +771,7 @@ const AdminCheckInClients = () => {
                                     filteredAttendance.map((item, idx) => (
                                         <tr key={idx} className="hover:bg-gray-50">
                                             <td className="px-6 py-4 text-sm text-gray-700">
-                                                {new Date(item.checkedAt).toLocaleDateString()}
+                                                {formatDMY(item.checkedAt)}
                                             </td>
                                             <td className="px-6 py-4 text-sm text-gray-700">
                                                 {new Date(item.checkedAt).toLocaleTimeString()}

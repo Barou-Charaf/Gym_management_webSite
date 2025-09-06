@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 })
 public class Client extends User {
 
+    @Column(length = 1000)
     private String bio;
     private String profilePictureUrl;
     private int remainingCheckIns = 3;

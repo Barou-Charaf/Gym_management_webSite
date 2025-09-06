@@ -12,7 +12,15 @@ class WebSocketService {
 
     connect(token, onConnect, onError) {
         console.log('🔌 Initiating WebSocket connection...');
-        const socket = new SockJS('http://localhost:9090/ws');
+
+        // Disconnect any existing connection first
+        if (this.stompClient && this.stompClient.connected) {
+            console.log('🔄 Disconnecting existing WebSocket connection...');
+            this.disconnect();
+        }
+
+        // Pass token as query parameter since SockJS doesn't support custom headers
+        const socket = new SockJS(`http://localhost:9090/ws?token=${encodeURIComponent(token)}`);
         this.stompClient = Stomp.over(socket);
 
         // Enable STOMP debug logging for WebSocket debugging
@@ -20,20 +28,32 @@ class WebSocketService {
             console.log('🔍 STOMP DEBUG:', str);
         };
 
-        const headers = {
-            'Authorization': `Bearer ${token}`
-        };
+        // Set more frequent heartbeat for faster real-time feel
+        this.stompClient.heartbeat.outgoing = 5000;  // Send heartbeat every 5 seconds
+        this.stompClient.heartbeat.incoming = 5000;  // Expect heartbeat every 5 seconds
+
+        const headers = {};
 
         this.stompClient.connect(
             headers,
             (frame) => {
                 console.log('✅ WebSocket connected successfully:', frame);
+                console.log('📋 Connection details:', {
+                    connected: this.stompClient.connected,
+                    url: this.stompClient.ws?.url,
+                    readyState: this.stompClient.ws?.readyState
+                });
                 this.connected = true;
                 this.reconnectAttempts = 0;
                 if (onConnect) onConnect();
             },
             (error) => {
-                console.error('WebSocket connection error:', error);
+                console.error('❌ WebSocket connection error:', error);
+                console.error('🔍 Connection error details:', {
+                    error: error,
+                    headers: headers,
+                    url: 'http://localhost:9090/ws'
+                });
                 this.connected = false;
                 if (onError) onError(error);
                 this.handleReconnect(token, onConnect, onError);
@@ -76,11 +96,17 @@ class WebSocketService {
 
         const handler = (message) => {
             try {
+                console.log('📨 Raw WebSocket message received:', {
+                    body: message.body,
+                    headers: message.headers,
+                    destination: message.headers?.destination
+                });
                 const chatMessage = JSON.parse(message.body);
-                console.log('📨 Real-time message received:', chatMessage);
+                console.log('📨 Parsed real-time message:', chatMessage);
                 onMessageReceived(chatMessage);
             } catch (error) {
                 console.error('❌ Error parsing chat message:', error);
+                console.error('❌ Raw message body:', message.body);
             }
         };
 
@@ -148,15 +174,30 @@ class WebSocketService {
     }
 
     disconnect() {
+        console.log('🔌 Disconnecting WebSocket...');
         if (this.stompClient) {
             // Unsubscribe from all subscriptions
-            this.subscriptions.forEach((subscription) => {
-                subscription.unsubscribe();
+            this.subscriptions.forEach((subscription, key) => {
+                console.log(`🔄 Unsubscribing from ${key}`);
+                try {
+                    subscription.unsubscribe();
+                } catch (error) {
+                    console.error(`❌ Error unsubscribing from ${key}:`, error);
+                }
             });
             this.subscriptions.clear();
 
             // Disconnect from WebSocket
-            this.stompClient.disconnect();
+            try {
+                if (this.stompClient.connected) {
+                    this.stompClient.disconnect(() => {
+                        console.log('✅ WebSocket disconnected successfully');
+                    });
+                }
+            } catch (error) {
+                console.error('❌ Error during WebSocket disconnect:', error);
+            }
+
             this.stompClient = null;
             this.connected = false;
         }

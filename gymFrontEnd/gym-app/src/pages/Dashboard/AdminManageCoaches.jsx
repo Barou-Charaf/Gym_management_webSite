@@ -21,6 +21,7 @@ const AdminManageCoaches = () => {
         lastName: '',
         email: '',
         phoneNumber: '',
+        bio: '',
         specialties: '',
         certifications: '',
         services: '',
@@ -112,7 +113,7 @@ const AdminManageCoaches = () => {
 
     const openCreateModal = () => {
         setEditingCoach(null);
-        setForm({ firstName: '', lastName: '', email: '', phoneNumber: '', specialties: '', certifications: '', services: '', acceptNewClients: true, active: true, gymId: '' });
+        setForm({ firstName: '', lastName: '', email: '', phoneNumber: '', bio: '', specialties: '', certifications: '', services: '', acceptNewClients: true, active: true, gymId: '' });
         setProfileImage(null);
         setImagePreview(null);
         setShowModal(true);
@@ -125,6 +126,7 @@ const AdminManageCoaches = () => {
             lastName: coach.lastName || '',
             email: coach.email || '',
             phoneNumber: coach.phoneNumber || '',
+            bio: coach.bio || '',
             specialties: coach.specialties || '',
             certifications: coach.certifications || '',
             services: coach.services || '',
@@ -167,6 +169,7 @@ const AdminManageCoaches = () => {
             fd.append('lastName', form.lastName);
             fd.append('email', form.email);
             if (form.phoneNumber) fd.append('phoneNumber', form.phoneNumber);
+            if (form.bio) fd.append('bio', form.bio);
             if (form.specialties) fd.append('specialties', form.specialties);
             if (form.certifications) fd.append('certifications', form.certifications);
             if (form.services) fd.append('services', form.services);
@@ -376,6 +379,24 @@ const AdminManageCoaches = () => {
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
                                     <input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                </div>
+                                <div className="md:col-span-2">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        Bio <span className="text-sm text-gray-500">({form.bio?.length || 0}/1000 characters)</span>
+                                    </label>
+                                    <textarea
+                                        value={form.bio}
+                                        onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                                        maxLength={1000}
+                                        rows={3}
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-none"
+                                        placeholder="Tell clients about yourself and your coaching philosophy..."
+                                    />
+                                    {form.bio && form.bio.length > 900 && (
+                                        <p className={`text-sm mt-1 ${form.bio.length >= 1000 ? 'text-red-500' : 'text-yellow-600'}`}>
+                                            {1000 - form.bio.length} characters remaining
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Specialties</label>

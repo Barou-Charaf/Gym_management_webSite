@@ -36,9 +36,13 @@ public class ProductService {
         return productRepository.save(product);
     }
 
-    public Optional<Product> getById(Long id) { return productRepository.findById(id); }
+    public Optional<Product> getById(Long id) {
+        return productRepository.findById(id);
+    }
 
-    public List<Product> listAll() { return productRepository.findAll(); }
+    public List<Product> listAll() {
+        return productRepository.findAll();
+    }
 
     public Product updateProduct(Long id, Product updated, List<MultipartFile> newImages) throws IOException {
         Product p = productRepository.findById(id).orElseThrow(() -> new RuntimeException("Product not found"));
@@ -48,33 +52,49 @@ public class ProductService {
         p.setPrice(updated.getPrice());
         p.setQuantity(updated.getQuantity());
         p.setStatus(updated.getStatus());
-        if (newImages != null && !newImages.isEmpty()) {
-            List<String> urls = p.getImageUrls() == null ? new ArrayList<>() : p.getImageUrls();
-            for (MultipartFile img : newImages) {
-                if (img != null && !img.isEmpty()) {
-                    urls.add(fileStorageService.saveProfilePicture(img));
+
+        // Handle image updates - replace existing images with new ones
+        if (newImages != null) {
+            if (newImages.isEmpty()) {
+                // Clear existing images
+                p.setImageUrls(new ArrayList<>());
+            } else {
+                // Replace with new images
+                List<String> newUrls = new ArrayList<>();
+                for (MultipartFile img : newImages) {
+                    if (img != null && !img.isEmpty()) {
+                        String url = fileStorageService.saveProfilePicture(img);
+                        newUrls.add(url);
+                    }
                 }
+                // Replace existing images with new ones
+                p.setImageUrls(newUrls);
             }
-            p.setImageUrls(urls);
         }
+
         p.setUpdatedAt(java.time.LocalDateTime.now());
         return productRepository.save(p);
     }
 
-    public void deleteProduct(Long id) { productRepository.deleteById(id); }
+    public void deleteProduct(Long id) {
+        productRepository.deleteById(id);
+    }
 
     public List<Product> search(String q) {
-        if (q == null || q.trim().isEmpty()) return productRepository.findAll();
+        if (q == null || q.trim().isEmpty())
+            return productRepository.findAll();
         return productRepository.searchByNameOrDescription(q);
     }
 
     public List<Product> filterByCategory(String category) {
-        if (category == null) return productRepository.findAll();
+        if (category == null)
+            return productRepository.findAll();
         return productRepository.findByCategoryIgnoreCase(category);
     }
 
     public List<Product> filterByPriceLessThan(Double price) {
-        if (price == null) return productRepository.findAll();
+        if (price == null)
+            return productRepository.findAll();
         return productRepository.findByPriceLessThan(price);
     }
 }

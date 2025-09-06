@@ -116,7 +116,7 @@ const CheckoutModal = ({ isOpen, onClose }) => {
                                         </div>
                                     </div>
                                     <p className="font-medium text-gray-900">
-                                        ${(item.price * item.quantity).toFixed(2)}
+                                        MAD {(item.price * item.quantity).toFixed(2)}
                                     </p>
                                 </div>
                             ))}
@@ -125,7 +125,7 @@ const CheckoutModal = ({ isOpen, onClose }) => {
                             <div className="flex justify-between items-center">
                                 <span className="text-lg font-semibold text-gray-900">Total:</span>
                                 <span className="text-xl font-bold text-[#c53445]">
-                                    ${getCartTotal().toFixed(2)}
+                                    MAD {getCartTotal().toFixed(2)}
                                 </span>
                             </div>
                         </div>

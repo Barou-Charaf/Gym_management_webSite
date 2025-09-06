@@ -156,9 +156,21 @@ const AdminShopProducts = () => {
                 description: form.description || undefined,
             };
             fd.append('product', new Blob([JSON.stringify(productPayload)], { type: 'application/json' }));
-            if (images.length > 0) {
-                const slots = Math.max(0, 4 - existingPreviews.length);
-                images.slice(0, slots).forEach(file => fd.append('images', file));
+
+            // Handle images for product updates
+            if (editing) {
+                // For updates: send new images if any, or empty array to clear existing
+                if (images.length > 0) {
+                    images.forEach(file => fd.append('images', file));
+                } else {
+                    // Send empty images array to clear existing images
+                    fd.append('images', new Blob([], { type: 'application/octet-stream' }));
+                }
+            } else {
+                // For creation: send new images if any
+                if (images.length > 0) {
+                    images.forEach(file => fd.append('images', file));
+                }
             }
             if (editing) {
                 await adminApi.updateProductMultipart(editing.id, fd);
@@ -252,16 +264,16 @@ const AdminShopProducts = () => {
                     const imageUrl = img0.startsWith('http') ? img0 : (img0 ? `http://localhost:9090${img0.startsWith('/') ? '' : '/'}${img0}` : '');
                     return (
                         <div key={p.id} className="bg-white border rounded-lg overflow-hidden w-[220px] flex-none h-full flex flex-col justify-start">
-                            <div className="w-full bg-gray-100 h-[146px] flex items-center justify-center">
+                            <div className="w-full bg-gray-100 h-[200px] flex items-center justify-center">
                                 {imageUrl ? (
-                                    <img src={imageUrl} alt="product" className="h-full w-full object-cover" onError={(ev) => { ev.currentTarget.onerror = null; ev.currentTarget.src = 'https://via.placeholder.com/240?text=Product'; }} />
+                                    <img src={imageUrl} alt="product" className="h-full w-full object-contain" onError={(ev) => { ev.currentTarget.onerror = null; ev.currentTarget.src = 'https://via.placeholder.com/240?text=Product'; }} />
                                 ) : (
                                     <i className="fas fa-box text-gray-400 text-3xl"></i>
                                 )}
                             </div>
                             <div className="p-4 space-y-2 flex-1 flex flex-col justify-start">
                                 <h3 className="font-medium text-gray-900 truncate" title={p.name}>{p.name}</h3>
-                                <p className="text-gray-700">Price: ${p.price?.toLocaleString?.() ?? p.price}</p>
+                                <p className="text-gray-700">Price: {p.price?.toLocaleString?.() ?? p.price} MAD</p>
                                 <div className="flex items-center justify-between text-sm">
                                     <span className="text-gray-600">Stock: {quantity}</span>
                                     <span className={`px-2 py-0.5 rounded ${stockClass}`}>{stockLabel}</span>
@@ -320,7 +332,7 @@ const AdminShopProducts = () => {
                                     <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Price ($)</label>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Price (MAD)</label>
                                     <input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
                                 </div>
                                 <div>

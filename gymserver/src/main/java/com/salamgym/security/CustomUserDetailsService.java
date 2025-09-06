@@ -4,6 +4,7 @@ import com.salamgym.repository.UserRepository;
 import com.salamgym.entity.User;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
+import java.util.Optional;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
@@ -19,11 +20,25 @@ public class CustomUserDetailsService implements UserDetailsService {
         System.out.println("=== CustomUserDetailsService.loadUserByUsername ===");
         System.out.println("Looking for user with email: " + email);
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> {
-                    System.out.println("User not found in database for email: " + email);
-                    return new UsernameNotFoundException("User not found");
-                });
+        // First try to get a unique user
+        Optional<User> userOpt = userRepository.findByEmail(email);
+        
+        User user;
+        if (userOpt.isPresent()) {
+            user = userOpt.get();
+        } else {
+            // If no unique result, check for duplicates and take the first one
+            java.util.List<User> users = userRepository.findAllByEmail(email);
+            if (users.isEmpty()) {
+                System.out.println("User not found in database for email: " + email);
+                throw new UsernameNotFoundException("User not found");
+            } else if (users.size() > 1) {
+                System.out.println("WARNING: Found " + users.size() + " duplicate users with email: " + email);
+                System.out.println("Taking the first user (ID: " + users.get(0).getId() + ")");
+                // TODO: Clean up duplicates in the future
+            }
+            user = users.get(0);
+        }
 
         System.out.println("User found in database:");
         System.out.println("  - ID: " + user.getId());

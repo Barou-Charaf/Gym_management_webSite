@@ -21,7 +21,10 @@ import java.time.LocalDateTime;
 public class Coach extends User {
 
     private String profilePictureUrl;
+
+    @Column(length = 1000)
     private String bio; // description about himself
+
     private String specialties; // stored as comma-separated text
     private String certifications; // also comma-separated
     private String services; // services offered, comma-separated

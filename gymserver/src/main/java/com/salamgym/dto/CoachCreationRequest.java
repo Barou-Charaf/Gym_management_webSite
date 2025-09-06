@@ -1,6 +1,7 @@
 package com.salamgym.dto;
 
 import lombok.Data;
+import jakarta.validation.constraints.Size;
 
 @Data
 public class CoachCreationRequest {
@@ -8,7 +9,10 @@ public class CoachCreationRequest {
     private String lastName;
     private String email;
     private String phoneNumber;
+
+    @Size(max = 1000, message = "Bio cannot exceed 1000 characters")
     private String bio;
+
     private String specialties;
     private String certifications;
     private String services;

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Star, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { coachApi, announcementApi } from '../services/api';
 import LocationMap from '../components/LocationMap';
 import Header from '../components/Layout/Header';
@@ -11,6 +11,8 @@ const Home = () => {
     const [announcements, setAnnouncements] = useState([]);
     const [announcementsLoading, setAnnouncementsLoading] = useState(true);
     const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
+    const carouselRef = useRef(null);
+    const [isPaused, setIsPaused] = useState(false);
 
     useEffect(() => {
         const fetchTopCoaches = async () => {
@@ -89,6 +91,50 @@ const Home = () => {
             prev === 0 ? announcements.length - 1 : prev - 1
         );
     };
+
+    // Auto-scroll effect for the carousel using requestAnimationFrame for smoother animation
+    useEffect(() => {
+        if (announcements.length === 0 || isPaused) return;
+
+        let animationId;
+        let lastTime = 0;
+        const targetFPS = 60;
+        const frameInterval = 1000 / targetFPS;
+
+        const animate = (currentTime) => {
+            if (carouselRef.current && !isPaused) {
+                if (currentTime - lastTime >= frameInterval) {
+                    const scrollAmount = 1;
+                    carouselRef.current.scrollLeft += scrollAmount;
+
+                    // Check if we've scrolled to the end of the first set (1/3 of total width)
+                    const firstSetWidth = carouselRef.current.scrollWidth / 3;
+                    if (carouselRef.current.scrollLeft >= firstSetWidth) {
+                        // Instantly jump back to the beginning without animation
+                        carouselRef.current.style.scrollBehavior = 'auto';
+                        carouselRef.current.scrollLeft = 0;
+                        // Re-enable smooth scrolling after a brief moment
+                        setTimeout(() => {
+                            if (carouselRef.current) {
+                                carouselRef.current.style.scrollBehavior = 'smooth';
+                            }
+                        }, 10);
+                    }
+                    lastTime = currentTime;
+                }
+            }
+            animationId = requestAnimationFrame(animate);
+        };
+
+        animationId = requestAnimationFrame(animate);
+
+        return () => {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        };
+    }, [announcements, isPaused]);
+
     return (
         <div className="min-h-screen bg-white">
             {/* Header */}
@@ -169,7 +215,7 @@ const Home = () => {
                                         </div>
                                     </div>
                                     <h3 className="text-lg font-bold text-gray-900 mb-2">
-                                        Coach {coach.firstName} {coach.lastName}
+                                        {coach.firstName} {coach.lastName}
                                     </h3>
                                     <div className="flex justify-center items-center mb-3">
                                         <div className="flex space-x-1">
@@ -190,7 +236,7 @@ const Home = () => {
                                     <div className="mt-auto">
                                         <Link
                                             to={`/trainers/${coach.id}`}
-                                            className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d] border-[.08rem] border-transparent hover:border-[#c53445] rounded-lg px-6 py-2 inline-block transition-all duration-200"
+                                            className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d] border-[.08rem] hover:bg-[#c53445] hover:text-white border-[#c53445] rounded-lg px-6 py-2 inline-block transition-all duration-200"
                                         >
                                             View Profile
                                         </Link>
@@ -204,7 +250,7 @@ const Home = () => {
                     <div className="text-center">
                         <Link
                             to="/trainers"
-                            className="bg-white border-[.08rem] border-[#c53445] text-[#c53445] px-8 py-3 rounded-[9rem] text-sm font-semibold hover:bg-gray-50 transition-colors inline-block hover:bg-[#c53445] hover:text-white"
+                            className="bg-white border-[.08rem] border-[#c53445] text-[#c53445] px-8 py-3 rounded-[9rem] text-sm font-semibold hover:bg-[#c53445] transition-colors inline-block hover:bg-[#c53445] hover:text-white"
                         >
                             Discover More Trainers
                         </Link>
@@ -219,6 +265,7 @@ const Home = () => {
                         <h2 className="text-4xl font-bold text-gray-900 mb-4">
                             Latest Announcements
                         </h2>
+
                     </div>
 
                     {announcementsLoading ? (
@@ -226,27 +273,47 @@ const Home = () => {
                             <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
                         </div>
                     ) : announcements.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {announcements.slice(0, 3).map((announcement) => (
-                                <div key={announcement.id} className="bg-white rounded-lg shadow-md p-6 flex flex-col h-full">
-                                    <h3 className="text-xl font-bold text-gray-900 mb-2">
-                                        {announcement.title || 'No Title'}
-                                    </h3>
-                                    <p className="text-[#c53445] text-sm font-medium mb-3">
-                                        {announcement.createdAt
-                                            ? new Date(announcement.createdAt).toLocaleDateString('en-US', {
-                                                day: 'numeric',
-                                                month: 'long',
-                                                year: 'numeric'
-                                            })
-                                            : 'No Date'
-                                        }
-                                    </p>
-                                    <p className="text-gray-700 text-sm leading-relaxed flex-grow line-clamp-4">
-                                        {announcement.content || 'No content available.'}
-                                    </p>
-                                </div>
-                            ))}
+                        <div className="relative overflow-hidden  ">
+                            {/* Carousel Container */}
+                            <div
+                                ref={carouselRef}
+                                className="flex gap-6 overflow-x-auto scrollbar-hide py-4 carousel-smooth"
+                                style={{
+                                    scrollbarWidth: 'none',
+                                    msOverflowStyle: 'none'
+                                }}
+                                onMouseEnter={() => setIsPaused(true)}
+                                onMouseLeave={() => setIsPaused(false)}
+                            >
+                                {/* Duplicate announcements for seamless loop - using 3 sets for smoother transition */}
+                                {[...announcements, ...announcements, ...announcements].map((announcement, index) => (
+                                    <div
+                                        key={`${announcement.id}-${index}`}
+                                        className="rounded-lg shadow-md p-6 flex flex-col h-full min-w-[350px] max-w-[350px] flex-shrink-0 border border-gray-100 carousel-card  bg-[#fdf2f8] bg-opacity-30 "
+                                    >
+                                        <h3 className="text-xl font-bold text-gray-900 mb-2">
+                                            {announcement.title || 'No Title'}
+                                        </h3>
+                                        <p className="text-[#c53445] text-sm font-medium mb-3">
+                                            {announcement.createdAt
+                                                ? new Date(announcement.createdAt).toLocaleDateString('en-US', {
+                                                    day: 'numeric',
+                                                    month: 'long',
+                                                    year: 'numeric'
+                                                })
+                                                : 'No Date'
+                                            }
+                                        </p>
+                                        <p className="text-gray-700 text-sm leading-relaxed flex-grow line-clamp-4">
+                                            {announcement.content || 'No content available.'}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Gradient overlays for smooth edges */}
+                            <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-white to-transparent pointer-events-none z-10"></div>
+                            <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white to-transparent pointer-events-none z-10"></div>
                         </div>
                     ) : (
                         <div className="text-center py-12">
@@ -279,31 +346,15 @@ const Home = () => {
             <footer className="bg-gray-900 text-white py-8">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-col md:flex-row justify-between items-center">
-                        <div className="flex space-x-6 mb-4 md:mb-0">
-                            <Link to="/" className="text-gray-400 hover:text-white">ApexFit</Link>
-                            <Link to="/support" className="text-gray-400 hover:text-white">Support</Link>
-                            <Link to="/legal" className="text-gray-400 hover:text-white">Legal</Link>
-                        </div>
+                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
                         <div className="flex space-x-4">
-                            <a href="#" className="text-gray-400 hover:text-white">
+                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
                                 <span className="sr-only">Facebook</span>
-                                <div className="w-6 h-6 bg-gray-400 rounded"></div>
+                                <i className="fab fa-facebook text-2xl"></i>
                             </a>
-                            <a href="#" className="text-gray-400 hover:text-white">
-                                <span className="sr-only">Twitter</span>
-                                <div className="w-6 h-6 bg-gray-400 rounded"></div>
-                            </a>
-                            <a href="#" className="text-gray-400 hover:text-white">
+                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
                                 <span className="sr-only">Instagram</span>
-                                <div className="w-6 h-6 bg-gray-400 rounded"></div>
-                            </a>
-                            <a href="#" className="text-gray-400 hover:text-white">
-                                <span className="sr-only">LinkedIn</span>
-                                <div className="w-6 h-6 bg-gray-400 rounded"></div>
-                            </a>
-                            <a href="#" className="text-gray-400 hover:text-white">
-                                <span className="sr-only">YouTube</span>
-                                <div className="w-6 h-6 bg-gray-400 rounded"></div>
+                                <i className="fab fa-instagram text-2xl"></i>
                             </a>
                         </div>
                     </div>

@@ -65,6 +65,10 @@ export const adminApi = {
 
     // Gym Management
     getGyms: () => api.get('/gyms'),
+    getGymById: (id) => api.get(`/gyms/${id}`),
+    createGym: (gymData) => api.post('/gyms', gymData),
+    updateGym: (id, gymData) => api.put(`/gyms/${id}`, gymData),
+    deleteGym: (id) => api.delete(`/gyms/${id}`),
 
     // Product Management
     getProducts: (params) => api.get('/products', { params }),

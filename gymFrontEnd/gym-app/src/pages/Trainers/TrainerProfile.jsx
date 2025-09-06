@@ -104,6 +104,21 @@ const TrainerProfile = () => {
             setShowLoginModal(true);
             return;
         }
+
+        // If updating existing review, populate form with current data
+        if (myReview) {
+            setReviewForm({
+                rating: myReview.rating,
+                comment: myReview.comment
+            });
+        } else {
+            // Reset form for new review
+            setReviewForm({
+                rating: 5,
+                comment: ''
+            });
+        }
+
         setShowReviewModal(true);
     };
 
@@ -269,9 +284,9 @@ const TrainerProfile = () => {
                         </div>
 
                         {/* Trainer Info */}
-                        <div className="w-full lg:w-2/3 space-y-6">
+                        <div className="w-full flex flex-col  lg:w-2/3 space-y-10 border rounded-lg translate-y-5 py-10 px-5">
                             {/* Name and Rating */}
-                            <div>
+                            <div className='translate-y-[4.5rem]' >
                                 <h1 className="text-4xl font-bold text-gray-900 mb-2">
                                     Coach {coach.firstName} {coach.lastName}
                                 </h1>
@@ -289,21 +304,20 @@ const TrainerProfile = () => {
 
                             {/* Tagline */}
                             <p className="text-xl text-gray-700 leading-relaxed">
-                                {coach.bio || `Empowering your fitness journey with personalized ${coach.specialties?.toLowerCase() || 'training'} and conditioning.`}
                             </p>
 
                             {/* Action Buttons */}
-                            <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                            <div className="flex flex-col sm:flex-row gap-4 pt-4 justify-end">
                                 <button
                                     onClick={handleBookingClick}
-                                    className="flex items-center justify-center space-x-2 bg-[#c53445] text-white px-8 py-3 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
+                                    className="flex items-center text-sm justify-center space-x-2 bg-[#c53445] text-white px-8 py-3 rounded-full font-medium hover:bg-[#b02e3d] transition-colors"
                                 >
                                     <Calendar className="h-5 w-5" />
                                     <span>Book Session</span>
                                 </button>
                                 <button
                                     onClick={handleChatClick}
-                                    className="flex items-center justify-center space-x-2 bg-gray-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-gray-700 transition-colors"
+                                    className="flex items-center justify-center space-x-2 bg-gray-500 text-sm text-white px-8 py-3 rounded-full font-medium hover:bg-gray-600 transition-colors"
                                 >
                                     <MessageCircle className="h-5 w-5" />
                                     <span>Chat</span>
@@ -315,9 +329,9 @@ const TrainerProfile = () => {
             </section>
 
             {/* About Section */}
-            <section className="py-16 bg-gray-50">
+            <section className="pt-6">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                    <div className="space-y-10">
                         {/* About */}
                         <div>
                             <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -336,7 +350,7 @@ const TrainerProfile = () => {
                                     coach.specialties.split(',').map((specialty, index) => (
                                         <span
                                             key={index}
-                                            className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm font-medium"
+                                            className="px-8 py-2 bg-gray-100 text-gray-800 rounded-full  text-sm font-medium border"
                                         >
                                             {specialty.trim()}
                                         </span>
@@ -356,12 +370,12 @@ const TrainerProfile = () => {
             <section className="py-16 bg-white">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h2 className="text-2xl font-bold text-gray-900 mb-6">Certifications</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-4">
                         {coach.certifications ? (
                             coach.certifications.split(',').map((cert, index) => (
-                                <div key={index} className="flex items-center space-x-3">
-                                    <div className="w-2 h-2 bg-[#c53445] rounded-full"></div>
-                                    <span className="text-gray-700">{cert.trim()}</span>
+                                <div key={index} className="flex items-center space-x-3 pl-10  flex flex-row items-center">
+                                    <div className="w-4 h-1 bg-[#c53445] rounded-full"></div>
+                                    <span className="text-gray-700 -translate-y-[.15rem]">{cert.trim()}</span>
                                 </div>
                             ))
                         ) : (
@@ -384,50 +398,52 @@ const TrainerProfile = () => {
                             className="flex items-center space-x-2 bg-[#c53445] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
                         >
                             <Star className="h-4 w-4" />
-                            <span>Add Review</span>
+                            <span>{myReview ? 'Update Review' : 'Add Review'}</span>
                         </button>
                     </div>
 
-                    {console.log('Rendering reviews, count:', reviews.length)}
                     {reviews.length > 0 ? (
-                        <div className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {reviews.map((review) => (
-                                <div key={review.id} className="bg-white p-6 rounded-lg shadow-sm">
-                                    <div className="flex items-start justify-between mb-4">
-                                        <div className="flex items-center space-x-3">
-                                            <div className="w-10 h-10 bg-gray-300 rounded-full overflow-hidden flex items-center justify-center">
-                                                {review.reviewer?.profilePictureUrl ? (
-                                                    <img
-                                                        src={getImageUrl(review.reviewer.profilePictureUrl)}
-                                                        alt={`${review.reviewer.firstName} ${review.reviewer.lastName}`}
-                                                        className="w-full h-full object-cover"
-                                                        onError={(e) => {
-                                                            e.target.style.display = 'none';
-                                                            e.target.nextSibling.style.display = 'flex';
-                                                        }}
-                                                    />
-                                                ) : null}
-                                                <div
-                                                    className="hidden w-full h-full items-center justify-center text-gray-600 text-sm font-bold"
-                                                    style={{ display: review.reviewer?.profilePictureUrl ? 'none' : 'flex' }}
-                                                >
-                                                    {review.reviewer?.firstName?.[0]}{review.reviewer?.lastName?.[0]}
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <h4 className="font-medium text-gray-900">
-                                                    {review.reviewer?.firstName} {review.reviewer?.lastName}
-                                                </h4>
-                                                <div className="flex items-center space-x-1">
-                                                    {renderStars(review.rating)}
-                                                </div>
+                                <div key={review.id} className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                                    {/* Reviewer Profile and Info */}
+                                    <div className="flex items-start space-x-4 mb-4">
+                                        <div className="w-12 h-12 bg-gray-300 rounded-full overflow-hidden flex-shrink-0">
+                                            {review.reviewer?.profilePictureUrl ? (
+                                                <img
+                                                    src={getImageUrl(review.reviewer.profilePictureUrl)}
+                                                    alt={`${review.reviewer.firstName} ${review.reviewer.lastName}`}
+                                                    className="w-full h-full object-cover"
+                                                    onError={(e) => {
+                                                        e.target.style.display = 'none';
+                                                        e.target.nextSibling.style.display = 'flex';
+                                                    }}
+                                                />
+                                            ) : null}
+                                            <div
+                                                className="hidden w-full h-full items-center justify-center text-gray-600 text-sm font-bold"
+                                                style={{ display: review.reviewer?.profilePictureUrl ? 'none' : 'flex' }}
+                                            >
+                                                {review.reviewer?.firstName?.[0]}{review.reviewer?.lastName?.[0]}
                                             </div>
                                         </div>
-                                        <span className="text-sm text-gray-500">
-                                            {formatDate(review.createdAt)}
-                                        </span>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="font-semibold text-gray-900 text-sm">
+                                                {review.reviewer?.firstName} {review.reviewer?.lastName}
+                                            </h4>
+                                            <p className="text-gray-500 text-xs">
+                                                {formatDate(review.createdAt)}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <p className="text-gray-700">{review.comment}</p>
+
+                                    {/* Star Rating */}
+                                    <div className="flex items-center space-x-1 mb-3">
+                                        {renderStars(review.rating)}
+                                    </div>
+
+                                    {/* Review Text */}
+                                    <p className="text-gray-700 text-sm leading-relaxed">{review.comment}</p>
                                 </div>
                             ))}
                         </div>

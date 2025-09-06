@@ -330,7 +330,7 @@ const AdminReports = () => {
                                         {order.orderItems?.length || 0} items
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        ${typeof order.totalAmount === 'number' ? order.totalAmount.toFixed(2) : order.totalAmount}
+                                        MAD {typeof order.totalAmount === 'number' ? order.totalAmount.toFixed(2) : order.totalAmount}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
@@ -501,11 +501,11 @@ const AdminReports = () => {
                                                         {item.product?.name || 'Product Name Unavailable'}
                                                     </p>
                                                     <p className="text-sm text-gray-600">Qty: {item.quantity}</p>
-                                                    <p className="text-xs text-gray-500">Unit Price: ${typeof item.unitPrice === 'number' ? item.unitPrice.toFixed(2) : item.unitPrice}</p>
+                                                    <p className="text-xs text-gray-500">Unit Price: MAD {typeof item.unitPrice === 'number' ? item.unitPrice.toFixed(2) : item.unitPrice}</p>
                                                 </div>
                                             </div>
                                             <div className="text-right">
-                                                <p className="font-medium text-gray-900">${typeof item.totalPrice === 'number' ? item.totalPrice.toFixed(2) : item.totalPrice}</p>
+                                                <p className="font-medium text-gray-900">MAD {typeof item.totalPrice === 'number' ? item.totalPrice.toFixed(2) : item.totalPrice}</p>
                                                 <p className="text-sm text-gray-600">Total</p>
                                             </div>
                                         </div>
@@ -518,7 +518,7 @@ const AdminReports = () => {
                                 <div className="flex justify-between items-center">
                                     <span className="text-lg font-semibold text-gray-900">Total:</span>
                                     <span className="text-xl font-bold text-[#c53445]">
-                                        ${typeof selectedOrder.totalAmount === 'number' ? selectedOrder.totalAmount.toFixed(2) : selectedOrder.totalAmount}
+                                        MAD {typeof selectedOrder.totalAmount === 'number' ? selectedOrder.totalAmount.toFixed(2) : selectedOrder.totalAmount}
                                     </span>
                                 </div>
                                 <div className="mt-2 text-sm text-gray-600">

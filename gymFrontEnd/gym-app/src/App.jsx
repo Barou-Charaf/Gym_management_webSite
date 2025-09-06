@@ -12,6 +12,8 @@ import Home from './pages/Home';
 import Trainers from './pages/Trainers';
 import TrainerProfile from './pages/Trainers/TrainerProfile';
 import Login from './pages/Auth/Login';
+import ResetPassword from './pages/Auth/ResetPassword';
+import Signup from './pages/Auth/Signup';
 import Products from './pages/Shop/Products';
 import ProductDetail from './pages/Shop/ProductDetail';
 import Equipment from './pages/Equipment/Equipment';
@@ -40,6 +42,7 @@ import AdminReports from './pages/Dashboard/AdminReports';
 import AdminSettings from './pages/Dashboard/AdminSettings';
 import AdminCheckInClients from './pages/Dashboard/AdminCheckInClients';
 import AdminNotifications from './pages/Dashboard/AdminNotifications';
+import AdminGymManagement from './pages/Dashboard/AdminGymManagement';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -68,6 +71,8 @@ function App() {
                 <Route path="/products/:productId" element={<ProductDetail />} />
                 <Route path="/trainers" element={<Trainers />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/resetpass" element={<ResetPassword />} />
+                <Route path="/signup" element={<Signup />} />
                 <Route path="/register" element={<div className="p-8 text-center"><h1 className="text-2xl font-bold">Register Page - Coming Soon</h1></div>} />
                 <Route path="/trainers/:trainerId" element={<TrainerProfile />} />
 
@@ -109,6 +114,7 @@ function App() {
                   <Route path="manage-coaches" element={<AdminManageCoaches />} />
                   <Route path="announcements" element={<AdminAnnouncements />} />
                   <Route path="equipment" element={<AdminEquipment />} />
+                  <Route path="manage-gyms" element={<AdminGymManagement />} />
                   <Route path="shop-products" element={<AdminShopProducts />} />
                   <Route path="bookings" element={<AdminBookingsOverview />} />
                   <Route path="reports" element={<AdminReports />} />

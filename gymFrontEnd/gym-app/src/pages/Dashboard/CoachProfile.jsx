@@ -302,14 +302,22 @@ const CoachProfile = () => {
 
                 <div className="space-y-6">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Bio <span className="text-sm text-gray-500">({profileData.bio?.length || 0}/1000 characters)</span>
+                        </label>
                         <textarea
                             value={profileData.bio}
                             onChange={(e) => handleInputChange('bio', e.target.value)}
+                            maxLength={1000}
                             rows={4}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-none"
                             placeholder="Tell clients about yourself and your coaching philosophy..."
                         />
+                        {profileData.bio && profileData.bio.length > 900 && (
+                            <p className={`text-sm mt-1 ${profileData.bio.length >= 1000 ? 'text-red-500' : 'text-yellow-600'}`}>
+                                {1000 - profileData.bio.length} characters remaining
+                            </p>
+                        )}
                     </div>
 
                     <div>

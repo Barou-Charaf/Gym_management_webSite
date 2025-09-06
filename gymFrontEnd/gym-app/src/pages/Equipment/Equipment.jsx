@@ -291,20 +291,19 @@ const Equipment = () => {
             </div>
 
             {/* Footer */}
-            <footer className="bg-white border-t py-8">
+            <footer className="bg-gray-900 text-white py-8">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-col md:flex-row justify-between items-center">
-                        <div className="flex space-x-6 mb-4 md:mb-0">
-                            <Link to="/" className="text-gray-600 hover:text-[#c53445]">ApexFit</Link>
-                            <Link to="/support" className="text-gray-600 hover:text-[#c53445]">Support</Link>
-                            <Link to="/legal" className="text-gray-600 hover:text-[#c53445]">Legal</Link>
-                        </div>
+                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
                         <div className="flex space-x-4">
-                            <i className="fab fa-facebook h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer"></i>
-                            <i className="fab fa-twitter h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer"></i>
-                            <i className="fab fa-instagram h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer"></i>
-                            <i className="fab fa-linkedin h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer"></i>
-                            <i className="fab fa-youtube h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer"></i>
+                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Facebook</span>
+                                <i className="fab fa-facebook text-2xl"></i>
+                            </a>
+                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Instagram</span>
+                                <i className="fab fa-instagram text-2xl"></i>
+                            </a>
                         </div>
                     </div>
                 </div>

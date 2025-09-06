@@ -1,0 +1,153 @@
+@startuml Client_UseCases
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam actorStyle awesome
+skinparam usecaseStyle rectangle
+skinparam usecase {
+    BackgroundColor #E8F4FD
+    BorderColor #2E86AB
+    FontSize 12
+}
+skinparam actor {
+    BackgroundColor #F0F8FF
+    BorderColor #4682B4
+    FontSize 14
+}
+
+title Client Use Cases - Gym Management System
+
+actor "Client" as Client #lightgreen
+
+package "Gym Management System" {
+    
+    ' Profile Management
+    usecase "View Profile" as UC1
+    usecase "Update Profile" as UC2
+    usecase "Change Password" as UC3
+    usecase "Upload Profile Picture" as UC4
+    
+    ' Membership Management
+    usecase "View Membership Details" as UC5
+    usecase "View Membership History" as UC6
+    usecase "Check Membership Status" as UC7
+    
+    ' Booking Management
+    usecase "View Available Coaches" as UC8
+    usecase "Book Training Session" as UC9
+    usecase "View My Bookings" as UC10
+    usecase "Cancel Booking" as UC11
+    usecase "Reschedule Booking" as UC12
+    usecase "View Booking History" as UC13
+    
+    ' Chat & Communication
+    usecase "Start Chat with Coach" as UC14
+    usecase "Send Message to Coach" as UC15
+    usecase "View Chat History" as UC16
+    usecase "Mark Messages as Read" as UC17
+    
+    ' Reviews & Ratings
+    usecase "Rate Coach" as UC18
+    usecase "Write Review for Coach" as UC19
+    usecase "Update Review" as UC20
+    usecase "View My Reviews" as UC21
+    
+    ' Gym Services
+    usecase "Check In to Gym" as UC22
+    usecase "View Attendance History" as UC23
+    usecase "View Equipment Catalog" as UC24
+    usecase "View Announcements" as UC25
+    
+    ' E-commerce (as Buyer)
+    usecase "Browse Shop Products" as UC26
+    usecase "Add Product to Cart" as UC27
+    usecase "View Shopping Cart" as UC28
+    usecase "Place Order" as UC29
+    usecase "View Order History" as UC30
+    
+    ' Notifications
+    usecase "View Notifications" as UC31
+    usecase "Mark Notification as Read" as UC32
+    
+    ' Client relationships
+    Client --> UC1
+    Client --> UC2
+    Client --> UC3
+    Client --> UC4
+    Client --> UC5
+    Client --> UC6
+    Client --> UC7
+    Client --> UC8
+    Client --> UC9
+    Client --> UC10
+    Client --> UC11
+    Client --> UC12
+    Client --> UC13
+    Client --> UC14
+    Client --> UC15
+    Client --> UC16
+    Client --> UC17
+    Client --> UC18
+    Client --> UC19
+    Client --> UC20
+    Client --> UC21
+    Client --> UC22
+    Client --> UC23
+    Client --> UC24
+    Client --> UC25
+    Client --> UC26
+    Client --> UC27
+    Client --> UC28
+    Client --> UC29
+    Client --> UC30
+    Client --> UC31
+    Client --> UC32
+    
+    ' Include relationships
+    UC2 ..> UC1 : <<include>>
+    UC4 ..> UC2 : <<include>>
+    UC6 ..> UC5 : <<include>>
+    UC8 ..> UC5 : <<include>>
+    UC9 ..> UC8 : <<include>>
+    UC10 ..> UC9 : <<include>>
+    UC11 ..> UC10 : <<include>>
+    UC12 ..> UC10 : <<include>>
+    UC13 ..> UC10 : <<include>>
+    UC14 ..> UC8 : <<include>>
+    UC15 ..> UC14 : <<include>>
+    UC16 ..> UC14 : <<include>>
+    UC17 ..> UC15 : <<include>>
+    UC18 ..> UC9 : <<include>>
+    UC19 ..> UC18 : <<include>>
+    UC20 ..> UC19 : <<include>>
+    UC21 ..> UC19 : <<include>>
+    UC22 ..> UC7 : <<include>>
+    UC23 ..> UC22 : <<include>>
+    UC27 ..> UC26 : <<include>>
+    UC28 ..> UC27 : <<include>>
+    UC29 ..> UC28 : <<include>>
+    UC30 ..> UC29 : <<include>>
+    UC32 ..> UC31 : <<include>>
+    
+    ' Extend relationships
+    UC11 ..> UC9 : <<extend>>
+    UC12 ..> UC9 : <<extend>>
+    UC20 ..> UC18 : <<extend>>
+    
+    ' Notes
+    note right of UC9 : "Client can book training sessions\nwith available coaches"
+    note right of UC14 : "Real-time chat with assigned coach\nusing WebSocket technology"
+    note right of UC18 : "Client can rate and review coaches\nafter training sessions"
+    note right of UC22 : "Client can check in to gym\nusing remaining check-ins"
+    note right of UC26 : "Client can also shop as a buyer\nwithout separate account"
+    
+    ' System boundaries
+    note top of UC1 : "Profile Management"
+    note top of UC8 : "Booking & Training"
+    note top of UC14 : "Communication"
+    note top of UC18 : "Reviews & Ratings"
+    note top of UC22 : "Gym Services"
+    note top of UC26 : "E-commerce"
+    
+}
+
+@enduml

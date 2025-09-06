@@ -337,7 +337,7 @@ const ClientProfile = () => {
                             <p className="text-gray-500 text-sm">{membershipStatus.text}</p>
                             {profile?.membership?.price && (
                                 <p className="text-sm text-gray-600">
-                                    Price: ${profile.membership.price}
+                                    Price: MAD {profile.membership.price}
                                 </p>
                             )}
                         </div>

@@ -156,7 +156,7 @@ const AdminNotifications = () => {
                 {filteredNotifications.map((n) => (
                     <div
                         key={n.id}
-                        className={`rounded-lg shadow-sm p-6 transition-all duration-200 ${n.readFlag ? 'bg-white border-gray-200 border' : 'bg-blue-50 border-blue-200 ring-1 ring-[#c53445]'}`}
+                        className={`rounded-lg shadow-sm p-6 transition-all duration-200 ${n.readFlag ? 'bg-white border-gray-200 border' : 'bg-[#fdf2f8] border-blue-200 ring-1 ring-[#c53445]'}`}
                     >
                         <div className="flex items-start space-x-4">
                             <div className="flex-shrink-0">

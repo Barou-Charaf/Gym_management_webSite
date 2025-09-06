@@ -286,6 +286,24 @@ const Trainers = () => {
                     )}
                 </div>
             </section>
+            {/* Footer */}
+            <footer className="bg-gray-900 text-white py-8">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex flex-col md:flex-row justify-between items-center">
+                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
+                        <div className="flex space-x-4">
+                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Facebook</span>
+                                <i className="fab fa-facebook text-2xl"></i>
+                            </a>
+                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Instagram</span>
+                                <i className="fab fa-instagram text-2xl"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
         </div>
     );
 };

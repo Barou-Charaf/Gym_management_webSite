@@ -40,7 +40,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // public: auth endpoints + static resources
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/signup/request").permitAll() // Allow signup request creation only
                         .requestMatchers("/uploads/**", "/favicon.ico", "/error", "/webjars/**").permitAll()
+                        .requestMatchers("/ws/**").permitAll() // Allow WebSocket endpoints
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // public GET endpoints for coaches (list, search, get by id)

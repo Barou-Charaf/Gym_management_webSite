@@ -28,4 +28,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     @Query("SELECT m FROM ChatMessage m WHERE m.coach.id = :coachId")
     List<ChatMessage> findByCoachId(@Param("coachId") Long coachId);
+
+    // Delete methods for cascade deletion
+    void deleteByCoach_Id(Long coachId);
 }

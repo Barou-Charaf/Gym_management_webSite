@@ -116,7 +116,7 @@ const Login = () => {
                         {/* Forgot Password Link */}
                         <div className="text-right">
                             <Link
-                                to="/forgot-password"
+                                to="/resetpass"
                                 className="text-sm text-[#c53445] hover:text-[#b02e3d] transition-colors"
                             >
                                 Forgot Password?
@@ -138,7 +138,7 @@ const Login = () => {
                         <p className="text-sm text-gray-600">
                             Don't have an account?{' '}
                             <Link
-                                to="/register"
+                                to="/signup"
                                 className="text-[#c53445] hover:text-[#b02e3d] font-medium transition-colors"
                             >
                                 Sign up

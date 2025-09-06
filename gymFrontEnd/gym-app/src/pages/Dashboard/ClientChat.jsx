@@ -35,12 +35,20 @@ const ClientChat = () => {
 
     // WebSocket message handler
     const handleWebSocketMessage = useCallback((newMessage) => {
-        console.log('📨 Received new message:', newMessage);
+        console.log('📨 Client received new WebSocket message:', newMessage);
 
         // Add new message to current conversation if it matches
         if (selectedChat && selectedChat.coachId === newMessage.coachId) {
             console.log('✅ Adding WebSocket message to current conversation');
-            setMessages(prev => [...prev, newMessage]);
+            setMessages(prev => {
+                // Avoid duplicates by checking if message already exists
+                const exists = prev.some(msg => msg.id === newMessage.id);
+                if (exists) {
+                    console.log('⚠️ Message already exists, skipping duplicate');
+                    return prev;
+                }
+                return [...prev, newMessage];
+            });
         }
 
         // Update conversations list with new message
@@ -76,45 +84,70 @@ const ClientChat = () => {
 
         // Mark message as read if it's from coach and we're viewing the conversation
         if (!newMessage.fromClient && !newMessage.readFlag && selectedChat && selectedChat.coachId === newMessage.coachId) {
-            chatApi.markAsRead(newMessage.id).catch(error => {
-                console.error('❌ Error marking message as read:', error);
-            });
+            setTimeout(() => {
+                chatApi.markAsRead(newMessage.id).catch(error => {
+                    console.error('❌ Error marking message as read:', error);
+                });
+            }, 100); // Small delay to ensure message is processed
         }
     }, [selectedChat]);
 
     // Initialize WebSocket connection
     useEffect(() => {
         console.log('🔌 Client WebSocket useEffect triggered, user:', user);
-        if (user?.token) {
+        if (user?.token && user?.email) {
             console.log('🚀 Connecting client to WebSocket with token...');
-            websocketService.connect(
-                user.token,
-                () => {
-                    console.log('✅ Client WebSocket connected successfully');
-                    setWsConnected(true);
 
-                    // Subscribe to chat messages
-                    websocketService.subscribeToChat(user.email, handleWebSocketMessage);
-                },
-                (error) => {
-                    console.error('❌ WebSocket connection failed:', error);
+            const connectWithRetry = () => {
+                websocketService.connect(
+                    user.token,
+                    () => {
+                        console.log('✅ Client WebSocket connected successfully');
+                        setWsConnected(true);
+
+                        // Subscribe to chat messages with a small delay to ensure connection is stable
+                        setTimeout(() => {
+                            console.log('📡 Subscribing to chat messages for:', user.email);
+                            websocketService.subscribeToChat(user.email, handleWebSocketMessage);
+                        }, 500);
+                    },
+                    (error) => {
+                        console.error('❌ WebSocket connection failed:', error);
+                        setWsConnected(false);
+                        toast.error('Chat connection failed. Messages may not be real-time.');
+                    }
+                );
+            };
+
+            // Initial connection
+            connectWithRetry();
+
+            // Set up periodic connection check
+            const connectionCheck = setInterval(() => {
+                if (!websocketService.isConnected()) {
+                    console.log('🔄 WebSocket disconnected, attempting to reconnect...');
                     setWsConnected(false);
-                    toast.error('Chat connection failed. Messages may not be real-time.');
+                    connectWithRetry();
                 }
-            );
+            }, 30000); // Check every 30 seconds
+
+            return () => {
+                clearInterval(connectionCheck);
+            };
         }
 
         return () => {
             console.log('🔌 Disconnecting WebSocket...');
             websocketService.disconnect();
+            setWsConnected(false);
         };
-    }, [user, handleWebSocketMessage]);
+    }, [user?.token, user?.email, handleWebSocketMessage]);
 
     // Load conversations
     const loadConversations = async () => {
         try {
             setLoading(true);
-            console.log('Loading client conversations...');
+            console.log('🔄 Loading client conversations...');
 
             // Get client ID if not available
             if (!clientId) {
@@ -339,7 +372,34 @@ const ClientChat = () => {
 
             console.log('Client send message response:', response.data);
 
-            // Clear the message input - the message will be added via WebSocket
+            // Add message to local state immediately (fallback if WebSocket is slow/failing)
+            const sentMessage = response.data;
+            if (sentMessage) {
+                setMessages(prev => {
+                    // Check if message already exists (to avoid duplicates from WebSocket)
+                    const exists = prev.some(msg => msg.id === sentMessage.id);
+                    if (!exists) {
+                        // Sort messages by creation time for proper order
+                        const newMessages = [...prev, sentMessage];
+                        return newMessages.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+                    }
+                    return prev;
+                });
+
+                // Update conversation list immediately
+                setConversations(prev => prev.map(conv => {
+                    if (conv.coachId === selectedChat.coachId) {
+                        return {
+                            ...conv,
+                            lastMessage: sentMessage.content,
+                            lastMessageTime: sentMessage.createdAt
+                        };
+                    }
+                    return conv;
+                }));
+            }
+
+            // Clear the message input
             setMessage('');
 
             console.log('Client message sent successfully');

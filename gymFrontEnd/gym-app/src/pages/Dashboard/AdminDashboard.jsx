@@ -14,6 +14,7 @@ const AdminDashboard = () => {
         if (path.includes('/admin-dashboard/manage-coaches')) return 'manage-coaches';
         if (path.includes('/admin-dashboard/announcements')) return 'announcements';
         if (path.includes('/admin-dashboard/equipment')) return 'equipment';
+        if (path.includes('/admin-dashboard/manage-gyms')) return 'manage-gyms';
         if (path.includes('/admin-dashboard/shop-products')) return 'shop-products';
         if (path.includes('/admin-dashboard/bookings')) return 'bookings';
         if (path.includes('/admin-dashboard/reports')) return 'reports';
@@ -63,6 +64,14 @@ const AdminDashboard = () => {
             path: '/admin-dashboard/equipment',
             color: 'text-red-600',
             bgColor: 'bg-red-100'
+        },
+        {
+            id: 'manage-gyms',
+            name: 'Manage Gyms',
+            icon: 'fas fa-building',
+            path: '/admin-dashboard/manage-gyms',
+            color: 'text-indigo-600',
+            bgColor: 'bg-indigo-100'
         },
         {
             id: 'shop-products',
@@ -123,9 +132,34 @@ const AdminDashboard = () => {
         let mounted = true;
         const loadUnread = async () => {
             try {
+                console.log('Fetching unread notifications count...');
                 const res = await notificationApi.getUnreadCount();
-                if (mounted) setUnreadCount(Number(res.data || 0));
-            } catch (_) { }
+                console.log('Full response:', res);
+                console.log('Response data:', res.data);
+                console.log('Response data type:', typeof res.data);
+                console.log('Response data keys:', Object.keys(res.data || {}));
+
+                if (mounted) {
+                    // Backend returns {unreadCount: 1} directly
+                    let count = 0;
+
+                    console.log('Response structure:', JSON.stringify(res, null, 2));
+
+                    // Since backend returns {unreadCount: 1}, access it directly
+                    if (res && res.unreadCount !== undefined) {
+                        count = Number(res.unreadCount);
+                    } else if (res && res.data && res.data.unreadCount !== undefined) {
+                        count = Number(res.data.unreadCount);
+                    }
+
+                    console.log('Final extracted count:', count);
+                    console.log('Setting unread count to:', count);
+                    setUnreadCount(count);
+                }
+            } catch (error) {
+                console.error('Error fetching unread notifications count:', error);
+                if (mounted) setUnreadCount(0);
+            }
         };
         loadUnread();
         // Refresh more frequently to stay in sync
@@ -181,7 +215,16 @@ const AdminDashboard = () => {
                                                 }`}
                                             title={!sidebarOpen ? item.name : ''}
                                         >
-                                            <i className={`${item.icon} w-5 h-5 ${activeTab === item.id ? item.color : 'group-hover:' + item.color}`}></i>
+                                            <div className="relative">
+                                                <i className={`${item.icon} w-5 h-5 ${activeTab === item.id ? item.color : 'group-hover:' + item.color}`}></i>
+                                                {/* Notification badge for notifications item */}
+                                                {item.id === 'notifications' && unreadCount > 0 && (
+                                                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold">
+                                                        {unreadCount > 99 ? '99+' : unreadCount}
+                                                    </span>
+                                                )}
+
+                                            </div>
                                             <span className="font-medium">{item.name}</span>
                                         </Link>
                                     </li>
@@ -194,28 +237,8 @@ const AdminDashboard = () => {
                 {/* Main Content */}
                 <div className="flex-1 flex flex-col">
                     {/* Welcome Section */}
-                    <div className="bg-white shadow-sm border-b px-6 py-4">
-                        <div className="flex items-center justify-between">
-                            <h1 className="text-xl font-bold text-gray-900">Admin Dashboard</h1>
-                            <div className="flex items-center space-x-4">
-                                <Link to="/admin-dashboard/notifications" className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors">
-                                    <i className="fas fa-bell text-gray-600"></i>
-                                    {unreadCount > 0 && (
-                                        <span className="absolute -top-1 -right-1 bg-[#c53445] text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
-                                            {unreadCount}
-                                        </span>
-                                    )}
-                                </Link>
-                                {/* Logout Button */}
-                                <button
-                                    onClick={handleLogout}
-                                    className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-red-600 hover:text-red-700"
-                                    title="Logout"
-                                >
-                                    <i className="fas fa-sign-out-alt text-lg"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <div className="bg-white bg-opacity-0 px-10 py-4">
+
                     </div>
 
                     {/* Page Content */}

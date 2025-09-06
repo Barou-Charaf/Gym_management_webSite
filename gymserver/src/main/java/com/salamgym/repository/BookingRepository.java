@@ -40,4 +40,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByCoach_IdAndStatusAndServiceDateTimeBetween(Long coachId, String status, LocalDateTime from,
             LocalDateTime to);
+
+    // Delete methods for cascade deletion
+    void deleteByCoach_Id(Long coachId);
 }

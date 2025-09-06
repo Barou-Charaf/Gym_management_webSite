@@ -1,0 +1,173 @@
+@startuml Coach_UseCases
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam actorStyle awesome
+skinparam usecaseStyle rectangle
+skinparam usecase {
+    BackgroundColor #E8F4FD
+    BorderColor #2E86AB
+    FontSize 12
+}
+skinparam actor {
+    BackgroundColor #F0F8FF
+    BorderColor #4682B4
+    FontSize 14
+}
+
+title Coach Use Cases - Gym Management System
+
+actor "Coach" as Coach #orange
+
+package "Gym Management System" {
+    
+    ' Profile Management
+    usecase "View Profile" as UC1
+    usecase "Update Profile" as UC2
+    usecase "Change Password" as UC3
+    usecase "Upload Profile Picture" as UC4
+    usecase "Update Bio" as UC5
+    usecase "Update Specialties" as UC6
+    usecase "Update Certifications" as UC7
+    usecase "Update Services" as UC8
+    usecase "Toggle Accept New Clients" as UC9
+    usecase "Toggle Active Status" as UC10
+    
+    ' Booking Management
+    usecase "View Booking Requests" as UC11
+    usecase "Accept Booking" as UC12
+    usecase "Reject Booking" as UC13
+    usecase "View My Bookings" as UC14
+    usecase "View Booking History" as UC15
+    usecase "Add Coach Notes" as UC16
+    usecase "Set Rejection Reason" as UC17
+    
+    ' Chat & Communication
+    usecase "View Chat Conversations" as UC18
+    usecase "Send Message to Client" as UC19
+    usecase "View Chat History" as UC20
+    usecase "Mark Messages as Read" as UC21
+    usecase "Start New Chat" as UC22
+    
+    ' Reviews & Ratings
+    usecase "View My Reviews" as UC23
+    usecase "View Average Rating" as UC24
+    usecase "View Total Ratings" as UC25
+    usecase "Respond to Reviews" as UC26
+    
+    ' Client Management
+    usecase "View My Clients" as UC27
+    usecase "View Client Profiles" as UC28
+    usecase "View Client Progress" as UC29
+    
+    ' Gym Services
+    usecase "View Equipment Catalog" as UC30
+    usecase "View Announcements" as UC31
+    usecase "Check Gym Schedule" as UC32
+    
+    ' Notifications
+    usecase "View Notifications" as UC33
+    usecase "Mark Notification as Read" as UC34
+    
+    ' Reports & Analytics
+    usecase "View Booking Statistics" as UC35
+    usecase "View Client Statistics" as UC36
+    usecase "View Rating Statistics" as UC37
+    
+    ' Coach relationships
+    Coach --> UC1
+    Coach --> UC2
+    Coach --> UC3
+    Coach --> UC4
+    Coach --> UC5
+    Coach --> UC6
+    Coach --> UC7
+    Coach --> UC8
+    Coach --> UC9
+    Coach --> UC10
+    Coach --> UC11
+    Coach --> UC12
+    Coach --> UC13
+    Coach --> UC14
+    Coach --> UC15
+    Coach --> UC16
+    Coach --> UC17
+    Coach --> UC18
+    Coach --> UC19
+    Coach --> UC20
+    Coach --> UC21
+    Coach --> UC22
+    Coach --> UC23
+    Coach --> UC24
+    Coach --> UC25
+    Coach --> UC26
+    Coach --> UC27
+    Coach --> UC28
+    Coach --> UC29
+    Coach --> UC30
+    Coach --> UC31
+    Coach --> UC32
+    Coach --> UC33
+    Coach --> UC34
+    Coach --> UC35
+    Coach --> UC36
+    Coach --> UC37
+    
+    ' Include relationships
+    UC2 ..> UC1 : <<include>>
+    UC4 ..> UC2 : <<include>>
+    UC5 ..> UC2 : <<include>>
+    UC6 ..> UC2 : <<include>>
+    UC7 ..> UC2 : <<include>>
+    UC8 ..> UC2 : <<include>>
+    UC9 ..> UC2 : <<include>>
+    UC10 ..> UC2 : <<include>>
+    UC11 ..> UC1 : <<include>>
+    UC12 ..> UC11 : <<include>>
+    UC13 ..> UC11 : <<include>>
+    UC14 ..> UC12 : <<include>>
+    UC14 ..> UC13 : <<include>>
+    UC15 ..> UC14 : <<include>>
+    UC16 ..> UC12 : <<include>>
+    UC17 ..> UC13 : <<include>>
+    UC18 ..> UC1 : <<include>>
+    UC19 ..> UC18 : <<include>>
+    UC20 ..> UC18 : <<include>>
+    UC21 ..> UC19 : <<include>>
+    UC22 ..> UC18 : <<include>>
+    UC23 ..> UC1 : <<include>>
+    UC24 ..> UC23 : <<include>>
+    UC25 ..> UC23 : <<include>>
+    UC26 ..> UC23 : <<include>>
+    UC27 ..> UC1 : <<include>>
+    UC28 ..> UC27 : <<include>>
+    UC29 ..> UC28 : <<include>>
+    UC34 ..> UC33 : <<include>>
+    UC35 ..> UC14 : <<include>>
+    UC36 ..> UC27 : <<include>>
+    UC37 ..> UC23 : <<include>>
+    
+    ' Extend relationships
+    UC13 ..> UC11 : <<extend>>
+    UC16 ..> UC12 : <<extend>>
+    UC17 ..> UC13 : <<extend>>
+    UC22 ..> UC18 : <<extend>>
+    UC26 ..> UC23 : <<extend>>
+    
+    ' Notes
+    note right of UC11 : "Coach receives booking requests\nfrom clients and can accept/reject"
+    note right of UC18 : "Real-time chat with clients\nusing WebSocket technology"
+    note right of UC23 : "Coach can view reviews and ratings\nfrom clients"
+    note right of UC27 : "Coach can manage their client list\nand view client information"
+    note right of UC35 : "Coach can view booking statistics\nand performance metrics"
+    
+    ' System boundaries
+    note top of UC1 : "Profile Management"
+    note top of UC11 : "Booking Management"
+    note top of UC18 : "Communication"
+    note top of UC23 : "Reviews & Ratings"
+    note top of UC27 : "Client Management"
+    note top of UC35 : "Analytics & Reports"
+    
+}
+
+@enduml

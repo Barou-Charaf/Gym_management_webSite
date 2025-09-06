@@ -5,11 +5,14 @@ import com.salamgym.entity.Gym;
 import com.salamgym.repository.CoachRepository;
 import com.salamgym.repository.GymRepository;
 import com.salamgym.repository.UserRepository;
+import com.salamgym.repository.BookingRepository;
+import com.salamgym.repository.ChatMessageRepository;
 import com.salamgym.service.EmailValidationService;
 import com.salamgym.util.PasswordGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.util.List;
@@ -26,6 +29,8 @@ public class CoachService {
     private final CoachRepository coachRepository;
     private final UserRepository userRepository;
     private final GymRepository gymRepository;
+    private final BookingRepository bookingRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final FileStorageService fileStorageService;
@@ -33,12 +38,15 @@ public class CoachService {
     private final ReviewService reviewService;
 
     public CoachService(CoachRepository coachRepository, UserRepository userRepository,
-            GymRepository gymRepository, PasswordEncoder passwordEncoder,
+            GymRepository gymRepository, BookingRepository bookingRepository,
+            ChatMessageRepository chatMessageRepository, PasswordEncoder passwordEncoder,
             EmailService emailService, FileStorageService fileStorageService,
             EmailValidationService emailValidationService, ReviewService reviewService) {
         this.coachRepository = coachRepository;
         this.userRepository = userRepository;
         this.gymRepository = gymRepository;
+        this.bookingRepository = bookingRepository;
+        this.chatMessageRepository = chatMessageRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
         this.fileStorageService = fileStorageService;
@@ -193,7 +201,19 @@ public class CoachService {
                 .orElseThrow(() -> new RuntimeException("Coach not found"));
     }
 
+    @Transactional
     public void deleteCoach(Long id) {
+        // Check if coach exists
+        coachRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Coach not found with id: " + id));
+        
+        // Delete related bookings first (to avoid foreign key constraint violation)
+        bookingRepository.deleteByCoach_Id(id);
+        
+        // Delete related chat messages (to avoid foreign key constraint violation)
+        chatMessageRepository.deleteByCoach_Id(id);
+        
+        // Now delete the coach (Reviews will be cascade deleted automatically)
         coachRepository.deleteById(id);
     }
 

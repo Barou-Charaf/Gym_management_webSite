@@ -181,7 +181,7 @@ const ProductDetail = () => {
                         {/* Product Images */}
                         <div>
                             {/* Main Image */}
-                            <div className="bg-gray-200 rounded-lg h-96 flex items-center justify-center mb-4 overflow-hidden">
+                            <div className="bg-gray-200 rounded-lg h-[584px] flex items-center justify-center mb-4 overflow-hidden">
                                 {product.imageUrls && product.imageUrls.length > 0 ? (
                                     <img
                                         src={getImageUrl(product.imageUrls[selectedImage])}
@@ -235,7 +235,7 @@ const ProductDetail = () => {
                                 {product.name}
                             </h1>
                             <p className="text-[#c53445] font-bold text-2xl mb-6">
-                                ${product.price.toFixed(2)}
+                                MAD {product.price.toFixed(2)}
                             </p>
                             {product.description && (
                                 <p className="text-gray-600 leading-relaxed mb-8">
@@ -373,7 +373,7 @@ const ProductDetail = () => {
                                             {relatedProduct.name}
                                         </h3>
                                         <p className="text-[#c53445] font-bold">
-                                            ${relatedProduct.price.toFixed(2)}
+                                            MAD {relatedProduct.price.toFixed(2)}
                                         </p>
                                     </div>
                                 </Link>
@@ -384,21 +384,19 @@ const ProductDetail = () => {
             )}
 
             {/* Footer */}
-            <footer className="bg-white border-t py-8">
+            <footer className="bg-gray-900 text-white py-8">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex flex-col md:flex-row justify-between items-center">
-                        <div className="flex space-x-6 mb-4 md:mb-0">
-                            <Link to="/" className="text-gray-600 hover:text-[#c53445]">ApexFit</Link>
-                            <Link to="/support" className="text-gray-600 hover:text-[#c53445]">Support</Link>
-                            <Link to="/legal" className="text-gray-600 hover:text-[#c53445]">Legal</Link>
-                        </div>
+                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
                         <div className="flex space-x-4">
-                            <Facebook className="h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer" />
-                            <Twitter className="h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer" />
-                            <Instagram className="h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer" />
-                            <Linkedin className="h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer" />
-                            <Youtube className="h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer" />
-                            <Mail className="h-5 w-5 text-gray-600 hover:text-[#c53445] cursor-pointer" />
+                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Facebook</span>
+                                <i className="fab fa-facebook text-2xl"></i>
+                            </a>
+                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Instagram</span>
+                                <i className="fab fa-instagram text-2xl"></i>
+                            </a>
                         </div>
                     </div>
                 </div>

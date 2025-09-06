@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
+import { signupApi } from '../../services/signupApi';
 import { toast } from 'react-toastify';
 
 const AdminManageClients = () => {
@@ -36,6 +37,17 @@ const AdminManageClients = () => {
         endDate: '',
         price: 100
     });
+    const [submitting, setSubmitting] = useState(false);
+
+    // Signup requests state
+    const [showSignupRequestsModal, setShowSignupRequestsModal] = useState(false);
+    const [signupRequests, setSignupRequests] = useState([]);
+    const [signupRequestsLoading, setSignupRequestsLoading] = useState(false);
+    const [processingRequestId, setProcessingRequestId] = useState(null);
+    const [showProcessModal, setShowProcessModal] = useState(false);
+    const [selectedRequest, setSelectedRequest] = useState(null);
+    const [processAction, setProcessAction] = useState('');
+    const [rejectionReason, setRejectionReason] = useState('');
 
     useEffect(() => {
         fetchClients();
@@ -163,6 +175,89 @@ const AdminManageClients = () => {
         return 'bg-yellow-100 text-yellow-800';
     };
 
+    // Signup requests functions
+    const fetchSignupRequests = async () => {
+        try {
+            setSignupRequestsLoading(true);
+            const response = await signupApi.getPendingSignupRequests();
+            setSignupRequests(response.data || []);
+        } catch (error) {
+            console.error('Error fetching signup requests:', error);
+            toast.error('Failed to load signup requests');
+        } finally {
+            setSignupRequestsLoading(false);
+        }
+    };
+
+    const openSignupRequestsModal = () => {
+        setShowSignupRequestsModal(true);
+        fetchSignupRequests();
+    };
+
+    const closeSignupRequestsModal = () => {
+        setShowSignupRequestsModal(false);
+        setSignupRequests([]);
+    };
+
+    const openProcessModal = (request, action) => {
+        setSelectedRequest(request);
+        setProcessAction(action);
+        setRejectionReason('');
+        setShowProcessModal(true);
+    };
+
+    const closeProcessModal = () => {
+        setShowProcessModal(false);
+        setSelectedRequest(null);
+        setProcessAction('');
+        setRejectionReason('');
+    };
+
+    const handleProcessRequest = async () => {
+        if (!selectedRequest) return;
+
+        if (processAction === 'reject' && !rejectionReason.trim()) {
+            toast.error('Please provide a rejection reason');
+            return;
+        }
+
+        try {
+            setProcessingRequestId(selectedRequest.id);
+            await signupApi.processSignupRequest({
+                requestId: selectedRequest.id,
+                action: processAction,
+                rejectionReason: processAction === 'reject' ? rejectionReason : null
+            });
+
+            const actionText = processAction === 'approve' ? 'approved' : 'rejected';
+            toast.success(`Signup request ${actionText} successfully`);
+
+            closeProcessModal();
+            fetchSignupRequests(); // Refresh the list
+            if (processAction === 'approve') {
+                fetchClients(); // Refresh clients list if approved
+            }
+        } catch (error) {
+            console.error('Error processing signup request:', error);
+            const errorMessage = error.response?.data?.error || 'Failed to process signup request';
+            toast.error(errorMessage);
+        } finally {
+            setProcessingRequestId(null);
+        }
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'N/A';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
     const openCreateModal = () => {
         setEditingClient(null);
         setForm({
@@ -211,6 +306,7 @@ const AdminManageClients = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setSubmitting(true);
         try {
             const fd = new FormData();
             fd.append('firstName', form.firstName);
@@ -247,6 +343,8 @@ const AdminManageClients = () => {
         } catch (err) {
             console.error('Save client error', err);
             toast.error('Failed to save client');
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -286,28 +384,33 @@ const AdminManageClients = () => {
     return (
         <div className="space-y-6">
             <h1 className="text-2xl font-bold text-gray-900">Manage Clients</h1>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col space-y-4">
 
-                <div className="flex items-center space-x-4">
-                    <div className="relative">
-                        <input
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                            placeholder="Search clients..."
-                            className="w-72 pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445]"
-                        />
-                        <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                {/* First row: Search + Add Client */}
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                        <div className="relative">
+                            <input
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                                placeholder="Search clients..."
+                                className="w-72 pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445]"
+                            />
+                            <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <button
+                            onClick={handleSearch}
+                            disabled={searchLoading}
+                            className="px-4 py-2  text-black border border-gray-300 rounded hover:border-[#c53445] disabled:opacity-50"
+                        >
+                            {searchLoading ? 'Searching...' : 'Search'}
+                        </button>
                     </div>
-                    <button
-                        onClick={handleSearch}
-                        disabled={searchLoading}
-                        className="px-4 py-2  text-black border border-gray-300 rounded hover:border-[#c53445] disabled:opacity-50"
-                    >
-                        {searchLoading ? 'Searching...' : 'Search'}
-                    </button>
+                    <button onClick={openCreateModal} className="px-4 py-2 bg-[#c53445] text-white rounded hover:bg-[#b02e3d]">Add Client</button>
                 </div>
-                <div className="flex items-center space-x-3">
+                {/* Second row: Import CSV + Signup Requests */}
+                <div className="flex items-center justify-between">
                     {/* Import CSV – choose file, show name, validate, upload with loading */}
                     <div className="flex items-center space-x-2">
                         <label className="px-4 py-2 border rounded-lg cursor-pointer hover:bg-gray-50">
@@ -438,7 +541,10 @@ const AdminManageClients = () => {
                             {importLoading ? (<span className="inline-flex items-center"><span className="animate-spin mr-2"><i className="fas fa-circle-notch"></i></span>Importing...</span>) : 'Upload'}
                         </button>
                     </div>
-                    <button onClick={openCreateModal} className="px-4 py-2 bg-[#c53445] text-white rounded hover:bg-[#b02e3d]">Add Client</button>
+                    <button onClick={openSignupRequestsModal} className="px-4 py-2  border text-gray-600 rounded-full rounded hover:bg-gray-100 flex items-center">
+                        <i className="fas fa-user-plus mr-2"></i>
+                        Signup Requests
+                    </button>
                 </div>
             </div>
 
@@ -625,9 +731,16 @@ const AdminManageClients = () => {
                             )}
 
                             <div className="flex justify-end space-x-3 pt-2">
-                                <button type="button" onClick={closeModal} className="px-4 py-2 border rounded-lg">Cancel</button>
-                                <button type="submit" className="px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d]">
-                                    {editingClient ? 'Update Client' : 'Create Client'}
+                                <button type="button" onClick={closeModal} className="px-4 py-2 border rounded-lg" disabled={submitting}>Cancel</button>
+                                <button type="submit" className="px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d] disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2" disabled={submitting}>
+                                    {submitting ? (
+                                        <>
+                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                            <span>{editingClient ? 'Updating...' : 'Creating...'}</span>
+                                        </>
+                                    ) : (
+                                        <span>{editingClient ? 'Update Client' : 'Create Client'}</span>
+                                    )}
                                 </button>
                             </div>
                         </form>
@@ -733,6 +846,164 @@ const AdminManageClients = () => {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Signup Requests Modal */}
+            {showSignupRequestsModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                    <div className="bg-white w-full max-w-6xl max-h-[90vh] rounded-lg shadow-lg overflow-hidden flex flex-col">
+                        <div className="px-6 py-4 border-b flex justify-between items-center">
+                            <h3 className="text-lg font-semibold">Signup Requests</h3>
+                            <button onClick={closeSignupRequestsModal} className="text-gray-500 hover:text-gray-700">
+                                <i className="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-6">
+                            {signupRequestsLoading ? (
+                                <div className="flex items-center justify-center h-32">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#c53445]"></div>
+                                </div>
+                            ) : signupRequests.length === 0 ? (
+                                <div className="text-center py-8">
+                                    <i className="fas fa-inbox text-4xl text-gray-400 mb-4"></i>
+                                    <p className="text-gray-500">No pending signup requests</p>
+                                </div>
+                            ) : (
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse">
+                                        <thead>
+                                            <tr className="border-b">
+                                                <th className="text-left py-3 px-4 font-medium text-gray-900">Name</th>
+                                                <th className="text-left py-3 px-4 font-medium text-gray-900">Email</th>
+                                                <th className="text-left py-3 px-4 font-medium text-gray-900">Phone</th>
+                                                <th className="text-left py-3 px-4 font-medium text-gray-900">Bio</th>
+                                                <th className="text-left py-3 px-4 font-medium text-gray-900">Submitted</th>
+                                                <th className="text-left py-3 px-4 font-medium text-gray-900">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {signupRequests.map((request) => (
+                                                <tr key={request.id} className="border-b hover:bg-gray-50">
+                                                    <td className="py-3 px-4">
+                                                        <div className="font-medium text-gray-900">
+                                                            {request.firstName} {request.lastName}
+                                                        </div>
+                                                    </td>
+                                                    <td className="py-3 px-4 text-gray-600">{request.email}</td>
+                                                    <td className="py-3 px-4 text-gray-600">{request.phone}</td>
+                                                    <td className="py-3 px-4 text-gray-600">
+                                                        {request.bio ? (
+                                                            <div className="max-w-xs truncate" title={request.bio}>
+                                                                {request.bio}
+                                                            </div>
+                                                        ) : (
+                                                            <span className="text-gray-400">No bio</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="py-3 px-4 text-gray-600 text-sm">
+                                                        {formatDate(request.createdAt)}
+                                                    </td>
+                                                    <td className="py-3 px-4">
+                                                        <div className="flex space-x-2">
+                                                            <button
+                                                                onClick={() => openProcessModal(request, 'approve')}
+                                                                disabled={processingRequestId === request.id}
+                                                                className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700 disabled:opacity-50"
+                                                            >
+                                                                {processingRequestId === request.id ? '...' : 'Approve'}
+                                                            </button>
+                                                            <button
+                                                                onClick={() => openProcessModal(request, 'reject')}
+                                                                disabled={processingRequestId === request.id}
+                                                                className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 disabled:opacity-50"
+                                                            >
+                                                                {processingRequestId === request.id ? '...' : 'Reject'}
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Process Request Modal */}
+            {showProcessModal && selectedRequest && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                    <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
+                        <div className="px-6 py-4 border-b">
+                            <h3 className="text-lg font-semibold">
+                                {processAction === 'approve' ? 'Approve' : 'Reject'} Signup Request
+                            </h3>
+                        </div>
+                        <div className="p-6">
+                            <div className="mb-4">
+                                <p className="text-gray-700 mb-2">
+                                    <strong>Name:</strong> {selectedRequest.firstName} {selectedRequest.lastName}
+                                </p>
+                                <p className="text-gray-700 mb-2">
+                                    <strong>Email:</strong> {selectedRequest.email}
+                                </p>
+                                <p className="text-gray-700 mb-4">
+                                    <strong>Phone:</strong> {selectedRequest.phone}
+                                </p>
+                            </div>
+
+                            {processAction === 'approve' ? (
+                                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                                    <p className="text-green-800 text-sm">
+                                        <strong>Approve this request?</strong><br />
+                                        A client account will be created and welcome email with credentials will be sent.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                                        Rejection Reason (Required)
+                                    </label>
+                                    <textarea
+                                        value={rejectionReason}
+                                        onChange={(e) => setRejectionReason(e.target.value)}
+                                        rows={3}
+                                        maxLength={500}
+                                        placeholder="Please provide a reason for rejection..."
+                                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
+                                        required
+                                    />
+                                    <p className="text-sm text-gray-500 mt-1">{rejectionReason.length}/500</p>
+                                </div>
+                            )}
+
+                            <div className="flex justify-end space-x-3 mt-6">
+                                <button
+                                    onClick={closeProcessModal}
+                                    disabled={processingRequestId === selectedRequest.id}
+                                    className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleProcessRequest}
+                                    disabled={processingRequestId === selectedRequest.id}
+                                    className={`px-4 py-2 text-white rounded-lg disabled:opacity-50 ${processAction === 'approve'
+                                        ? 'bg-green-600 hover:bg-green-700'
+                                        : 'bg-red-600 hover:bg-red-700'
+                                        }`}
+                                >
+                                    {processingRequestId === selectedRequest.id
+                                        ? 'Processing...'
+                                        : (processAction === 'approve' ? 'Approve' : 'Reject')
+                                    }
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}

@@ -246,9 +246,9 @@ const Products = () => {
                                     className="px-4 py-2 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                                 >
                                     <option>All Prices</option>
-                                    <option>Under $20</option>
-                                    <option>$20 - $50</option>
-                                    <option>Over $50</option>
+                                    <option>Under MAD 20</option>
+                                    <option>MAD 20 - MAD 50</option>
+                                    <option>Over MAD 50</option>
                                 </select>
                                 <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 pointer-events-none" />
                             </div>
@@ -288,7 +288,7 @@ const Products = () => {
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                             {filteredProducts.map((product) => (
-                                <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                                <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow h-full flex flex-col">
                                     {/* Product Image */}
                                     <Link to={`/products/${product.id}`}>
                                         <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
@@ -313,7 +313,7 @@ const Products = () => {
                                     </Link>
 
                                     {/* Product Info */}
-                                    <div className="p-4">
+                                    <div className="p-4 flex flex-col h-full">
                                         <Link to={`/products/${product.id}`}>
                                             <h3 className="font-bold text-gray-900 mb-2 hover:text-[#c53445] transition-colors line-clamp-2">
                                                 {product.name}
@@ -325,14 +325,14 @@ const Products = () => {
                                             </p>
                                         )}
                                         <p className="text-[#c53445] font-bold text-lg mb-4">
-                                            ${product.price.toFixed(2)}
+                                            MAD {product.price.toFixed(2)}
                                         </p>
 
                                         {/* Add to Cart Button */}
                                         <button
                                             onClick={() => handleAddToCart(product)}
                                             disabled={product.quantity <= 0 || isProductAtMaxInCart(product)}
-                                            className={`w-full py-2 px-4 rounded-lg font-medium transition-colors ${product.quantity <= 0 || isProductAtMaxInCart(product)
+                                            className={`w-full mt-auto py-2 px-4 rounded-lg font-medium transition-colors ${product.quantity <= 0 || isProductAtMaxInCart(product)
                                                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                                                 : 'bg-[#c53445] text-white hover:bg-[#b02e3d]'
                                                 }`}
@@ -347,6 +347,25 @@ const Products = () => {
                     )}
                 </div>
             </section>
+
+            {/* Footer */}
+            <footer className="bg-gray-900 text-white py-8">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex flex-col md:flex-row justify-between items-center">
+                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
+                        <div className="flex space-x-4">
+                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Facebook</span>
+                                <i className="fab fa-facebook text-2xl"></i>
+                            </a>
+                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
+                                <span className="sr-only">Instagram</span>
+                                <i className="fab fa-instagram text-2xl"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
 
             {/* Cart Modal */}
             <CartModal
@@ -365,3 +384,4 @@ const Products = () => {
 };
 
 export default Products;
+

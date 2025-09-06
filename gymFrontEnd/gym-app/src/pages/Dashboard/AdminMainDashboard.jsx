@@ -81,7 +81,7 @@ const AdminMainDashboard = () => {
         },
         {
             title: 'Revenue This Month',
-            value: `$${(summary?.revenueThisMonth || 0).toLocaleString()}`,
+            value: `MAD ${(summary?.revenueThisMonth || 0).toLocaleString()}`,
             sub: 'Monthly revenue',
             icon: 'fas fa-dollar-sign'
         },
@@ -138,6 +138,11 @@ const AdminMainDashboard = () => {
             icon: 'fas fa-dumbbell',
             label: 'Manage Equipment',
             action: () => navigate('/admin-dashboard/equipment')
+        },
+        {
+            icon: 'fas fa-building',
+            label: 'Manage Gyms',
+            action: () => navigate('/admin-dashboard/manage-gyms')
         },
         {
             icon: 'fas fa-plus-square',
