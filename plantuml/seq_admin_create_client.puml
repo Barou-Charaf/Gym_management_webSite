@@ -1,0 +1,96 @@
+@startuml Seq_Admin_Manage_Clients
+
+actor Admin as A
+participant Frontend as FE
+participant AdminController as AC
+participant ClientService as CS
+participant EmailService as ES
+participant "Database" as DB
+
+== CREATE CLIENT ==
+A -> FE : Fill client form (name, email, phone, membership details)
+FE -> AC : POST /api/admin/clients {clientData, profileImage, membershipData}
+AC -> CS : createClient(clientDto, profileImage, membershipDto)
+
+CS -> DB : SELECT User WHERE email = clientDto.email
+DB --> CS : not found (email available)
+CS -> CS : generateRandomPassword()
+CS -> CS : create User object (role=CLIENT, email, hashedPassword)
+CS -> DB : INSERT User
+DB --> CS : User saved
+
+CS -> CS : create Client object (firstName, lastName, phoneNumber, user)
+CS -> DB : INSERT Client
+DB --> CS : Client saved
+
+CS -> CS : create Membership object (type, startDate, endDate, price, client)
+CS -> DB : INSERT Membership
+DB --> CS : Membership saved
+
+CS -> ES : sendClientWelcomeEmail(client.email, generatedPassword)
+ES -> ES : create HTML email template
+ES -> ES : send email with credentials
+ES --> CS : email sent successfully
+
+CS --> AC : Client created with User, Client, and Membership
+AC --> FE : 200 {client: {id, firstName, lastName, email, membership}}
+FE --> A : Success message with client details
+
+== UPDATE CLIENT ==
+A -> FE : Edit client form (name, email, phone, bio)
+FE -> AC : PUT /api/admin/clients/{id} {clientData, profileImage}
+AC -> CS : updateClientWithImage(clientId, clientDto, profileImage)
+
+CS -> DB : SELECT Client WHERE id = clientId
+DB --> CS : Client found
+CS -> CS : update Client object (firstName, lastName, phoneNumber, bio)
+CS -> DB : UPDATE Client SET firstName, lastName, phoneNumber, bio WHERE id = clientId
+DB --> CS : Client updated
+
+alt Profile image provided
+    CS -> CS : process and save profile image
+    CS -> DB : UPDATE Client SET profileImagePath WHERE id = clientId
+    DB --> CS : Image path updated
+end
+
+CS -> DB : SELECT User WHERE id = client.user.id
+DB --> CS : User found
+CS -> CS : update User object (email if changed)
+CS -> DB : UPDATE User SET email WHERE id = client.user.id
+DB --> CS : User updated
+
+CS --> AC : Client updated successfully
+AC --> FE : 200 {client: {id, firstName, lastName, email, phoneNumber, bio}}
+FE --> A : Success message with updated client details
+
+== DELETE CLIENT ==
+A -> FE : Click delete client button
+FE -> AC : DELETE /api/admin/clients/{id}
+AC -> CS : deleteClient(clientId)
+
+CS -> DB : SELECT Client WHERE id = clientId
+DB --> CS : Client found
+CS -> DB : SELECT User WHERE id = client.user.id
+DB --> CS : User found
+
+CS -> DB : DELETE FROM bookings WHERE client_id = clientId
+CS -> DB : DELETE FROM chat_messages WHERE client_id = clientId
+CS -> DB : DELETE FROM attendance WHERE client_id = clientId
+CS -> DB : DELETE FROM notifications WHERE recipient = client.email
+CS -> DB : DELETE FROM memberships WHERE client_id = clientId
+CS -> DB : DELETE FROM clients WHERE id = clientId
+CS -> DB : DELETE FROM users WHERE id = client.user.id
+
+CS --> AC : Client deleted successfully
+AC --> FE : 204 No Content
+FE --> A : Success message
+
+note right of CS
+ CREATE: Creates User, Client, and Membership objects.
+ Sends welcome email with credentials.
+ UPDATE: Updates both Client profile and User account.
+ Handles profile image upload.
+ DELETE: Removes client and all related data.
+end note
+
+@enduml

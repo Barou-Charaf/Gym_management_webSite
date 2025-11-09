@@ -1,33 +1,31 @@
 @startuml Guest_UseCases
 !theme plain
+scale 2:3
+top to bottom direction
+
 skinparam backgroundColor #FFFFFF
 skinparam actorStyle awesome
 skinparam usecaseStyle rectangle
 skinparam usecase {
-    BackgroundColor #E8F4FD
-    BorderColor #2E86AB
-    FontSize 16
-    Width 300
+    BackgroundColor #fee2e2
+    BorderColor #c53445
+    FontSize 12
+    Width 120
     Height 160
 }
 skinparam actor {
-    BackgroundColor #F0F8FF
-    BorderColor #4682B4
-    FontSize 18
+    BackgroundColor #fee2e2
+    BorderColor #c53445
+    FontSize 14
 }
 skinparam package {
-    BackgroundColor #F8F9FA
-    BorderColor #6C757D
-    FontSize 20
-}
-skinparam note {
-    BackgroundColor #FFFACD
-    BorderColor #DAA520
-    FontSize 14
+    BackgroundColor #FFFFFF
+    BorderColor #c53445
+    FontSize 16
 }
 skinparam arrow {
-    Color #2E86AB
-    FontSize 14
+    Color #c53445
+    FontSize 12
 }
 
 title Guest Use Cases - Gym Management System
@@ -35,36 +33,15 @@ title Guest Use Cases - Gym Management System
 actor "Guest" as Guest #lightblue
 
 package "Gym Management System" {
-    
-    ' Public browsing use cases
-    usecase "Browse Home Page" as UC1
-    usecase "View Equipment Catalog" as UC2
-    usecase "View Trainer List" as UC3
-    usecase "View Trainer Profile" as UC4
-    
-    usecase "Browse Shop Products" as UC5
-    usecase "View Product Details" as UC6
-    usecase "Search Products" as UC7
-    usecase "Filter Products" as UC8
-    
-    ' E-commerce use cases
-    usecase "Add Product to Cart" as UC9
-    usecase "View Shopping Cart" as UC10
-    usecase "Update Cart Items" as UC11
-    usecase "Remove Cart Items" as UC12
-    
-    usecase "Proceed to Checkout" as UC13
-    usecase "Fill Buyer Information" as UC14
-    usecase "Place Order" as UC15
-    usecase "View Order Confirmation" as UC16
-    
-    ' Authentication use cases
-    usecase "Login to Account" as UC17
-    usecase "Request Password Reset" as UC18
-    usecase "Submit Signup Request" as UC19
-    usecase "View Signup Confirmation" as UC20
-    
-    ' Guest relationships
+    usecase "Explore Gym" as UC1
+    usecase "View Trainers & Equipment" as UC2
+    usecase "Browse Shop" as UC3
+    usecase "View Product" as UC4
+    usecase "Cart & Checkout" as UC5
+    usecase "Login" as UC6
+    usecase "Password Reset" as UC7
+    usecase "Submit Signup Request" as UC8
+
     Guest --> UC1
     Guest --> UC2
     Guest --> UC3
@@ -73,50 +50,15 @@ package "Gym Management System" {
     Guest --> UC6
     Guest --> UC7
     Guest --> UC8
-    Guest --> UC9
-    Guest --> UC10
-    Guest --> UC11
-    Guest --> UC12
-    Guest --> UC13
-    Guest --> UC14
-    Guest --> UC15
-    Guest --> UC16
-    Guest --> UC17
-    Guest --> UC18
-    Guest --> UC19
-    Guest --> UC20
-    
-    ' Include relationships
+
     UC4 ..> UC3 : <<include>>
-    UC6 ..> UC5 : <<include>>
-    UC7 ..> UC5 : <<include>>
-    UC8 ..> UC5 : <<include>>
-    UC9 ..> UC6 : <<include>>
-    UC10 ..> UC9 : <<include>>
-    UC11 ..> UC10 : <<include>>
-    UC12 ..> UC10 : <<include>>
-    UC13 ..> UC10 : <<include>>
-    UC14 ..> UC13 : <<include>>
-    UC15 ..> UC14 : <<include>>
-    UC16 ..> UC15 : <<include>>
-    UC18 ..> UC17 : <<include>>
-    UC20 ..> UC19 : <<include>>
-    
-    ' Extend relationships
-    UC19 ..> UC17 : <<extend>>
-    UC18 ..> UC17 : <<extend>>
-    
-    ' Notes
-    note right of UC19 : "Guest can submit signup request\nto become a Client\n(requires admin approval)"
-    note right of UC15 : "Guest can purchase products\nwithout account registration\n(becomes Buyer)"
-    note right of UC17 : "Guest can login if they\nalready have an account"
-    note right of UC18 : "Guest can reset password\nif they forgot it"
-    
-    ' System boundaries
-    note top of UC1 : "Public browsing - no authentication required"
-    note top of UC5 : "E-commerce functionality - no authentication required"
-    note top of UC17 : "Authentication system - optional for guests"
-    
+    UC5 ..> UC4 : <<include>>
+    UC7 ..> UC6 : <<include>>
+    UC8 ..> UC6 : <<extend>>
+
+    note right of UC8
+      Becomes a client upon admin approval
+    end note
 }
 
 @enduml

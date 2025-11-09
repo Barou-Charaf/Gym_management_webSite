@@ -1,192 +1,83 @@
 @startuml Master_UseCases
 !theme plain
+scale 2:3
+top to bottom direction
+
 skinparam backgroundColor #FFFFFF
 skinparam actorStyle awesome
 skinparam usecaseStyle rectangle
 skinparam usecase {
-    BackgroundColor #E8F4FD
-    BorderColor #2E86AB
-    FontSize 16
-    Width 300
-    Height 160
+    BackgroundColor #fee2e2
+    BorderColor #c53445
+    FontSize 12
+    Width 140
+    Height 150
 }
 skinparam actor {
-    BackgroundColor #F0F8FF
-    BorderColor #4682B4
-    FontSize 18
+    BackgroundColor #fee2e2
+    BorderColor #c53445
+    FontSize 14
 }
 skinparam package {
-    BackgroundColor #F8F9FA
-    BorderColor #6C757D
-    FontSize 20
-}
-skinparam note {
-    BackgroundColor #FFFACD
-    BorderColor #DAA520
-    FontSize 14
+    BackgroundColor #FFFFFF
+    BorderColor #c53445
+    FontSize 16
 }
 skinparam arrow {
-    Color #2E86AB
-    FontSize 14
+    Color #c53445
+    FontSize 12
 }
 
-title Master Use Case Diagram - Gym Management System
+title Master Use Cases - Gym Management System
 
-' Actors
 actor "Guest" as Guest #lightblue
 actor "Client" as Client #lightgreen
-actor "Coach" as Coach #orange
-actor "Admin" as Admin #red
+actor "Coach" as Coach #lightyellow
+actor "Admin" as Admin #lightcoral
 
-' System boundary
 package "Gym Management System" {
-    
-    ' Core System Use Cases
-    usecase "User Authentication" as UC_AUTH
-    usecase "Profile Management" as UC_PROFILE
-    usecase "Dashboard Access" as UC_DASHBOARD
-    
-    ' Public Use Cases (Guest + All Users)
-    usecase "Browse Home Page" as UC_HOME
-    usecase "View Equipment" as UC_EQUIPMENT
-    usecase "View Trainers" as UC_TRAINERS
-    usecase "Browse Shop" as UC_SHOP
-    usecase "View Announcements" as UC_ANNOUNCEMENTS
-    
-    ' E-commerce Use Cases
-    usecase "E-commerce System" as UC_ECOMMERCE
-    usecase "Shopping Cart" as UC_CART
-    usecase "Order Management" as UC_ORDERS
-    
-    ' Booking System
-    usecase "Booking System" as UC_BOOKING
-    usecase "Training Sessions" as UC_TRAINING
-    
-    ' Communication System
-    usecase "Chat System" as UC_CHAT
-    usecase "Messaging" as UC_MESSAGING
-    
-    ' Review System
-    usecase "Review System" as UC_REVIEWS
-    usecase "Rating System" as UC_RATINGS
-    
-    ' Management Systems
-    usecase "User Management" as UC_USER_MGMT
-    usecase "Content Management" as UC_CONTENT_MGMT
-    usecase "System Administration" as UC_SYSTEM_ADMIN
-    
-    ' Guest relationships
-    Guest --> UC_HOME
-    Guest --> UC_EQUIPMENT
-    Guest --> UC_TRAINERS
-    Guest --> UC_SHOP
-    Guest --> UC_ANNOUNCEMENTS
-    Guest --> UC_ECOMMERCE
-    Guest --> UC_CART
-    Guest --> UC_ORDERS
-    Guest --> UC_AUTH
-    
-    ' Client relationships
-    Client --> UC_AUTH
-    Client --> UC_PROFILE
-    Client --> UC_DASHBOARD
-    Client --> UC_HOME
-    Client --> UC_EQUIPMENT
-    Client --> UC_TRAINERS
-    Client --> UC_SHOP
-    Client --> UC_ANNOUNCEMENTS
-    Client --> UC_ECOMMERCE
-    Client --> UC_CART
-    Client --> UC_ORDERS
-    Client --> UC_BOOKING
-    Client --> UC_TRAINING
-    Client --> UC_CHAT
-    Client --> UC_MESSAGING
-    Client --> UC_REVIEWS
-    Client --> UC_RATINGS
-    
-    ' Coach relationships
-    Coach --> UC_AUTH
-    Coach --> UC_PROFILE
-    Coach --> UC_DASHBOARD
-    Coach --> UC_HOME
-    Coach --> UC_EQUIPMENT
-    Coach --> UC_TRAINERS
-    Coach --> UC_SHOP
-    Coach --> UC_ANNOUNCEMENTS
-    Coach --> UC_BOOKING
-    Coach --> UC_TRAINING
-    Coach --> UC_CHAT
-    Coach --> UC_MESSAGING
-    Coach --> UC_REVIEWS
-    Coach --> UC_RATINGS
-    
-    ' Admin relationships
-    Admin --> UC_AUTH
-    Admin --> UC_PROFILE
-    Admin --> UC_DASHBOARD
-    Admin --> UC_HOME
-    Admin --> UC_EQUIPMENT
-    Admin --> UC_TRAINERS
-    Admin --> UC_SHOP
-    Admin --> UC_ANNOUNCEMENTS
-    Admin --> UC_ECOMMERCE
-    Admin --> UC_CART
-    Admin --> UC_ORDERS
-    Admin --> UC_BOOKING
-    Admin --> UC_TRAINING
-    Admin --> UC_CHAT
-    Admin --> UC_MESSAGING
-    Admin --> UC_REVIEWS
-    Admin --> UC_RATINGS
-    Admin --> UC_USER_MGMT
-    Admin --> UC_CONTENT_MGMT
-    Admin --> UC_SYSTEM_ADMIN
-    
-    ' Include relationships
-    UC_PROFILE ..> UC_AUTH : <<include>>
-    UC_DASHBOARD ..> UC_AUTH : <<include>>
-    UC_ECOMMERCE ..> UC_SHOP : <<include>>
-    UC_CART ..> UC_ECOMMERCE : <<include>>
-    UC_ORDERS ..> UC_CART : <<include>>
-    UC_BOOKING ..> UC_TRAINERS : <<include>>
-    UC_TRAINING ..> UC_BOOKING : <<include>>
-    UC_CHAT ..> UC_TRAINING : <<include>>
-    UC_MESSAGING ..> UC_CHAT : <<include>>
-    UC_REVIEWS ..> UC_TRAINING : <<include>>
-    UC_RATINGS ..> UC_REVIEWS : <<include>>
-    UC_USER_MGMT ..> UC_DASHBOARD : <<include>>
-    UC_CONTENT_MGMT ..> UC_DASHBOARD : <<include>>
-    UC_SYSTEM_ADMIN ..> UC_DASHBOARD : <<include>>
-    
-    ' Extend relationships
-    UC_ECOMMERCE ..> UC_AUTH : <<extend>>
-    UC_BOOKING ..> UC_AUTH : <<extend>>
-    UC_CHAT ..> UC_AUTH : <<extend>>
-    UC_REVIEWS ..> UC_AUTH : <<extend>>
-    
-    ' Notes
-    note right of Guest : "Guest can browse publicly\nand use e-commerce without\naccount registration"
-    note right of Client : "Client can book training\nsessions, chat with coaches,\nand rate their experience"
-    note right of Coach : "Coach can manage bookings,\ncommunicate with clients,\nand view their ratings"
-    note right of Admin : "Admin has full system access\nincluding user management,\ncontent management, and\nsystem administration"
-    
-    ' System boundaries
-    note top of UC_HOME : "Public Access"
-    note top of UC_ECOMMERCE : "E-commerce"
-    note top of UC_BOOKING : "Booking System"
-    note top of UC_CHAT : "Communication"
-    note top of UC_REVIEWS : "Reviews & Ratings"
-    note top of UC_USER_MGMT : "Administration"
-    
-}
+    usecase "Public Browsing" as UC1
+    usecase "User Management" as UC2
+    usecase "Bookings" as UC3
+    usecase "Shop" as UC4
+    usecase "Real-time Chat" as UC5
+    usecase "Content & Notifications" as UC6
+    usecase "Admin Settings" as UC7
+    usecase "Reports" as UC8
 
-' Actor relationships
-Guest ||--o{ Client : "signs up to become"
-Client ||--o{ Coach : "books training with"
-Coach ||--o{ Client : "provides training to"
-Admin ||--o{ Client : "manages"
-Admin ||--o{ Coach : "manages"
-Admin ||--o{ Guest : "approves signup from"
+    Guest --> UC1
+    Guest --> UC4
+    Client --> UC1
+    Client --> UC3
+    Client --> UC4
+    Client --> UC5
+    Coach --> UC2
+    Coach --> UC3
+    Coach --> UC5
+    Admin --> UC2
+    Admin --> UC3
+    Admin --> UC4
+    Admin --> UC6
+    Admin --> UC7
+    Admin --> UC8
+
+    UC3 ..> UC2 : <<include>>
+    UC4 ..> UC1 : <<include>>
+    UC5 ..> UC2 : <<include>>
+    UC6 ..> UC2 : <<include>>
+    UC7 ..> UC2 : <<include>>
+    UC7 ..> UC3 : <<include>>
+    UC7 ..> UC4 : <<include>>
+    UC8 ..> UC2 : <<include>>
+    UC8 ..> UC3 : <<include>>
+    UC8 ..> UC4 : <<include>>
+
+    note right of UC5
+      STOMP over WebSocket for messaging
+    end note
+    note right of UC7
+      Security, roles, configurations
+    end note
+}
 
 @enduml

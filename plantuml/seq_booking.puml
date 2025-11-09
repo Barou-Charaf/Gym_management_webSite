@@ -1,0 +1,29 @@
+@startuml Seq_Booking
+
+actor Client as C
+participant Frontend as FE
+participant BookingController as BC
+participant BookingService as BS
+participant "Database" as DB
+actor Coach as K
+
+== Client creates booking ==
+C -> FE : Choose coach/date
+FE -> BC : POST /api/bookings
+BC -> BS : createBooking(dto)
+BS -> DB : INSERT booking (PENDING)
+BS --> BC : booking
+BC --> FE : 200 booking
+
+== Coach responds ==
+K -> FE : Open booking requests
+FE -> BC : PUT /api/bookings/{id}/accept or /reject
+BC -> BS : updateStatus(id, ACCEPTED/REJECTED)
+BS -> DB : UPDATE booking
+BS --> BC : booking
+BC --> FE : 200 booking
+
+== Notifications (optional) ==
+BC -> FE : push notification to client
+
+@enduml

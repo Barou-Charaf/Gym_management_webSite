@@ -1,0 +1,89 @@
+@startuml Seq_Admin_Manage_Coaches
+
+actor Admin as A
+participant Frontend as FE
+participant AdminController as AC
+participant CoachService as CS
+participant EmailService as ES
+participant "Database" as DB
+
+== CREATE COACH ==
+A -> FE : Fill coach form (name, email, phone, specialization, bio)
+FE -> AC : POST /api/admin/coaches {coachData, profileImage}
+AC -> CS : createCoach(coachDto, profileImage)
+
+CS -> DB : SELECT User WHERE email = coachDto.email
+DB --> CS : not found (email available)
+CS -> CS : generateRandomPassword()
+CS -> CS : create User object (role=COACH, email, hashedPassword)
+CS -> DB : INSERT User
+DB --> CS : User saved
+
+CS -> CS : create Coach object (firstName, lastName, phoneNumber, specialization, bio, user)
+CS -> DB : INSERT Coach
+DB --> CS : Coach saved
+
+CS -> ES : sendCoachWelcomeEmail(coach.email, generatedPassword)
+ES -> ES : create HTML email template
+ES -> ES : send email with credentials
+ES --> CS : email sent successfully
+
+CS --> AC : Coach created with User and Coach profile
+AC --> FE : 200 {coach: {id, firstName, lastName, email, specialization}}
+FE --> A : Success message with coach details
+
+== UPDATE COACH ==
+A -> FE : Edit coach form (name, email, phone, specialization, bio, services)
+FE -> AC : PUT /api/admin/coaches/{id} {coachData, profileImage}
+AC -> CS : updateCoachWithImage(coachId, coachDto, profileImage)
+
+CS -> DB : SELECT Coach WHERE id = coachId
+DB --> CS : Coach found
+CS -> CS : update Coach object (firstName, lastName, phoneNumber, specialization, bio, services)
+CS -> DB : UPDATE Coach SET firstName, lastName, phoneNumber, specialization, bio, services WHERE id = coachId
+DB --> CS : Coach updated
+
+alt Profile image provided
+    CS -> CS : process and save profile image
+    CS -> DB : UPDATE Coach SET profileImagePath WHERE id = coachId
+    DB --> CS : Image path updated
+end
+
+CS -> DB : SELECT User WHERE id = coach.user.id
+DB --> CS : User found
+CS -> CS : update User object (email if changed)
+CS -> DB : UPDATE User SET email WHERE id = coach.user.id
+DB --> CS : User updated
+
+CS --> AC : Coach updated successfully
+AC --> FE : 200 {coach: {id, firstName, lastName, email, specialization, services}}
+FE --> A : Success message with updated coach details
+
+== DELETE COACH ==
+A -> FE : Click delete coach button
+FE -> AC : DELETE /api/admin/coaches/{id}
+AC -> CS : deleteCoach(coachId)
+
+CS -> DB : SELECT Coach WHERE id = coachId
+DB --> CS : Coach found
+CS -> DB : SELECT User WHERE id = coach.user.id
+DB --> CS : User found
+
+CS -> DB : DELETE FROM bookings WHERE coach_id = coachId
+CS -> DB : DELETE FROM chat_messages WHERE coach_id = coachId
+CS -> DB : DELETE FROM coaches WHERE id = coachId
+CS -> DB : DELETE FROM users WHERE id = coach.user.id
+
+CS --> AC : Coach deleted successfully
+AC --> FE : 204 No Content
+FE --> A : Success message
+
+note right of CS
+ CREATE: Creates User and Coach objects.
+ Sends welcome email with credentials.
+ UPDATE: Updates both Coach profile and User account.
+ Handles profile image upload.
+ DELETE: Removes coach and all related data.
+end note
+
+@enduml

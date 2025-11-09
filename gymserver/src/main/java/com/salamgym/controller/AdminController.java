@@ -507,7 +507,8 @@ public class AdminController {
             gym.setId(request.getGymId());
             client.setGym(gym);
 
-            Client saved = clientService.createClient(client, null);
+            // Create client with default membership parameters (1 month from now)
+            Client saved = clientService.createClient(client, null, null, null, null);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));

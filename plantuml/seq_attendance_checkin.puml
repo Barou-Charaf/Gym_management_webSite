@@ -1,0 +1,35 @@
+@startuml Seq_Attendance_Checkin
+
+actor Admin as A
+participant Frontend as FE
+participant AdminController as AC
+participant AttendanceService as AS
+participant "Database" as DB
+
+A -> FE : Enter client ID in search field
+FE -> AC : GET /api/admin/clients/search?name={clientId}
+AC -> AS : searchClient(clientId)
+AS -> DB : SELECT Client WHERE id = clientId
+DB --> AS : client found
+AS --> AC : client details
+AC --> FE : 200 {client}
+FE --> A : Display client info and attendance history
+
+A -> FE : Click "Record Attendance" button
+FE -> AC : POST /api/admin/clients/{clientId}/attendance
+AC -> AS : createAttendance(clientId)
+AS -> DB : SELECT Client WHERE id = clientId
+DB --> AS : client
+AS -> AS : create Attendance object (userId, firstName, lastName, checkedAt)
+AS -> DB : INSERT attendance record
+AS --> AC : Attendance recorded
+AC --> FE : 201 {attendance}
+FE --> A : Success message
+
+note right of AS
+ Admin manually enters client ID and
+ records attendance. No QR codes used.
+ Validates client exists before recording.
+end note
+
+@enduml

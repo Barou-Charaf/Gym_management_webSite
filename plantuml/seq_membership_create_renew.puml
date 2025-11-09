@@ -1,0 +1,29 @@
+@startuml Seq_Membership_Create_Renew
+
+actor Admin as A
+participant Frontend as FE
+participant AdminController as AC
+participant ClientService as CS
+participant NotificationService as NS
+participant "Database" as DB
+
+A -> FE : Select client and membership details
+FE -> AC : POST /api/admin/clients/{id}/renew-membership
+AC -> CS : renewMembership(clientId, startDate, endDate, price)
+CS -> DB : SELECT client by ID
+DB --> CS : client
+CS -> DB : INSERT new membership
+CS -> DB : UPDATE client membership
+CS -> NS : createMembershipRenewedNotification(client, type, duration)
+NS -> DB : INSERT notification
+NS --> CS : notification created
+CS --> AC : Client with renewed membership
+AC --> FE : 200 {client}
+FE --> A : Success message
+
+note right of CS
+ Creates new membership and preserves
+ old membership for history tracking.
+end note
+
+@enduml

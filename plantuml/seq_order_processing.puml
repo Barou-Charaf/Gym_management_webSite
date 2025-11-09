@@ -1,0 +1,61 @@
+@startuml Seq_Order_Creation
+
+actor Guest as G
+participant Frontend as FE
+participant ProductController as PC
+participant OrderController as OC
+participant OrderService as OS
+participant "Database" as DB
+
+== BROWSE PRODUCTS ==
+G -> FE : Browse products
+FE -> PC : GET /api/products
+PC -> DB : SELECT products WHERE quantity > 0
+DB --> PC : list of available products
+PC --> FE : list
+FE --> G : Display products with prices and stock
+
+== PLACE ORDER ==
+G -> FE : Fill order form (buyer info, select products, quantities)
+FE -> OC : POST /api/orders {buyerInfo, items}
+OC -> OS : createOrder(orderRequest)
+
+== CREATE OR FIND BUYER ==
+OS -> DB : SELECT Buyer WHERE email = buyerInfo.email
+DB --> OS : not found
+OS -> OS : create Buyer object (firstName, lastName, phoneNumber, email, location)
+OS -> DB : INSERT Buyer
+DB --> OS : Buyer saved
+
+== VALIDATE STOCK AND CALCULATE TOTAL ==
+loop For each item in order
+    OS -> DB : SELECT Product WHERE id = item.productId
+    DB --> OS : Product found
+    OS -> OS : validate stock (product.quantity >= item.quantity)
+    OS -> OS : calculate item total (product.price * item.quantity)
+    OS -> OS : add to order total
+end
+
+== CREATE ORDER ==
+OS -> OS : create Order object (buyer, totalAmount, status=PENDING)
+OS -> DB : INSERT Order
+DB --> OS : Order saved
+
+== CREATE ORDER ITEMS ==
+loop For each item in order
+    OS -> OS : create OrderItem object (order, product, quantity, price, total)
+    OS -> DB : INSERT OrderItem
+    DB --> OS : OrderItem saved
+end
+
+OS --> OC : OrderResponse (order details)
+OC --> FE : 201 {order: {id, totalAmount, status, items, buyer}}
+FE --> G : Order confirmation message
+
+note right of OS
+ Guest places order with PENDING status.
+ Stock is validated but not updated yet.
+ Order will be processed by admin.
+end note
+
+@enduml

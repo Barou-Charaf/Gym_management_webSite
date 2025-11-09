@@ -3,181 +3,69 @@
 
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <title>Welcome to Our Gym!</title>
+    <title>Your Account Credentials</title>
     <style type="text/css">
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+            background-color: #f6f6f6;
             margin: 0;
-            padding: 20px 0;
+            padding: 20px;
             -webkit-text-size-adjust: 100%;
             -ms-text-size-adjust: 100%;
         }
 
         .container {
-            max-width: 600px;
+            max-width: 500px;
             margin: 0 auto;
             background-color: #ffffff;
-            border-radius: 16px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
             overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
         }
 
         .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 40px 30px;
+            background-color: #c53445;
+            padding: 20px;
             text-align: center;
             color: white;
         }
 
-        .header h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: 700;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-        }
-
-        .header .subtitle {
-            margin-top: 10px;
-            font-size: 16px;
-            opacity: 0.9;
-        }
-
         .content {
-            padding: 40px 30px;
+            padding: 30px;
             color: #333333;
             line-height: 1.6;
         }
 
-        .welcome-message {
-            font-size: 18px;
-            color: #2c3e50;
-            margin-bottom: 25px;
-        }
-
-        .credentials-box {
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            border: 2px solid #dee2e6;
-            border-radius: 12px;
-            padding: 25px;
-            margin: 25px 0;
-            text-align: center;
-        }
-
-        .credentials-box h3 {
-            margin: 0 0 15px 0;
-            color: #495057;
-            font-size: 18px;
+        .credentials {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 20px;
+            margin: 20px 0;
         }
 
         .credential-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid #dee2e6;
-        }
-
-        .credential-item:last-child {
-            border-bottom: none;
-        }
-
-        .credential-label {
-            font-weight: 600;
-            color: #495057;
-        }
-
-        .credential-value {
-            font-family: 'Courier New', monospace;
-            background-color: #ffffff;
-            padding: 8px 12px;
-            border-radius: 6px;
-            border: 1px solid #ced4da;
-            color: #495057;
-            font-weight: 500;
-        }
-
-        .features {
-            background-color: #f8f9fa;
-            border-radius: 12px;
-            padding: 25px;
-            margin: 25px 0;
-        }
-
-        .features h3 {
-            margin: 0 0 15px 0;
-            color: #495057;
-            text-align: center;
-        }
-
-        .feature-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
-
-        .feature-list li {
-            padding: 8px 0;
-            color: #6c757d;
-            position: relative;
-            padding-left: 25px;
-        }
-
-        .feature-list li:before {
-            content: "✓";
-            position: absolute;
-            left: 0;
-            color: #28a745;
-            font-weight: bold;
+            margin: 10px 0;
             font-size: 16px;
         }
 
-        .cta-button {
-            display: inline-block;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 15px 30px;
-            text-decoration: none;
-            border-radius: 25px;
-            font-weight: 600;
-            margin: 20px 0;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-            transition: all 0.3s ease;
+        .label {
+            font-weight: bold;
+            color: #495057;
         }
 
-        .cta-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        .value {
+            color: #212529;
+            margin-left: 10px;
         }
 
         .footer {
             background-color: #f8f9fa;
-            padding: 30px;
+            padding: 20px;
             text-align: center;
             color: #6c757d;
-            font-size: 14px;
+            font-size: 12px;
             border-top: 1px solid #dee2e6;
-        }
-
-        .social-links {
-            margin: 15px 0;
-        }
-
-        .social-links a {
-            display: inline-block;
-            margin: 0 10px;
-            color: #6c757d;
-            text-decoration: none;
-        }
-
-        .security-note {
-            background-color: #fff3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 8px;
-            padding: 15px;
-            margin: 20px 0;
-            color: #856404;
-            font-size: 14px;
         }
     </style>
 </head>
@@ -185,67 +73,30 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🏋️‍♂️ Welcome to Our Gym!</h1>
-            <div class="subtitle">Your fitness journey starts now</div>
+            <h1 style="margin: 0; font-size: 24px;">Your Account Credentials</h1>
         </div>
 
         <div class="content">
-            <div class="welcome-message">
-                <p>Hello <strong>{firstName}</strong>,</p>
-                <p>Welcome to our fitness family! We're thrilled to have you join our community of health enthusiasts.
-                    Your account has been successfully created and you're now ready to start your fitness journey.</p>
-            </div>
+            <p>Hello {firstName},</p>
 
-            <div class="credentials-box">
-                <h3>🔐 Your Login Credentials</h3>
+            <p>Your account has been created successfully. Here are your login credentials:</p>
+
+            <div class="credentials">
                 <div class="credential-item">
-                    <span class="credential-label">Email:</span>
-                    <span class="credential-value">{email}</span>
+                    <span class="label">Email:</span>
+                    <span class="value">{email}</span>
                 </div>
                 <div class="credential-item">
-                    <span class="credential-label">Password:</span>
-                    <span class="credential-value">{password}</span>
+                    <span class="label">Password:</span>
+                    <span class="value">{password}</span>
                 </div>
             </div>
 
-            <div class="security-note">
-                <strong>🔒 Security Reminder:</strong> For your account security, we strongly recommend changing your
-                password after your first login.
-            </div>
-
-            <div class="features">
-                <h3>🎯 What You Can Do Now</h3>
-                <ul class="feature-list">
-                    <li>Book personal training sessions with our expert coaches</li>
-                    <li>Track your workout progress and attendance</li>
-                    <li>Access our state-of-the-art equipment</li>
-                    <li>Join group fitness classes</li>
-                    <li>View your membership details and billing</li>
-                    <li>Connect with other fitness enthusiasts</li>
-                </ul>
-            </div>
-
-            <div style="text-align: center;">
-                <a href="#" class="cta-button">🚀 Start Your Fitness Journey</a>
-            </div>
-
-            <p style="margin-top: 30px; color: #6c757d; font-size: 14px;">
-                If you have any questions or need assistance, our support team is here to help. Don't hesitate to reach
-                out!
-            </p>
+            <p>Please keep these credentials safe and change your password after your first login.</p>
         </div>
 
         <div class="footer">
-            <div class="social-links">
-                <a href="#">📱 Mobile App</a> |
-                <a href="#">🌐 Website</a> |
-                <a href="#">📧 Support</a>
-            </div>
-            <p>This email was sent to {email}</p>
-            <p style="margin-top: 10px; font-size: 12px;">
-                © 2024 Our Gym. All rights reserved.<br>
-                Transform your life, one workout at a time.
-            </p>
+            <p style="margin: 0;">This message was sent by ASEDR Association</p>
         </div>
     </div>
 </body>

@@ -22,13 +22,15 @@ public class ChatService {
     private final ClientRepository clientRepo;
     private final CoachRepository coachRepo;
     private final SimpMessagingTemplate messagingTemplate;
+    private final ChatCryptoService chatCryptoService;
 
     public ChatService(ChatMessageRepository chatRepo, ClientRepository clientRepo, CoachRepository coachRepo,
-            SimpMessagingTemplate messagingTemplate) {
+            SimpMessagingTemplate messagingTemplate, ChatCryptoService chatCryptoService) {
         this.chatRepo = chatRepo;
         this.clientRepo = clientRepo;
         this.coachRepo = coachRepo;
         this.messagingTemplate = messagingTemplate;
+        this.chatCryptoService = chatCryptoService;
     }
 
     public List<ChatMessageDTO> getConversation(Long clientId, Long coachId) {
@@ -44,12 +46,11 @@ public class ChatService {
         msg.setClient(client);
         msg.setCoach(coach);
         msg.setFromClient(true);
-        msg.setContent(content);
+        msg.setContent(chatCryptoService.encryptIfEnabled(content));
         msg.setReadFlag(false);
         msg.setCreatedAt(LocalDateTime.now());
         ChatMessage saved = chatRepo.save(msg);
 
-        // notify both coach and client (for real-time experience)
         ChatMessageDTO dto = convertToDTO(saved);
         System.out.println("🚀 BROADCASTING to coach: " + coach.getEmail() + " -> /queue/chat");
         System.out.println("🚀 BROADCASTING to client: " + client.getEmail() + " -> /queue/chat");
@@ -67,12 +68,11 @@ public class ChatService {
         msg.setClient(client);
         msg.setCoach(coach);
         msg.setFromClient(false);
-        msg.setContent(content);
+        msg.setContent(chatCryptoService.encryptIfEnabled(content));
         msg.setReadFlag(false);
         msg.setCreatedAt(LocalDateTime.now());
         ChatMessage saved = chatRepo.save(msg);
 
-        // notify both client and coach (for real-time experience)
         ChatMessageDTO dto = convertToDTO(saved);
         System.out.println("🚀 BROADCASTING to client: " + client.getEmail() + " -> /queue/chat");
         System.out.println("🚀 BROADCASTING to coach: " + coach.getEmail() + " -> /queue/chat");
@@ -119,6 +119,7 @@ public class ChatService {
     }
 
     private ChatMessageDTO convertToDTO(ChatMessage message) {
+        String decrypted = chatCryptoService.decryptIfEncrypted(message.getContent());
         return new ChatMessageDTO(
                 message.getId(),
                 message.getClient().getId(),
@@ -127,7 +128,7 @@ public class ChatService {
                 message.getCoach().getFirstName() + " " + message.getCoach().getLastName(),
                 message.getCoach().getProfilePictureUrl(),
                 message.isFromClient(),
-                message.getContent(),
+                decrypted,
                 message.isReadFlag(),
                 message.getReadAt(),
                 message.getCreatedAt());

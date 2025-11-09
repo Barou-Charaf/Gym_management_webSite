@@ -8,6 +8,7 @@ import com.salamgym.repository.BookingRepository;
 import com.salamgym.repository.ClientRepository;
 import com.salamgym.repository.CoachRepository;
 import com.salamgym.service.WebSocketService;
+import com.salamgym.service.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,15 +23,18 @@ public class BookingService {
     private final ClientRepository clientRepository;
     private final CoachRepository coachRepository;
     private final WebSocketService webSocketService;
+    private final NotificationService notificationService;
 
     public BookingService(BookingRepository bookingRepository,
             ClientRepository clientRepository,
             CoachRepository coachRepository,
-            WebSocketService webSocketService) {
+            WebSocketService webSocketService,
+            NotificationService notificationService) {
         this.bookingRepository = bookingRepository;
         this.clientRepository = clientRepository;
         this.coachRepository = coachRepository;
         this.webSocketService = webSocketService;
+        this.notificationService = notificationService;
     }
 
     public Booking create(Booking booking) {
@@ -213,8 +217,7 @@ public class BookingService {
             if (booking.getClient() != null && booking.getClient().getEmail() != null) {
                 webSocketService.sendBookingAcceptedNotification(booking.getClient(), savedBooking);
                 // Create notification in database
-                // notificationService.createBookingAcceptedNotification(booking.getClient(),
-                // savedBooking); // Removed
+                notificationService.createBookingAcceptedNotification(booking.getClient(), savedBooking);
             }
         } catch (Exception e) {
             // Log the error but don't fail the booking acceptance
@@ -247,8 +250,7 @@ public class BookingService {
             if (booking.getClient() != null && booking.getClient().getEmail() != null) {
                 webSocketService.sendBookingRejectedNotification(booking.getClient(), savedBooking);
                 // Create notification in database
-                // notificationService.createBookingRejectedNotification(booking.getClient(),
-                // savedBooking); // Removed
+                notificationService.createBookingRejectedNotification(booking.getClient(), savedBooking);
             }
         } catch (Exception e) {
             // Log the error but don't fail the booking rejection

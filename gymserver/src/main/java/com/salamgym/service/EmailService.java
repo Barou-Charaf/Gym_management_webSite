@@ -19,6 +19,12 @@ public class EmailService {
 
     public void sendEmail(String to, String subject, String htmlContent) {
         try {
+            // Check if mail sender is configured
+            if (mailSender == null) {
+                System.err.println("WARNING: JavaMailSender is not configured. Email not sent to: " + to);
+                return;
+            }
+
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
@@ -27,9 +33,14 @@ public class EmailService {
             helper.setText(htmlContent, true);
 
             mailSender.send(message);
+            System.out.println("Email sent successfully to: " + to);
         } catch (MessagingException e) {
+            System.err.println("Failed to send email to " + to + ": " + e.getMessage());
             e.printStackTrace();
-            throw new RuntimeException("Failed to send email: " + e.getMessage());
+            // Don't throw exception to avoid breaking the main flow
+        } catch (Exception e) {
+            System.err.println("Unexpected error sending email to " + to + ": " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
@@ -62,8 +73,9 @@ public class EmailService {
             sendEmail(to, "Your Account Credentials", htmlContent);
 
         } catch (Exception e) {
+            System.err.println("Failed to send client welcome email to " + to + ": " + e.getMessage());
             e.printStackTrace();
-            throw new RuntimeException("Failed to send client welcome email: " + e.getMessage());
+            // Don't throw exception to avoid breaking client creation
         }
     }
 
@@ -80,8 +92,9 @@ public class EmailService {
             sendEmail(to, "Your Account Credentials", htmlContent);
 
         } catch (Exception e) {
+            System.err.println("Failed to send coach welcome email to " + to + ": " + e.getMessage());
             e.printStackTrace();
-            throw new RuntimeException("Failed to send coach welcome email: " + e.getMessage());
+            // Don't throw exception to avoid breaking coach creation
         }
     }
 

@@ -108,14 +108,18 @@ public class CoachService {
 
         // Send welcome email with new template
         try {
+            System.out.println("Attempting to send welcome email to coach: " + savedCoach.getEmail());
             emailService.sendCoachWelcomeEmail(
                     savedCoach.getEmail(),
                     savedCoach.getFirstName(),
                     savedCoach.getEmail(),
                     plainPassword,
                     savedCoach.getGym() != null ? savedCoach.getGym().getId() : null);
+            System.out.println("Welcome email sent successfully to: " + savedCoach.getEmail());
         } catch (Exception e) {
-            logger.warning("Failed to send welcome email to coach: " + e.getMessage());
+            System.err
+                    .println("Failed to send welcome email to coach " + savedCoach.getEmail() + ": " + e.getMessage());
+            e.printStackTrace();
             // Don't fail the coach creation if email fails
         }
 
@@ -206,13 +210,13 @@ public class CoachService {
         // Check if coach exists
         coachRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Coach not found with id: " + id));
-        
+
         // Delete related bookings first (to avoid foreign key constraint violation)
         bookingRepository.deleteByCoach_Id(id);
-        
+
         // Delete related chat messages (to avoid foreign key constraint violation)
         chatMessageRepository.deleteByCoach_Id(id);
-        
+
         // Now delete the coach (Reviews will be cascade deleted automatically)
         coachRepository.deleteById(id);
     }

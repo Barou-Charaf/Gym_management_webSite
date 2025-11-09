@@ -1,0 +1,26 @@
+@startuml Seq_Login
+
+actor Guest as U
+participant Frontend as FE
+participant AuthController as AC
+participant CustomUserDetailsService as CUDS
+participant JwtUtil as JWT
+database "Database" as DB
+
+U -> FE : Enter email/password
+FE -> AC : POST /api/auth/login
+AC -> CUDS : loadUserByUsername(email)
+CUDS -> DB : SELECT user by email
+DB --> CUDS : user
+CUDS --> AC : UserDetails
+AC -> JWT : generateToken(UserDetails)
+JWT --> AC : jwtToken
+AC --> FE : 200 {token, role}
+FE --> U : Redirect by role
+
+note right of CUDS
+ Handles duplicate emails by picking first
+ and logging a warning.
+end note
+
+@enduml

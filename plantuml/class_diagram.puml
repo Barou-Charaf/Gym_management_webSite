@@ -1,0 +1,234 @@
+@startuml Class_Diagram
+!theme plain
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam class {
+  BackgroundColor #fee2e2
+  BorderColor #c53445
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #c53445
+}
+skinparam arrow {
+  Color #c53445
+}
+
+skinparam ClassAttributeIconSize 0
+
+title Core Class Diagram - Gym Management System
+
+package "Users" {
+  abstract class User {
+    -id: Long
+    -firstName: String
+    -lastName: String
+    -email: String
+    -password: String
+    -phoneNumber: String
+    -hiddenAdmin: boolean
+    +getRole(): String
+  }
+
+  class Admin
+  class Client {
+    -bio: String
+    -profilePictureUrl: String
+    -remainingCheckIns: int
+    -createdAt: LocalDateTime
+    +getMembershipEndDate(): LocalDate
+  }
+  class Coach {
+    -profilePictureUrl: String
+    -bio: String
+    -specialties: String
+    -certifications: String
+    -services: String
+    -acceptNewClients: boolean
+    -active: boolean
+    -averageRating: Double
+    -totalRatings: Integer
+    -createdAt: LocalDateTime
+    +calculateAverageRating(): void
+  }
+
+  User <|-- Admin
+  User <|-- Client
+  User <|-- Coach
+}
+
+package "Gyms" {
+  class Gym {
+    -id: Long
+    -name: String
+  }
+}
+
+package "Membership & Attendance" {
+  class Membership {
+    -id: Long
+    -clientId: Long
+    -startDate: LocalDate
+    -endDate: LocalDate
+    -type: String
+    -price: Double
+  }
+
+  class Attendance {
+    -id: Long
+    -userId: Long
+    -userFirstName: String
+    -userLastName: String
+    -checkedAt: LocalDateTime
+    -recordedByAdminId: Long
+  }
+}
+
+package "Bookings & Reviews & Chat" {
+  class Booking {
+    -id: Long
+    -serviceDateTime: LocalDateTime
+    -requestedDateTime: LocalDateTime
+    -status: String
+    -notes: String
+    -coachNotes: String
+    -sessionType: String
+    -durationMinutes: Integer
+    -rejectionReason: String
+    -createdAt: LocalDateTime
+    -updatedAt: LocalDateTime
+  }
+
+  class Review {
+    -id: Long
+    -rating: int
+    -comment: String
+    -createdAt: LocalDateTime
+  }
+
+  class ChatMessage {
+    -id: Long
+    -isFromClient: boolean
+    -content: String
+    -readFlag: boolean
+    -readAt: LocalDateTime
+    -createdAt: LocalDateTime
+  }
+
+  class Message {
+    -id: Long
+    -content: String
+    -sentAt: LocalDateTime
+  }
+}
+
+package "Notifications & Announcements" {
+  class Notification {
+    -id: Long
+    -recipient: String
+    -title: String
+    -body: String
+    -readFlag: boolean
+    -createdAt: LocalDateTime
+  }
+
+  class Announcement {
+    -id: Long
+    -title: String
+    -content: String
+    -createdAt: LocalDateTime
+    -updatedAt: LocalDateTime
+  }
+}
+
+package "Shop" {
+  class Product {
+    -id: Long
+    -name: String
+    -description: String
+    -category: String
+    -price: double
+    -quantity: int
+    -status: String
+    -imageUrls: String[*]
+    -createdAt: LocalDateTime
+    -updatedAt: LocalDateTime
+  }
+
+  class Buyer {
+    -id: Long
+    -firstName: String
+    -lastName: String
+    -phoneNumber: String
+    -email: String
+    -location: String
+    -createdAt: LocalDateTime
+  }
+
+  class Order {
+    -id: Long
+    -totalAmount: BigDecimal
+    -status: String
+    -createdAt: LocalDateTime
+    -updatedAt: LocalDateTime
+    +addOrderItem(item: OrderItem): void
+    +removeOrderItem(item: OrderItem): void
+  }
+
+  class OrderItem {
+    -id: Long
+    -quantity: Integer
+    -unitPrice: BigDecimal
+    -totalPrice: BigDecimal
+    -price: BigDecimal
+    +getSubtotal(): BigDecimal
+  }
+}
+
+package "Signup" {
+  class SignupRequest {
+    -id: Long
+    -firstName: String
+    -lastName: String
+    -email: String
+    -phone: String
+    -bio: String
+    -status: SignupStatus
+    -createdAt: LocalDateTime
+    -processedAt: LocalDateTime
+    -processedBy: String
+    -rejectionReason: String
+  }
+}
+
+' Relationships
+Client "0..*" -- "1" Gym : belongs to
+Coach  "0..*" -- "1" Gym : belongs to
+Client "1" -- "0..1" Membership : membership
+
+Booking "0..*" -- "1" Client : client
+Booking "0..*" -- "1" Coach  : coach
+
+Review "0..*" -- "1" Client : reviewer
+Review "0..*" -- "1" Coach  : coach
+
+ChatMessage "0..*" -- "1" Client
+ChatMessage "0..*" -- "1" Coach
+
+Message "0..*" -- "1" User : sender
+Message "0..*" -- "1" User : recipient
+
+Order "0..*" -- "1" Buyer : buyer
+OrderItem "0..*" -- "1" Order : order
+OrderItem "0..*" -- "1" Product : product
+
+' Admin navigability to Notifications, Announcements, Shop, and Signup
+Admin "0..1" --> "0..*" Notification : creates
+Admin "1" --> "0..*" Announcement : publishes
+Admin "0..1" --> "0..*" Product : manages
+Admin "0..1" --> "0..*" Order : processes
+Admin "0..1" --> "0..*" SignupRequest : reviews
+
+@enduml
+

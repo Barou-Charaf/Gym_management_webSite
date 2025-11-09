@@ -233,13 +233,17 @@ public class ClientService {
 
         // 7) Send welcome email with login credentials
         try {
+            System.out.println("Attempting to send welcome email to client: " + savedClient.getEmail());
             emailService.sendClientWelcomeEmail(
                     savedClient.getEmail(),
                     savedClient.getFirstName(),
                     savedClient.getEmail(),
                     rawPassword);
+            System.out.println("Welcome email sent successfully to: " + savedClient.getEmail());
         } catch (Exception e) {
-            logger.warning("Failed to send welcome email to client: " + e.getMessage());
+            System.err.println(
+                    "Failed to send welcome email to client " + savedClient.getEmail() + ": " + e.getMessage());
+            e.printStackTrace();
             // Don't fail the client creation if email fails
         }
 

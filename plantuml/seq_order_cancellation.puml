@@ -1,0 +1,61 @@
+@startuml Seq_Order_Cancellation
+
+actor Admin as A
+participant Frontend as FE
+participant OrderController as OC
+participant OrderService as OS
+participant "Database" as DB
+
+== VIEW ORDERS TO CANCEL ==
+A -> FE : View orders (pending or confirmed)
+FE -> OC : GET /api/orders/status/{status}
+OC -> OS : getOrdersByStatus(status)
+OS -> DB : SELECT Order WHERE status = status
+DB --> OS : list of orders
+OS --> OC : list
+OC --> FE : 200 {orders}
+FE --> A : Display orders list
+
+== CANCEL ORDER ==
+A -> FE : Click "Cancel Order" button
+FE -> OC : PUT /api/orders/{id}/cancel
+OC -> OS : cancelOrder(orderId)
+
+OS -> DB : SELECT Order WHERE id = orderId
+DB --> OS : Order found
+
+alt Order status = CONFIRMED
+    == RESTORE PRODUCT QUANTITIES ==
+    loop For each OrderItem in order
+        OS -> DB : SELECT Product WHERE id = orderItem.productId
+        DB --> OS : Product found
+        OS -> OS : calculate restoredQuantity = product.quantity + orderItem.quantity
+        OS -> OS : update Product.quantity = restoredQuantity
+        OS -> DB : UPDATE Product SET quantity = restoredQuantity WHERE id = productId
+        DB --> OS : Product updated
+    end
+    OS -> OS : log "Stock restored for cancelled confirmed order"
+else Order status = PENDING
+    OS -> OS : log "No stock to restore for pending order"
+end
+
+== UPDATE ORDER STATUS ==
+OS -> OS : update Order.status = CANCELLED
+OS -> OS : update Order.updatedAt = now()
+OS -> DB : UPDATE Order SET status = 'CANCELLED', updatedAt = now() WHERE id = orderId
+DB --> OS : Order updated
+
+OS --> OC : OrderResponse (cancelled order)
+OC --> FE : 200 {order: {id, status: 'CANCELLED', updatedAt}}
+FE --> A : Success message "Order cancelled"
+
+note right of OS
+ Admin cancels orders with smart stock management:
+ 1. View orders to cancel
+ 2. Cancel order
+ 3. Restore stock quantities (only if order was CONFIRMED)
+ 4. Update order status to CANCELLED
+ Stock is restored only for previously confirmed orders.
+end note
+
+@enduml
