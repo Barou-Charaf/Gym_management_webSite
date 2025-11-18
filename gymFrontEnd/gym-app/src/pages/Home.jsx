@@ -148,13 +148,13 @@ const Home = () => {
                         <div>
                             <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
                                 Unleash Your Potential at{' '}
-                                <span className="text-[#c53445]">ASEDR</span>
+                                <span className="text-[#c53445]">SALAM GYM</span>
                             </h1>
                             <p className="text-xl text-gray-600 mb-8 leading-relaxed">
                                 Join a community dedicated to strength, wellness, and achieving your fitness goals with expert guidance and state-of-the-art facilities.
                             </p>
                             <Link
-                                to="/register"
+                                to="/signup"
                                 className="bg-[#c53445] text-white px-8 py-3 rounded-[4rem] text-sm font-semibold hover:bg-[#b02e3d] transition-colors inline-block"
                             >
                                 Join Now
@@ -335,8 +335,8 @@ const Home = () => {
                         </p>
                         <LocationMap />
                         <div className="mt-6 text-sm text-gray-500">
-                            <p>📍 Located in the beautiful village of Ouled Zmam, near Fkih Ben Saleh</p>
-                            <p className="mt-2">🚗 Easy access from major roads • 🅿️ Free parking available</p>
+                            <p >Located in the beautiful village of <span className="text-[#c53445]">Ouled Zmam</span>, near <span className="text-[#c53445]">Fkih Ben Saleh</span></p>
+                            <p className="mt-2">Easy access from major roads •</p>
                         </div>
                     </div>
                 </div>

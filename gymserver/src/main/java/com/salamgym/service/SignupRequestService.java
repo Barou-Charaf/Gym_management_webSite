@@ -42,12 +42,14 @@ public class SignupRequestService {
     public SignupRequest createSignupRequest(SignupRequestDto dto) {
         // Check if email already exists in any user (admin, coach, or client)
         if (userRepository.findByEmail(dto.getEmail()).isPresent()) {
-            throw new RuntimeException("An account with this email already exists. Please use a different email address or contact support if you believe this is an error.");
+            throw new RuntimeException(
+                    "An account with this email already exists. Please use a different email address or contact support if you believe this is an error.");
         }
 
         // Check if there's already a pending or approved signup request with this email
         if (signupRequestRepository.existsByEmailAndStatusPendingOrApproved(dto.getEmail())) {
-            throw new RuntimeException("A signup request with this email is already pending or has been approved. Please wait for admin approval or use a different email address.");
+            throw new RuntimeException(
+                    "A signup request with this email is already pending or has been approved. Please wait for admin approval or use a different email address.");
         }
 
         // Create new signup request
@@ -154,7 +156,7 @@ public class SignupRequestService {
         // Delete the signup request instead of marking as rejected
         // This allows the user to submit a new signup request later
         signupRequestRepository.delete(signupRequest);
-        
+
         return signupRequest; // Return the deleted object for response
     }
 
@@ -216,7 +218,7 @@ public class SignupRequestService {
                         </div>
                         <div class="content">
                             <p>Hello {firstName},</p>
-                            <p>Thank you for your interest in joining ApexFit. Unfortunately, we are unable to approve your signup request at this time.</p>
+                            <p>Thank you for your interest in joining SALAM GYM. Unfortunately, we are unable to approve your signup request at this time.</p>
                             {reasonSection}
                             <p>If you have any questions or would like to submit a new request, please feel free to contact us.</p>
                         </div>

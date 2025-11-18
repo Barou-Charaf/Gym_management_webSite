@@ -74,8 +74,8 @@ const ResetPassword = () => {
                         <h2 className="text-sm font-bold text-gray-900 mb-1">
                             Reset Password
                         </h2>
-                        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-                            ApexFit
+                        <h1 className="text-2xl font-bold text-[#c53445] mb-2">
+                            SALAM GYM
                         </h1>
                         <p className="text-sm text-gray-600">
                             {step === 1
