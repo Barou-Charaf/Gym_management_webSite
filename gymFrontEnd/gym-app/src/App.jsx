@@ -69,6 +69,7 @@ function App() {
                 <Route path="/equipment" element={<Equipment />} />
                 <Route path="/shop" element={<Products />} />
                 <Route path="/products/:productId" element={<ProductDetail />} />
+                <Route path="/shop/:productId" element={<ProductDetail />} />
                 <Route path="/trainers" element={<Trainers />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/resetpass" element={<ResetPassword />} />
