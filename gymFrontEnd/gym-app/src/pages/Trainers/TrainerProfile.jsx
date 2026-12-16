@@ -1,7 +1,10 @@
+import Footer from '../../components/Layout/Footer';
+import DetailImage from '../../components/Details/DetailImage';
+import '../../components/Details/details.css';
 import { API_BASE_URL } from '../../config.js';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Star, MessageCircle, Calendar, User } from 'lucide-react';
+import { Star, MessageCircle, Calendar, ArrowLeft, ArrowUpRight, Award } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { coachApi, bookingApi, chatApi } from '../../services/api';
 import { toast } from 'react-toastify';
@@ -11,6 +14,7 @@ const TrainerProfile = () => {
     const { trainerId } = useParams();
     const { user, isAuthenticated } = useAuth();
     const navigate = useNavigate();
+    const signedIn = isAuthenticated();
 
     const [coach, setCoach] = useState(null);
     const [reviews, setReviews] = useState([]);
@@ -40,23 +44,18 @@ const TrainerProfile = () => {
         comment: ''
     });
 
-    useEffect(() => {
-        fetchCoachData();
-        fetchReviews();
-    }, [trainerId, user]); // Use user instead of isAuthenticated to avoid function reference issues
-
-    const fetchCoachData = async () => {
+    const fetchCoachData = useCallback(async () => {
         try {
             setLoading(true);
             const response = await coachApi.getCoachById(trainerId);
             setCoach(response.data);
 
             // Fetch user's review for this coach if authenticated
-            if (isAuthenticated() && user?.role === 'client') {
+            if (signedIn && user?.role === 'client') {
                 try {
                     const reviewResponse = await coachApi.getMyReviewForCoach(trainerId);
                     setMyReview(reviewResponse.data);
-                } catch (error) {
+                } catch {
                     // No review exists yet
                     setMyReview(null);
                 }
@@ -67,13 +66,11 @@ const TrainerProfile = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [trainerId, signedIn, user?.role]);
 
-    const fetchReviews = async () => {
+    const fetchReviews = useCallback(async () => {
         try {
-            console.log('Fetching reviews for coach:', trainerId);
             const response = await coachApi.getCoachReviews(trainerId);
-            console.log('Reviews response:', response);
             setReviews(response.data || []);
         } catch (error) {
             console.error('Error fetching reviews:', error);
@@ -82,7 +79,14 @@ const TrainerProfile = () => {
             // Don't show error toast for reviews as they should be public
             setReviews([]);
         }
-    };
+    }, [trainerId]);
+
+    useEffect(() => {
+        setCoach(null);
+        setMyReview(null);
+        fetchCoachData();
+        fetchReviews();
+    }, [fetchCoachData, fetchReviews]);
 
     const handleBookingClick = () => {
         if (!isAuthenticated() || user?.role !== 'client') {
@@ -203,11 +207,9 @@ const TrainerProfile = () => {
 
     const renderReviewStars = (rating) => {
         return [...Array(5)].map((_, i) => (
-            <Star
-                key={i}
-                className={`h-6 w-6 cursor-pointer ${i < rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
-                onClick={() => setReviewForm({ ...reviewForm, rating: i + 1 })}
-            />
+            <button type="button" key={i} aria-label={`Rate ${i + 1} out of 5`} aria-pressed={rating === i + 1} onClick={() => setReviewForm({ ...reviewForm, rating: i + 1 })}>
+                <Star aria-hidden="true" className={`h-6 w-6 ${i < rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+            </button>
         ));
     };
 
@@ -253,150 +255,47 @@ const TrainerProfile = () => {
     }
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="sg-detail min-h-screen">
             {/* Header */}
             <Header />
 
-            {/* Hero Section */}
-            <section className="py-16 bg-white">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col lg:flex-row items-start gap-12">
-                        {/* Trainer Image */}
-                        <div className="w-full lg:w-1/3">
-                            <div className="w-full aspect-square bg-gray-300 rounded-2xl overflow-hidden">
-                                {coach.profilePictureUrl ? (
-                                    <img
-                                        src={getImageUrl(coach.profilePictureUrl)}
-                                        alt={`${coach.firstName} ${coach.lastName}`}
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => {
-                                            e.target.style.display = 'none';
-                                            e.target.nextSibling.style.display = 'flex';
-                                        }}
-                                    />
-                                ) : null}
-                                <div
-                                    className="hidden w-full h-full items-center justify-center text-gray-600 text-6xl font-bold"
-                                    style={{ display: coach.profilePictureUrl ? 'none' : 'flex' }}
-                                >
-                                    {coach.firstName?.[0]}{coach.lastName?.[0]}
-                                </div>
-                            </div>
+            <main>
+                <div className="detail-container detail-toolbar"><Link to="/trainers" className="detail-back"><ArrowLeft size={15} aria-hidden="true" />Back to trainers</Link><span className="detail-small">YOUR GOALS. HUMAN SUPPORT.</span></div>
+                <section className="detail-coach-hero" aria-labelledby="coach-title">
+                    <div className="detail-container detail-coach-grid">
+                        <div className="detail-coach-photo"><DetailImage src={getImageUrl(coach.profilePictureUrl)} alt={`${coach.firstName} ${coach.lastName}`} />
+                            {coach.lastName?.includes('(Demo)') && <span className="detail-image-label">DEMO PROFILE</span>}
                         </div>
-
-                        {/* Trainer Info */}
-                        <div className="w-full flex flex-col  lg:w-2/3 space-y-10 border rounded-lg translate-y-5 py-10 px-5">
-                            {/* Name and Rating */}
-                            <div className='translate-y-[4.5rem]' >
-                                <h1 className="text-4xl font-bold text-gray-900 mb-2">
-                                    Coach {coach.firstName} {coach.lastName}
-                                </h1>
-                                <div className="flex items-center space-x-4 mb-4">
-                                    <div className="flex items-center space-x-1">
-                                        {renderStars(coach.averageRating)}
-                                        <span className="ml-2 text-lg text-gray-600">
-                                            ({coach.averageRating?.toFixed(1) || '0.0'})
-                                        </span>
-                                    </div>
-                                    <span className="text-gray-500">•</span>
-                                    <span className="text-gray-600">{reviews.length} reviews</span>
-                                </div>
-                            </div>
-
-                            {/* Tagline */}
-                            <p className="text-xl text-gray-700 leading-relaxed">
-                            </p>
-
-                            {/* Action Buttons */}
-                            <div className="flex flex-col sm:flex-row gap-4 pt-4 justify-end">
-                                <button
-                                    onClick={handleBookingClick}
-                                    className="flex items-center text-sm justify-center space-x-2 bg-[#c53445] text-white px-8 py-3 rounded-full font-medium hover:bg-[#b02e3d] transition-colors"
-                                >
-                                    <Calendar className="h-5 w-5" />
-                                    <span>Book Session</span>
-                                </button>
-                                <button
-                                    onClick={handleChatClick}
-                                    className="flex items-center justify-center space-x-2 bg-gray-500 text-sm text-white px-8 py-3 rounded-full font-medium hover:bg-gray-600 transition-colors"
-                                >
-                                    <MessageCircle className="h-5 w-5" />
-                                    <span>Chat</span>
-                                </button>
-                            </div>
+                        <div className="detail-coach-summary">
+                            <p className="detail-eyebrow">MEET YOUR TRAINER</p>
+                            <h1 id="coach-title">{coach.firstName}<br />{coach.lastName?.replace('(Demo)', '').trim()}</h1>
+                            <p className="detail-coach-specialty">{coach.specialties || 'Personal coaching'}</p>
+                            <div className="detail-coach-facts"><span><Star size={16} aria-hidden="true" />{reviews.length ? `${Number(coach.averageRating || 0).toFixed(1)} · ${reviews.length} reviews` : 'No reviews yet'}</span><span className={`detail-stock ${coach.acceptNewClients ? 'is-available' : ''}`}>{coach.acceptNewClients ? 'Accepting new clients' : 'Not accepting new clients'}</span></div>
+                            <p className="detail-coach-intro">A little guidance for your next chapter. Explore this trainer’s approach and find the support that fits your goals.</p>
+                            <div className="detail-coach-actions"><button className="detail-button" onClick={handleBookingClick} disabled={!coach.acceptNewClients}><Calendar size={16} aria-hidden="true" />Book a session<ArrowUpRight size={16} aria-hidden="true" /></button><button className="detail-button detail-button-light" onClick={handleChatClick}><MessageCircle size={16} aria-hidden="true" />Send a message</button></div>
+                            {coach.lastName?.includes('(Demo)') && <p className="detail-demo-note">Fictional profile for demonstrating the platform.</p>}
                         </div>
                     </div>
-                </div>
-            </section>
-
-            {/* About Section */}
-            <section className="pt-6">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="space-y-10">
-                        {/* About */}
-                        <div>
-                            <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                                About Coach {coach.firstName} {coach.lastName}
-                            </h2>
-                            <p className="text-gray-700 leading-relaxed">
-                                {coach.bio || `With over 10 years of experience in fitness and wellness, Coach ${coach.firstName} specializes in functional training, strength building, and endurance coaching. Taking a holistic approach to fitness, ${coach.firstName} creates customized workout plans tailored to individual goals and needs. Whether you're a beginner or an advanced athlete, ${coach.firstName} is dedicated to helping you achieve your fitness goals and maintain a healthy lifestyle.`}
-                            </p>
-                        </div>
-
-                        {/* Specialties */}
-                        <div>
-                            <h2 className="text-2xl font-bold text-gray-900 mb-6">Specialties</h2>
-                            <div className="flex flex-wrap gap-3">
-                                {coach.specialties ? (
-                                    coach.specialties.split(',').map((specialty, index) => (
-                                        <span
-                                            key={index}
-                                            className="px-8 py-2 bg-gray-100 text-gray-800 rounded-full  text-sm font-medium border"
-                                        >
-                                            {specialty.trim()}
-                                        </span>
-                                    ))
-                                ) : (
-                                    <span className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm font-medium">
-                                        Personal Training
-                                    </span>
-                                )}
-                            </div>
-                        </div>
+                </section>
+                <section className="detail-container detail-coach-about" aria-labelledby="about-heading">
+                    <div><p className="detail-eyebrow">THE PERSON BEHIND THE PROGRESS</p><h2 id="about-heading">Get to know {coach.firstName}.</h2><p className="detail-bio">{coach.bio || 'This trainer hasn’t added a biography yet. Send a message to learn more about their approach.'}</p>
+                        <h3 className="detail-subheading">Training focus</h3><div className="detail-tags">{coach.specialties ? coach.specialties.split(',').filter(Boolean).map((item, i) => <span key={i}>{item.trim()}</span>) : <p className="detail-small">Specialties have not been listed yet.</p>}</div>
                     </div>
-                </div>
-            </section>
-
-            {/* Certifications Section */}
-            <section className="py-16 bg-white">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">Certifications</h2>
-                    <div className="space-y-4">
-                        {coach.certifications ? (
-                            coach.certifications.split(',').map((cert, index) => (
-                                <div key={index} className="flex items-center space-x-3 pl-10  flex flex-row items-center">
-                                    <div className="w-4 h-1 bg-[#c53445] rounded-full"></div>
-                                    <span className="text-gray-700 -translate-y-[.15rem]">{cert.trim()}</span>
-                                </div>
-                            ))
-                        ) : (
-                            <div className="flex items-center space-x-3">
-                                <div className="w-2 h-2 bg-[#c53445] rounded-full"></div>
-                                <span className="text-gray-700">Certified Personal Trainer</span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </section>
+                    <aside className="detail-credentials"><Award size={25} strokeWidth={1.4} aria-hidden="true" /><h3>Experience & credentials</h3>
+                        {coach.certifications ? <ul>{coach.certifications.split(',').filter(Boolean).map((cert, i) => <li key={i}>{cert.trim()}</li>)}</ul> : <p>Certifications have not been listed on this profile.</p>}
+                        {coach.services && <><h4>Services offered</h4><ul>{coach.services.split(',').filter(Boolean).map((service, i) => <li key={i}>{service.trim()}</li>)}</ul></>}
+                        <button className="detail-back" onClick={handleChatClick}>Ask about your goals<ArrowUpRight size={15} aria-hidden="true" /></button>
+                    </aside>
+                </section>
 
             {/* Reviews Section */}
-            <section className="py-16 bg-gray-50">
+            <section className="detail-reviews">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center mb-8">
+                    <div className="detail-section-heading">
                         <h2 className="text-2xl font-bold text-gray-900">Client Reviews</h2>
                         <button
                             onClick={handleReviewClick}
-                            className="flex items-center space-x-2 bg-[#c53445] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors"
+                            className="detail-button detail-button-outline"
                         >
                             <Star className="h-4 w-4" />
                             <span>{myReview ? 'Update Review' : 'Add Review'}</span>
@@ -406,7 +305,7 @@ const TrainerProfile = () => {
                     {reviews.length > 0 ? (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {reviews.map((review) => (
-                                <div key={review.id} className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                                <div key={review.id} className="detail-review-card">
                                     {/* Reviewer Profile and Info */}
                                     <div className="flex items-start space-x-4 mb-4">
                                         <div className="w-12 h-12 bg-gray-300 rounded-full overflow-hidden flex-shrink-0">
@@ -449,16 +348,19 @@ const TrainerProfile = () => {
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center py-12">
+                        <div className="detail-review-empty">
                             <p className="text-gray-500 text-lg">No reviews yet. Be the first to review this trainer!</p>
                         </div>
                     )}
                 </div>
             </section>
 
+            </main>
+            <Footer />
+
             {/* Login Modal */}
             {showLoginModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                <div className="detail-modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
                     <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
                         <h3 className="text-xl font-bold text-gray-900 mb-4">Login Required</h3>
                         <p className="text-gray-600 mb-6">
@@ -490,7 +392,7 @@ const TrainerProfile = () => {
 
             {/* Booking Modal */}
             {showBookingModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                <div className="detail-modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
                     <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
                         <h3 className="text-xl font-bold text-gray-900 mb-4">Book a Session</h3>
                         <form onSubmit={handleBookingSubmit} className="space-y-4">
@@ -570,7 +472,7 @@ const TrainerProfile = () => {
 
             {/* Chat Modal */}
             {showChatModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                <div className="detail-modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
                     <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
                         <h3 className="text-xl font-bold text-gray-900 mb-4">Send Message</h3>
                         <form onSubmit={handleChatSubmit} className="space-y-4">
@@ -609,7 +511,7 @@ const TrainerProfile = () => {
 
             {/* Review Modal */}
             {showReviewModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                <div className="detail-modal fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
                     <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
                         <h3 className="text-xl font-bold text-gray-900 mb-4">
                             {myReview ? 'Update Review' : 'Add Review'}
