@@ -1,3 +1,4 @@
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { notificationApi } from '../../services/api';
@@ -152,7 +153,7 @@ const AdminNotifications = () => {
         <div className="space-y-6">
             <div className="flex justify-between items-center">
                 <div className="flex items-center space-x-3">
-                    <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
+                    <AdminPageHeading title="Notifications" description="Stay on top of membership updates and club activity." />
                     {unreadCount > 0 && (
                         <span className="bg-[#c53445] text-white text-sm font-medium px-2 py-1 rounded-full">
                             {unreadCount}

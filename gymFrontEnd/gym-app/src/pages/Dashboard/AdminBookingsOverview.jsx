@@ -1,3 +1,4 @@
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { adminApi } from '../../services/adminApi';
@@ -131,7 +132,7 @@ const AdminBookingsOverview = () => {
         <div className="max-w-full space-y-4">
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <h1 className="text-xl font-bold text-gray-900">Booking Overview</h1>
+                <AdminPageHeading title="Bookings" description="Track training sessions, upcoming appointments, and booking requests." />
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <button
                         onClick={() => setShowFilters(!showFilters)}
@@ -201,7 +202,7 @@ const AdminBookingsOverview = () => {
                                 value={filters.status}
                                 onChange={(e) => setFilters({ ...filters, status: e.target.value })}
                                 className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
-                            >
+                             aria-label="Status">
                                 <option value="">All Statuses</option>
                                 <option value="pending">Pending</option>
                                 <option value="accepted">Accepted</option>
@@ -219,7 +220,7 @@ const AdminBookingsOverview = () => {
                                 value={filters.from}
                                 onChange={(e) => setFilters({ ...filters, from: e.target.value })}
                                 className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
-                            />
+                             aria-label="From Date"/>
                         </div>
 
                         <div>
@@ -229,7 +230,7 @@ const AdminBookingsOverview = () => {
                                 value={filters.to}
                                 onChange={(e) => setFilters({ ...filters, to: e.target.value })}
                                 className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
-                            />
+                             aria-label="To Date"/>
                         </div>
 
                         {/* Coach Name Filter */}
@@ -241,7 +242,7 @@ const AdminBookingsOverview = () => {
                                 value={filters.coachName}
                                 onChange={(e) => setFilters({ ...filters, coachName: e.target.value })}
                                 className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
-                            />
+                             aria-label="Coach Name"/>
                         </div>
 
                         {/* Client Name Filter */}
@@ -253,7 +254,7 @@ const AdminBookingsOverview = () => {
                                 value={filters.clientName}
                                 onChange={(e) => setFilters({ ...filters, clientName: e.target.value })}
                                 className="w-full px-2 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent text-sm"
-                            />
+                             aria-label="Client Name"/>
                         </div>
 
                         {/* Filter Actions */}

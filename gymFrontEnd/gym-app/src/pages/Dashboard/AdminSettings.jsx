@@ -1,3 +1,4 @@
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useState } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { useAuth } from '../../context/AuthContext';
@@ -68,7 +69,7 @@ const AdminSettings = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold text-gray-900">Admin Settings</h1>
+                <AdminPageHeading title="Settings" description="Manage your account and workspace preferences." />
             </div>
 
             {/* Password Change Section */}
@@ -98,7 +99,7 @@ const AdminSettings = () => {
                                 onChange={(e) => setCurrentPassword(e.target.value)}
                                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                 required
-                            />
+                             aria-label="Current Password"/>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -111,7 +112,7 @@ const AdminSettings = () => {
                                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                 required
                                 minLength={6}
-                            />
+                             aria-label="New Password"/>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -123,7 +124,7 @@ const AdminSettings = () => {
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                 required
-                            />
+                             aria-label="Confirm New Password"/>
                         </div>
                         <div className="flex space-x-3">
                             <button

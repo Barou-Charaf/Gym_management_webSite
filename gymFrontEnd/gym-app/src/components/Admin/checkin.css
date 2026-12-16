@@ -1,0 +1,111 @@
+.admin-checkin { display: flex; flex-direction: column; gap: 24px; }
+.admin-checkin.is-fullscreen { padding: 35px max(24px, calc((100vw - 1400px) / 2)); background: #f6f5f0; overflow-y: auto; min-height: 100%; }
+.checkin-search-panel { border: 1px solid #dfd9cf; background: #fff; border-top: 2px solid #b92e40; }
+.checkin-search-intro { display: flex; align-items: center; gap: 15px; padding: 22px 26px; border-bottom: 1px solid #e9e3d9; }
+.checkin-icon { width: 45px; height: 45px; display: grid; place-items: center; background: #f8eeeb; color: #a92b3b; border: 1px solid #eedbd6; }
+.sg-admin .checkin-search-intro h2 { font-size: 17px; font-weight: 650; margin: 0 0 4px; }
+.checkin-search-intro p { color: #8b8275; font-size: 11px; }
+.checkin-scan-toggle { display: flex; align-items: center; gap: 10px; margin-left: auto; cursor: pointer; }
+.checkin-scan-toggle span { font-size: 11px; }
+.checkin-scan-toggle small { display: block; color: #8c8274; font-weight: 400; font-size: 9px; margin-top: 3px; }
+.checkin-search-form { padding: 22px 26px 26px; }
+.checkin-search-form fieldset { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr auto; gap: 15px; align-items: end; }
+.checkin-search-form label { display: block; margin-bottom: 7px; font-size: 10px; }
+.checkin-search-form input, .checkin-search-form select { width: 100%; padding: 11px 12px; height: 44px; }
+.checkin-id-field > div { position: relative; }
+.checkin-id-field svg { position: absolute; left: 12px; top: 13px; color: #a82b3a; }
+.sg-admin .checkin-id-field input { padding-left: 38px; background: #fffcf8; border-color: #bdac9b; }
+.checkin-search-form .admin-button { height: 44px; white-space: nowrap; }
+.checkin-ready { border: 1px dashed #d9d2c5; padding: 58px 25px 42px; text-align: center; background: #faf9f5; }
+.checkin-ready-symbol { width: 85px; height: 85px; border: 1px solid #dcd5c7; display: grid; place-items: center; color: #8c8574; margin: 0 auto 24px; background: #f0ece3; }
+.sg-admin .checkin-ready h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 36px; margin: 12px 0; }
+.checkin-ready > p:not(.admin-eyebrow) { font-size: 12px; color: #8a8071; }
+.checkin-ready > div:last-child { display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; border-top: 1px solid #e7e1d5; max-width: 680px; margin: 30px auto 0; padding-top: 24px; }
+.checkin-ready > div:last-child span { display: flex; align-items: center; gap: 8px; font-size: 10px; color: #807767; }
+.checkin-notice { display: flex; gap: 12px; align-items: center; padding: 16px 20px; background: #edece3; border-left: 3px solid #93886d; color: #665b44; font-size: 12px; }
+.checkin-notice.success { border-color: #537c59; background: #eaf0e6; color: #38573b; }
+.checkin-notice.error { border-color: #b92e40; background: #faeeea; color: #9d2d3b; }
+.checkin-notice > p { flex: 1; }
+.checkin-notice > button { margin-left: auto; }
+.checkin-matches { padding: 25px; background: white; border: 1px solid #ddd6c9; }
+.checkin-matches > p { color: #8a8073; font-size: 11px; margin: 4px 0 20px; }
+.checkin-matches > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.checkin-matches button { display: flex; gap: 13px; align-items: center; border: 1px solid #e1dace; padding: 16px; text-align: left; }
+.checkin-matches button:hover { border-color: #b92e40; background: #fdf9f5; }
+.checkin-matches button span { flex: 1; }
+.checkin-matches button small { display: block; color: #8a8173; font-size: 10px; margin-top: 4px; }
+.checkin-member { display: grid; grid-template-columns: 230px minmax(0,1fr); background: white; border: 1px solid #dfd9cf; }
+.checkin-identity { padding: 24px; background: #202724; color: #f7f4ec; }
+.checkin-portrait { height: 200px; width: 100%; border: 1px solid #49534a; padding: 5px; margin-bottom: 20px; }
+.checkin-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.checkin-portrait .detail-image-empty { min-height: 0; height: 100%; background: #2b342e; color: #899589; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; font-size: 10px; }
+.checkin-member-id { color: #d78e98; letter-spacing: 1.5px; font-size: 9px; }
+.sg-admin .checkin-identity h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 32px; line-height: 1.05; margin: 10px 0 16px; overflow-wrap: anywhere; }
+.checkin-identity > p { color: #a5b0a2; display: flex; align-items: center; gap: 7px; font-size: 10px; }
+.checkin-member-body { padding: 28px 30px; }
+.checkin-member-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.sg-admin .checkin-member-heading h2 { font-size: 21px; font-weight: 600; letter-spacing: -.4px; }
+.sg-admin .checkin-text-button { display: inline-flex; gap: 7px; align-items: center; font-size: 10px; color: #8a8173; min-height: 36px; white-space: nowrap; }
+.checkin-text-button:hover { color: #b92e40; }
+.checkin-status-row { display: flex; gap: 12px; align-items: center; margin: 22px 0; }
+.checkin-status { background: #ebf0e5; color: #4f6945; border: 1px solid #dce5d3; padding: 5px 12px; font-size: 10px; font-weight: 600; }
+.checkin-status.is-unknown { background: #eeece6; color: #766d5e; border-color: #ddd7ca; }
+.checkin-status.is-expired { background: #f9ebe7; color: #a3313b; border-color: #efd4ce; }
+.checkin-status.is-warning { background: #f8f1db; color: #927133; border-color: #eadcb3; }
+.checkin-status-row > span:last-child:not(.checkin-status) { font-size: 11px; color: #8a8070; }
+.checkin-facts { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #e7e0d4; background: #fbf9f4; }
+.checkin-facts > div { display: flex; gap: 12px; padding: 18px; }
+.checkin-facts > div + div { border-left: 1px solid #e7e0d4; }
+.checkin-facts svg { color: #af3141; flex-shrink: 0; margin-top: 3px; }
+.checkin-facts span { font-size: 10px; color: #8e8270; }
+.checkin-facts strong { display: block; font-size: 12px; color: #474b3d; font-weight: 600; margin-top: 5px; }
+.checkin-contact { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 15px; margin: 23px 0; padding-bottom: 21px; border-bottom: 1px solid #ebe4d8; }
+.checkin-contact dt { font-size: 9px; color: #9a8e7d; margin-bottom: 6px; }
+.checkin-contact dd { font-size: 11px; overflow-wrap: anywhere; }
+.checkin-member-actions { display: flex; gap: 12px; }
+.checkin-record { flex: 1; }
+.checkin-record svg:last-child { margin-left: auto; }
+.checkin-action-note { color: #9b8066; font-size: 10px; margin-top: 12px; }
+.checkin-history { background: white; border: 1px solid #dfd9cf; }
+.checkin-history-header { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #e4dcd0; gap: 15px; }
+.checkin-tabs { display: flex; gap: 24px; }
+.checkin-tabs button { display: inline-flex; align-items: center; gap: 9px; padding: 19px 0; border-bottom: 2px solid transparent; color: #8a8071; font-size: 12px; }
+.checkin-tabs button[aria-selected=true] { color: #a82c3b; border-bottom-color: #b92e40; }
+.checkin-tabs button span { padding: 0 6px; background: #f1ece2; color: #9b8d76; font-size: 9px; }
+.checkin-history-filters { padding: 15px 24px; display: flex; justify-content: flex-end; gap: 12px; background: #fdfbf7; }
+.checkin-history-filters label { display: flex; align-items: center; gap: 9px; font-size: 10px; color: #948673; }
+.checkin-history-filters select { min-height: 34px; padding: 5px 10px; font-size: 11px; }
+.checkin-history .overflow-x-auto { border: 0; }
+.sg-admin .checkin-history-empty { padding: 35px 20px; text-align: center; color: #9b8b76; font-size: 12px; }
+.checkin-present { display: inline-flex; align-items: center; gap: 5px; color: #57764c; background: #edf1e7; padding: 4px 8px; font-size: 10px; }
+.checkin-renew-form > p { color: #8a7e6d; font-size: 12px; margin-bottom: 20px; }
+.checkin-renew-form fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.checkin-renew-form label:last-child { grid-column: 1 / -1; }
+.checkin-renew-form input { display: block; width: 100%; margin-top: 7px; }
+.checkin-renew-form > div { display: flex; gap: 10px; justify-content: flex-end; margin-top: 25px; }
+@media (max-width: 1200px) { .checkin-search-form fieldset { grid-template-columns: repeat(2,minmax(0,1fr)); } .checkin-search-form .admin-button { grid-column: 1 / -1; justify-self: end; min-width: 160px; } }
+@media (max-width: 1000px) { .checkin-member { grid-template-columns: 190px minmax(0,1fr); } .checkin-identity { padding: 20px; } .checkin-portrait { height: 170px; } .checkin-member-body { padding: 24px; } .checkin-facts, .checkin-contact { grid-template-columns: 1fr; } .checkin-facts > div + div { border-left: 0; border-top: 1px solid #e7e0d4; } }
+@media (max-width: 640px) {
+    .admin-checkin { gap: 18px; }
+    .checkin-search-intro { flex-wrap: wrap; padding: 20px; }
+    .checkin-scan-toggle { margin-left: 0; padding-top: 12px; width: 100%; border-top: 1px solid #e9e1d3; }
+    .checkin-search-form { padding: 20px; }
+    .checkin-search-form fieldset { grid-template-columns: minmax(0,1fr); }
+    .checkin-search-form .admin-button { justify-self: stretch; }
+    .checkin-ready { padding: 35px 20px; }
+    .checkin-ready > div:last-child { flex-direction: column; gap: 16px; text-align: left; align-items: center; }
+    .checkin-member { grid-template-columns: minmax(0,1fr); }
+    .checkin-identity { display: grid; grid-template-columns: 90px 1fr; gap: 5px 18px; align-items: center; }
+    .checkin-portrait { grid-row: 1 / 4; height: 120px; margin: 0; }
+    .sg-admin .checkin-identity h2 { margin: 0; font-size: 30px; }
+    .checkin-member-body { padding: 22px 20px; }
+    .checkin-member-heading { align-items: flex-start; }
+    .sg-admin .checkin-member-heading h2 { font-size: 18px; }
+    .checkin-member-actions { flex-direction: column; }
+    .checkin-history-header { padding: 0 16px; flex-wrap: wrap; gap: 0; }
+    .checkin-tabs { gap: 16px; }
+    .checkin-tabs button { font-size: 11px; }
+    .checkin-history-filters { padding: 14px 16px; justify-content: flex-start; flex-wrap: wrap; }
+    .checkin-matches > div { grid-template-columns: 1fr; }
+    .checkin-renew-form fieldset { grid-template-columns: 1fr; }
+}

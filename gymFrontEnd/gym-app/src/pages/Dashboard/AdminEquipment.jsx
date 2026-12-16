@@ -1,3 +1,5 @@
+import AdminModal from '../../components/Admin/AdminModal';
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
@@ -143,7 +145,7 @@ const AdminEquipment = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold text-gray-900">Manage Equipment</h1>
+                <AdminPageHeading title="Equipment" description="Manage the equipment your members train with every day." />
                 <button onClick={openCreate} className="px-4 py-2 bg-[#c53445] text-white rounded hover:bg-[#b02e3d]">Add New Equipment</button>
             </div>
 
@@ -215,11 +217,11 @@ const AdminEquipment = () => {
 
             {/* Create/Update Modal */}
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeModal} label="Equipment" size="medium" busy={saving}>
                     <div className="bg-white w-full max-w-2xl max-h-[90vh] rounded-lg shadow-lg overflow-hidden flex flex-col">
                         <div className="px-6 py-4 border-b flex justify-between items-center">
                             <h3 className="text-lg font-semibold">{editing ? 'Update Equipment' : 'Add New Equipment'}</h3>
-                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700"><i className="fas fa-times"></i></button>
+                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700" aria-label="Close dialog"><i className="fas fa-times"></i></button>
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto">
                             <div>
@@ -238,11 +240,11 @@ const AdminEquipment = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-                                    <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="Name"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                                    <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+                                    <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border rounded-lg" aria-label="Category">
                                         <option value="">Select category...</option>
                                         <option>Cardio</option>
                                         <option>Strength</option>
@@ -252,7 +254,7 @@ const AdminEquipment = () => {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                                    <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+                                    <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 border rounded-lg" aria-label="Status">
                                         <option value="available">Available</option>
                                         <option value="in_use">In Use</option>
                                         <option value="under_maintenance">Under Maintenance</option>
@@ -260,7 +262,7 @@ const AdminEquipment = () => {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Condition</label>
-                                    <select value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+                                    <select value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })} className="w-full px-3 py-2 border rounded-lg" aria-label="Condition">
                                         <option value="new">New</option>
                                         <option value="used">Used</option>
                                     </select>
@@ -269,7 +271,7 @@ const AdminEquipment = () => {
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"  aria-label="Description"/>
                             </div>
 
                             <div className="flex justify-end space-x-3 pt-2">
@@ -278,12 +280,12 @@ const AdminEquipment = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Delete Modal */}
             {showDeleteModal && deletingItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeDelete} label="Delete equipment" size="small" busy={deleting}>
                     <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
                         <div className="px-6 py-4 border-b"><h3 className="text-lg font-semibold text-red-600">Confirm Delete</h3></div>
                         <div className="p-6">
@@ -295,7 +297,7 @@ const AdminEquipment = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
         </div>
     );

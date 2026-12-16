@@ -1,3 +1,5 @@
+import AdminModal from '../../components/Admin/AdminModal';
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast } from 'react-toastify';
@@ -130,7 +132,7 @@ const AdminAnnouncements = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold text-gray-900">Announcements</h1>
+                <AdminPageHeading title="Announcements" description="Keep your members informed about everything happening at the club." />
                 <button onClick={openCreateModal} className="px-4 py-2 bg-[#c53445] text-white rounded hover:bg-[#b02e3d]">Create Announcement</button>
             </div>
 
@@ -176,11 +178,11 @@ const AdminAnnouncements = () => {
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeModal} label="Announcement" size="medium" busy={saving}>
                     <div className="bg-white w-full max-w-xl rounded-lg shadow-lg overflow-hidden">
                         <div className="px-6 py-4 border-b flex justify-between items-center">
                             <h3 className="text-lg font-semibold">{editing ? 'Update Announcement' : 'Create Announcement'}</h3>
-                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700">
+                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700" aria-label="Close dialog">
                                 <i className="fas fa-times"></i>
                             </button>
                         </div>
@@ -193,7 +195,7 @@ const AdminAnnouncements = () => {
                                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     placeholder="Announcement title"
                                     required
-                                />
+                                 aria-label="Title"/>
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
@@ -203,7 +205,7 @@ const AdminAnnouncements = () => {
                                     rows={6}
                                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-y"
                                     placeholder="Write announcement details..."
-                                />
+                                 aria-label="Content"/>
                             </div>
                             <div className="flex justify-end space-x-3 pt-2">
                                 <button type="button" onClick={closeModal} className="px-4 py-2 border rounded-lg">Cancel</button>
@@ -213,11 +215,11 @@ const AdminAnnouncements = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {showDeleteModal && deletingItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeDeleteModal} label="Delete announcement" size="small" busy={deleting}>
                     <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
                         <div className="px-6 py-4 border-b">
                             <h3 className="text-lg font-semibold text-red-600">Confirm Delete</h3>
@@ -233,7 +235,7 @@ const AdminAnnouncements = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
         </div>
     );

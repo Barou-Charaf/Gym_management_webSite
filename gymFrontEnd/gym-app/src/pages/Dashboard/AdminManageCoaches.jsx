@@ -1,3 +1,5 @@
+import AdminModal from '../../components/Admin/AdminModal';
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
@@ -43,7 +45,7 @@ const AdminManageCoaches = () => {
         try {
             const res = await adminApi.getGyms();
             setGyms(res.data || []);
-        } catch (e) {
+        } catch {
             // ignore
         }
     };
@@ -53,7 +55,7 @@ const AdminManageCoaches = () => {
         try {
             const res = await adminApi.getCoachMetrics();
             setCoachMetrics(res.data || null);
-        } catch (e) {
+        } catch {
             // ignore
         }
     };
@@ -66,7 +68,7 @@ const AdminManageCoaches = () => {
             setCoaches(res.data || []);
             // Also refresh metrics to keep "New This Month" accurate
             await fetchCoachMetrics();
-        } catch (e) {
+        } catch {
             toast.error('Failed to load coaches');
         } finally {
             setLoading(false);
@@ -85,7 +87,7 @@ const AdminManageCoaches = () => {
             if (activeOnly) list = list.filter(c => c.active);
             // acceptingOnly removed per request
             setCoaches(list);
-        } catch (e) {
+        } catch {
             toast.error('Failed to search coaches');
         } finally {
             setSearchLoading(false);
@@ -97,7 +99,7 @@ const AdminManageCoaches = () => {
             await adminApi.deleteCoach(id);
             toast.success('Coach deleted');
             fetchCoaches(); // This will also refresh metrics
-        } catch (e) {
+        } catch {
             toast.error('Failed to delete coach');
         }
     };
@@ -209,7 +211,7 @@ const AdminManageCoaches = () => {
     return (
         <div className="max-w-full space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <h1 className="text-xl font-bold text-gray-900">Manage Coaches</h1>
+                <AdminPageHeading title="Coaches" description="Support the team behind every stronger member." />
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <button className="px-3 py-2 bg-[#c53445] text-white rounded hover:bg-[#b02e3d] text-sm" onClick={openCreateModal}>Add New Coach</button>
                     <div className="relative">
@@ -224,11 +226,11 @@ const AdminManageCoaches = () => {
             <div className="bg-white border rounded-lg p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Specialty</label>
-                    <input value={specialtyFilter} onChange={(e) => setSpecialtyFilter(e.target.value)} placeholder="e.g., strength" className="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-[#c53445] text-sm" />
+                    <input value={specialtyFilter} onChange={(e) => setSpecialtyFilter(e.target.value)} placeholder="e.g., strength" className="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-[#c53445] text-sm"  aria-label="Specialty"/>
                 </div>
                 <div>
                     <label className="block text-xs font-medium text-gray-600 mb-1">Gym</label>
-                    <select value={gymFilter} onChange={(e) => setGymFilter(e.target.value)} className="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-[#c53445] text-sm">
+                    <select value={gymFilter} onChange={(e) => setGymFilter(e.target.value)} className="w-full px-2 py-1.5 border rounded-lg focus:ring-2 focus:ring-[#c53445] text-sm" aria-label="Gym">
                         <option value="">All gyms</option>
                         {gyms.map(g => (<option key={g.id} value={g.id}>{g.name}</option>))}
                     </select>
@@ -346,11 +348,11 @@ const AdminManageCoaches = () => {
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeModal} label="Coach profile" size="large">
                     <div className="bg-white rounded-lg shadow-lg w-full h-full max-w-2xl max-h-[90vh] overflow-y-auto">
                         <div className="px-6 py-4 border-b flex justify-between items-center">
                             <h3 className="text-lg font-semibold">{editingCoach ? 'Edit Coach' : 'Add Coach'}</h3>
-                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700"><i className="fas fa-times"></i></button>
+                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700" aria-label="Close dialog"><i className="fas fa-times"></i></button>
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 space-y-6">
                             <div className="flex flex-col items-center">
@@ -367,19 +369,19 @@ const AdminManageCoaches = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                                    <input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="First Name"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                                    <input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="Last Name"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                                    <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="Email"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                                    <input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                    <input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"  aria-label="Phone"/>
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -392,7 +394,7 @@ const AdminManageCoaches = () => {
                                         rows={3}
                                         className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-none"
                                         placeholder="Tell clients about yourself and your coaching philosophy..."
-                                    />
+                                     aria-label="Bio"/>
                                     {form.bio && form.bio.length > 900 && (
                                         <p className={`text-sm mt-1 ${form.bio.length >= 1000 ? 'text-red-500' : 'text-yellow-600'}`}>
                                             {1000 - form.bio.length} characters remaining
@@ -401,19 +403,19 @@ const AdminManageCoaches = () => {
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Specialties</label>
-                                    <input value={form.specialties} onChange={(e) => setForm({ ...form, specialties: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                    <input value={form.specialties} onChange={(e) => setForm({ ...form, specialties: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"  aria-label="Specialties"/>
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Certifications</label>
-                                    <input value={form.certifications} onChange={(e) => setForm({ ...form, certifications: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                    <input value={form.certifications} onChange={(e) => setForm({ ...form, certifications: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"  aria-label="Certifications"/>
                                 </div>
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Services</label>
-                                    <input value={form.services} onChange={(e) => setForm({ ...form, services: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                    <input value={form.services} onChange={(e) => setForm({ ...form, services: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"  aria-label="Services"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Gym</label>
-                                    <select value={form.gymId} onChange={(e) => setForm({ ...form, gymId: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent">
+                                    <select value={form.gymId} onChange={(e) => setForm({ ...form, gymId: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" aria-label="Gym">
                                         <option value="">Select a gym...</option>
                                         {gyms.map(g => (<option key={g.id} value={g.id}>{g.name}</option>))}
                                     </select>
@@ -444,12 +446,12 @@ const AdminManageCoaches = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && deletingCoach && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeDeleteModal} label="Delete coach" size="small">
                     <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
                         <div className="px-6 py-4 border-b">
                             <h3 className="text-lg font-semibold text-red-600">Confirm Delete</h3>
@@ -470,7 +472,7 @@ const AdminManageCoaches = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
         </div>
     );
