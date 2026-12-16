@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config.js';
 import SockJS from 'sockjs-client';
 import { Stomp } from '@stomp/stompjs';
 
@@ -20,7 +21,7 @@ class WebSocketService {
         }
 
         // Pass token as query parameter since SockJS doesn't support custom headers
-        const socket = new SockJS(`http://localhost:9090/ws?token=${encodeURIComponent(token)}`);
+        const socket = new SockJS(`${API_BASE_URL}/ws?token=${encodeURIComponent(token)}`);
         this.stompClient = Stomp.over(socket);
 
         // Enable STOMP debug logging for WebSocket debugging
@@ -52,7 +53,7 @@ class WebSocketService {
                 console.error('🔍 Connection error details:', {
                     error: error,
                     headers: headers,
-                    url: 'http://localhost:9090/ws'
+                    url: `${API_BASE_URL}/ws`
                 });
                 this.connected = false;
                 if (onError) onError(error);

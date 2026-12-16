@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config.js';
 import React, { useState } from 'react';
 import { X, User, Phone, Mail, MapPin, CreditCard, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -105,7 +106,7 @@ const CheckoutModal = ({ isOpen, onClose }) => {
                                     <div className="flex items-center space-x-3">
                                         {item.imageUrl && (
                                             <img
-                                                src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:9090${item.imageUrl}`}
+                                                src={item.imageUrl.startsWith('http') ? item.imageUrl : `${API_BASE_URL}${item.imageUrl}`}
                                                 alt={item.name}
                                                 className="w-12 h-12 object-cover rounded"
                                             />

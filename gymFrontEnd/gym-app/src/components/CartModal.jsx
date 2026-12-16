@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config.js';
 import React from 'react';
 import { X, Minus, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -66,7 +67,7 @@ const CartModal = ({ isOpen, onClose, onOpenCheckout }) => {
                                         <div className="flex-shrink-0">
                                             {item.imageUrl ? (
                                                 <img
-                                                    src={item.imageUrl.startsWith('http') ? item.imageUrl : `http://localhost:9090${item.imageUrl}`}
+                                                    src={item.imageUrl.startsWith('http') ? item.imageUrl : `${API_BASE_URL}${item.imageUrl}`}
                                                     alt={item.name}
                                                     className="w-16 h-16 object-cover rounded"
                                                 />

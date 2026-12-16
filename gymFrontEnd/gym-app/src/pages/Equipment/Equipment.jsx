@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { Link } from 'react-router-dom';
 import { Star, Search, ChevronDown, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -121,7 +122,7 @@ const Equipment = () => {
         }
 
         // If it's a relative path, construct the full URL
-        return `http://localhost:9090${imageUrl}`;
+        return `${API_BASE_URL}${imageUrl}`;
     };
 
     // Get unique categories from equipment data

@@ -1,12 +1,12 @@
-# React + Vite
+# Salam Gym frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 and Vite 7 application for Salam Gym. See the [project README](../../README.md) for Docker setup, configuration, API routing, and CI.
 
-Currently, two official plugins are available:
+With the Spring Boot server running on port 9090:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+npm ci
+npm run dev
+```
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Vite proxies `/backend` to the server. For a production build, use `npm run build`; the Docker image serves it with Nginx and the same proxy prefix. `npm run lint` runs the existing ESLint checks, which currently report outstanding errors.

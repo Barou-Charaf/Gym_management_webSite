@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Star, MessageCircle, Calendar, User } from 'lucide-react';
@@ -214,9 +215,9 @@ const TrainerProfile = () => {
         if (!url) return null;
         if (url.startsWith('http')) return url;
         if (url.startsWith('/uploads/')) {
-            return `http://localhost:9090${url}`;
+            return `${API_BASE_URL}${url}`;
         }
-        return `http://localhost:9090/uploads/profile-pictures/${url}`;
+        return `${API_BASE_URL}/uploads/profile-pictures/${url}`;
     };
 
     const formatDate = (dateString) => {

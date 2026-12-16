@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useState, useEffect } from 'react';
@@ -64,10 +65,10 @@ const Header = () => {
         if (url.startsWith('http')) return url;
         // If the URL already starts with /uploads/, use it as is
         if (url.startsWith('/uploads/')) {
-            return `http://localhost:9090${url}`;
+            return `${API_BASE_URL}${url}`;
         }
         // Otherwise, assume it's just a filename
-        return `http://localhost:9090/uploads/profile-pictures/${url}`;
+        return `${API_BASE_URL}/uploads/profile-pictures/${url}`;
     };
 
     // Function to check if user has a profile image
