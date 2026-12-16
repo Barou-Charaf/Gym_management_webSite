@@ -1,3 +1,4 @@
+import CatalogCard, { CardLink } from '../components/Catalog/CatalogCard';
 import Footer from '../components/Layout/Footer';
 import '../components/Layout/catalog.css';
 import { API_BASE_URL } from '../config.js';
@@ -76,16 +77,6 @@ const Trainers = () => {
 
         setFilteredCoaches(filtered);
     }, [coaches, searchTerm, selectedSpecialty, selectedRating, selectedAvailability]);
-
-    const renderStars = (rating) => {
-        const numRating = parseFloat(rating) || 0;
-        return [...Array(5)].map((_, i) => (
-            <Star
-                key={i}
-                className={`h-4 w-4 ${i < Math.floor(numRating) ? 'text-yellow-400 fill-current' : i < numRating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
-            />
-        ));
-    };
 
     const getImageUrl = (url) => {
         if (!url) return null;
@@ -226,61 +217,16 @@ const Trainers = () => {
                     ) : (
                         <div className="sg-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                             {filteredCoaches.map((coach) => (
-                                <div key={coach.id} className="sg-card sg-trainer-card bg-white h-[27rem] rounded-lg shadow-md px-0 pb-6 flex flex-col justify-between text-center hover:shadow-lg transition-shadow gap-y-0 ">
-                                    {/* Coach Image */}
-                                    <div className="w-full h-[55%] bg-gray-300 rounded-lg rounded-b-none mx-auto mb-4 flex items-center justify-center overflow-hidden">
-                                        {coach.profilePictureUrl ? (
-                                            <img
-                                                src={getImageUrl(coach.profilePictureUrl)}
-                                                alt={`${coach.firstName} ${coach.lastName}`}
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                    e.target.style.display = 'none';
-                                                    e.target.nextSibling.style.display = 'flex';
-                                                }}
-                                            />
-                                        ) : null}
-                                        <span
-                                            className="text-gray-600 text-lg "
-                                            style={{
-                                                display: coach.profilePictureUrl ? 'none' : 'flex',
-                                                textTransform: 'uppercase'
-                                            }}
-                                        >
-                                            {coach.firstName?.[0]}{coach.lastName?.[0]}
-                                        </span>
-                                    </div>
-
-                                    {/* Coach Name */}
-                                    <h3 className="text-xl font-bold text-gray-900 mb-2">
-                                        {coach.firstName} {coach.lastName}
-                                    </h3>
-
-                                    {/* Rating */}
-                                    <div className="flex justify-center items-center mb-3">
-                                        <div className="flex space-x-1">
-                                            {renderStars(coach.averageRating)}
-                                        </div>
-                                        <span className="ml-2 text-lg text-gray-600">
-                                            ({coach.averageRating?.toFixed(1) || '0.0'})
-                                        </span>
-                                    </div>
-
-                                    {/* Specialties */}
-                                    <p className="text-gray-600 text-sm mb-4 line-clamp-2 ">
-                                        {coach.specialties || 'No specialties listed'}
-                                    </p>
-
-
-
-                                    {/* View Profile Button */}
-                                    <Link
-                                        to={`/trainers/${coach.id}`}
-                                        className="bg-[#c53445] w-[90%] m-auto my-0 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors inline-block"
-                                    >
-                                        View Profile
-                                    </Link>
-                                </div>
+                                <CatalogCard key={coach.id}
+                                    image={getImageUrl(coach.profilePictureUrl)}
+                                    title={`${coach.firstName} ${coach.lastName?.replace(' (Demo)', '').replace('(Demo)', '') || ''}`.trim()}
+                                    category={coach.specialties || 'Personal coaching'}
+                                    demo={coach.lastName?.includes('(Demo)')}
+                                    description={coach.lastName?.includes('(Demo)') ? 'Explore a sample coaching profile and discover how trainer support works.' : coach.bio || 'Explore this trainer’s approach, services, and availability.'}
+                                    to={`/trainers/${coach.id}`}>
+                                    <span className="catalog-card-meta"><Star size={13} aria-hidden="true" />{coach.totalRatings > 0 ? `${Number(coach.averageRating).toFixed(1)} · ${coach.totalRatings} reviews` : 'No reviews yet'}</span>
+                                    <CardLink to={`/trainers/${coach.id}`}>Meet trainer</CardLink>
+                                </CatalogCard>
                             ))}
                         </div>
                     )}
