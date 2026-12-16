@@ -146,6 +146,8 @@ The server's current test suite contains a Spring context startup test and requi
 
 CI generates fresh database passwords, a JWT signing key, and a chat encryption key for each job using OpenSSL. Values are masked in logs and passed to later steps through `GITHUB_ENV`; no fixed credentials or repository secrets are needed. MySQL starts after credential generation. The workflow prints container logs on failure and removes its test containers and volumes afterwards. It validates the app; it does not deploy or publish images.
 
+CI pulls Docker Official Images from their public ECR mirror (`public.ecr.aws/docker/library`) and uses an isolated Docker configuration, avoiding Docker Hub authentication failures. Local builds continue to use Docker Hub by default. Set `IMAGE_REGISTRY` to override the registry for MySQL and both application images' base layers; no Docker Hub or AWS credentials are required for CI. The server job waits until its database user can query the test database before running Maven.
+
 ## Repository layout
 
 ```text

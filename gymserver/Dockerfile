@@ -1,4 +1,5 @@
-FROM eclipse-temurin:23-jdk AS build
+ARG IMAGE_REGISTRY=docker.io/library
+FROM ${IMAGE_REGISTRY}/eclipse-temurin:23-jdk AS build
 WORKDIR /build
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
@@ -6,7 +7,7 @@ RUN sh ./mvnw --batch-mode --no-transfer-progress dependency:go-offline
 COPY src/ src/
 RUN sh ./mvnw --batch-mode --no-transfer-progress -DskipTests package
 
-FROM eclipse-temurin:23-jre
+FROM ${IMAGE_REGISTRY}/eclipse-temurin:23-jre
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
