@@ -1,3 +1,4 @@
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { Bar, Line } from 'react-chartjs-2';
 import {
     Chart as ChartJS,
@@ -172,7 +173,7 @@ const AdminMainDashboard = () => {
 
     return (
         <div className="space-y-8">
-            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+            <AdminPageHeading title="Club overview" description="A clear view of your members, activity, and business." />
 
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
@@ -269,7 +270,7 @@ const AdminMainDashboard = () => {
                             value={selectedYear}
                             onChange={(e) => setSelectedYear(parseInt(e.target.value))}
                             className="px-3 py-1 border rounded-lg text-sm focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        >
+                         aria-label="Year:">
                             {Array.from({ length: 5 }, (_, i) => {
                                 const year = new Date().getFullYear() - i;
                                 return (

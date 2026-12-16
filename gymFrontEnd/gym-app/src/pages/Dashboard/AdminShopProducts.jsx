@@ -1,5 +1,7 @@
+import AdminModal from '../../components/Admin/AdminModal';
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast } from 'react-toastify';
 
@@ -22,7 +24,9 @@ const AdminShopProducts = () => {
     const [form, setForm] = useState({ name: '', price: '', quantity: '', category: '', status: 'Active', description: '' });
     const [images, setImages] = useState([]);
     const [existingPreviews, setExistingPreviews] = useState([]);
-    const [newPreviews, setNewPreviews] = useState([]);
+    const newPreviews = useMemo(() => images.map(file => URL.createObjectURL(file)), [images]);
+    useEffect(() => () => newPreviews.forEach(url => URL.revokeObjectURL(url)), [newPreviews]);
+    const imageSource = url => /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
     const [fileKey, setFileKey] = useState(0); // force input reset so same file can be re-selected
 
     // Delete
@@ -77,7 +81,6 @@ const AdminShopProducts = () => {
         setForm({ name: '', price: '', quantity: '', category: '', status: 'Active', description: '' });
         setImages([]);
         setExistingPreviews([]);
-        setNewPreviews([]);
         setFileKey(k => k + 1);
         setShowModal(true);
     };
@@ -93,9 +96,7 @@ const AdminShopProducts = () => {
             description: p.description || ''
         });
         setImages([]);
-        const previews = Array.isArray(p.imageUrls) ? p.imageUrls.map(u => (u.startsWith('http') ? u : `${API_BASE_URL}${u.startsWith('/') ? '' : '/'}${u}`)) : [];
-        setExistingPreviews(previews.slice(0, 4));
-        setNewPreviews([]);
+        setExistingPreviews(Array.isArray(p.imageUrls) ? [...p.imageUrls] : []);
         setFileKey(k => k + 1);
         setShowModal(true);
     };
@@ -107,30 +108,22 @@ const AdminShopProducts = () => {
         setForm({ name: '', price: '', quantity: '', category: '', status: 'Active', description: '' });
         setImages([]);
         setExistingPreviews([]);
-        setNewPreviews([]);
         setFileKey(k => k + 1);
     };
 
     const onImagesChange = (e) => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
-        const availableSlots = Math.max(0, 4 - (existingPreviews.length + newPreviews.length));
+        const availableSlots = Math.max(0, 4 - (existingPreviews.length + images.length));
         const toAdd = files.slice(0, availableSlots);
         if (!toAdd.length) return;
         setImages(prev => [...prev, ...toAdd]);
-        const readers = toAdd.map(file => new Promise(resolve => {
-            const r = new FileReader();
-            r.onload = ev => resolve(ev.target.result);
-            r.readAsDataURL(file);
-        }));
-        Promise.all(readers).then(previews => setNewPreviews(prev => [...prev, ...previews]));
         // reset input so same files can be picked again later
         e.target.value = '';
         setFileKey(k => k + 1);
     };
 
     const removeNewPreview = (idx) => {
-        setNewPreviews(prev => prev.filter((_, i) => i !== idx));
         setImages(prev => prev.filter((_, i) => i !== idx));
         setFileKey(k => k + 1);
     };
@@ -158,21 +151,8 @@ const AdminShopProducts = () => {
             };
             fd.append('product', new Blob([JSON.stringify(productPayload)], { type: 'application/json' }));
 
-            // Handle images for product updates
-            if (editing) {
-                // For updates: send new images if any, or empty array to clear existing
-                if (images.length > 0) {
-                    images.forEach(file => fd.append('images', file));
-                } else {
-                    // Send empty images array to clear existing images
-                    fd.append('images', new Blob([], { type: 'application/octet-stream' }));
-                }
-            } else {
-                // For creation: send new images if any
-                if (images.length > 0) {
-                    images.forEach(file => fd.append('images', file));
-                }
-            }
+            if (editing) fd.append('retainedImageUrls', new Blob([JSON.stringify(existingPreviews)], { type: 'application/json' }));
+            images.forEach(file => fd.append('images', file));
             if (editing) {
                 await adminApi.updateProductMultipart(editing.id, fd);
                 toast.success('Product updated');
@@ -223,7 +203,7 @@ const AdminShopProducts = () => {
         <div className="space-y-4">
             {/* Title row */}
             <div>
-                <h1 className="text-2xl font-bold text-gray-900">Shop Products</h1>
+                <AdminPageHeading title="Products" description="Curate your shop, manage stock, and keep product galleries up to date." />
             </div>
 
             {/* Filter row */}
@@ -291,29 +271,30 @@ const AdminShopProducts = () => {
 
             {/* Centered Modal (Create/Update) */}
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeModal} label="Product gallery and details" size="medium" busy={saving}>
                     <div className="bg-white w-full max-w-2xl max-h-[90vh] rounded-lg shadow-lg overflow-hidden flex flex-col">
                         <div className="px-6 py-4 border-b flex justify-between items-center">
                             <h3 className="text-lg font-semibold">{editing ? 'Update Product' : 'Add New Product'}</h3>
-                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700"><i className="fas fa-times"></i></button>
+                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700" aria-label="Close dialog"><i className="fas fa-times"></i></button>
                         </div>
                         <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto">
                             {/* Images */}
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">Product Images (up to 4)</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Product images ({totalPreviewCount}/4)</label>
+                                <p className="admin-field-hint">Saved photos stay in the gallery. Add more below, or remove a photo using its × button.</p>
                                 <div className="flex flex-wrap gap-3 items-center">
                                     {existingPreviews.map((src, idx) => (
                                         <div key={`ex-${idx}`} className="relative w-28 h-28 rounded-md overflow-hidden border">
-                                            <img src={src} alt="existing" className="w-full h-full object-cover" />
-                                            <button type="button" onClick={() => removeExistingPreview(idx)} className="absolute top-1 right-1 z-10 bg-gray-600 text-white rounded-full w-6 h-6 flex items-center justify-center shadow">
+                                            <img src={imageSource(src)} alt={`Saved image ${idx + 1}`} className="w-full h-full object-cover" />
+                                            <button type="button" aria-label={`Remove saved image ${idx + 1}`} onClick={() => removeExistingPreview(idx)} className="absolute top-1 right-1 z-10 bg-gray-600 text-white rounded-full w-6 h-6 flex items-center justify-center shadow">
                                                 <i className="fas fa-times text-xs"></i>
                                             </button>
                                         </div>
                                     ))}
                                     {newPreviews.map((src, idx) => (
                                         <div key={`new-${idx}`} className="relative w-28 h-28 rounded-md overflow-hidden border">
-                                            <img src={src} alt="preview" className="w-full h-full object-cover" />
-                                            <button type="button" onClick={() => removeNewPreview(idx)} className="absolute top-1 right-1 z-10 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center shadow">
+                                            <img src={src} alt={`New image ${idx + 1}`} className="w-full h-full object-cover" />
+                                            <button type="button" aria-label={`Remove new image ${idx + 1}`} onClick={() => removeNewPreview(idx)} className="absolute top-1 right-1 z-10 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center shadow">
                                                 <i className="fas fa-times text-xs"></i>
                                             </button>
                                         </div>
@@ -321,7 +302,7 @@ const AdminShopProducts = () => {
                                     {totalPreviewCount < 4 && (
                                         <label className="w-28 h-28 flex items-center justify-center border border-dashed rounded-md cursor-pointer text-gray-400">
                                             <i className="fas fa-plus"></i>
-                                            <input key={fileKey} type="file" accept="image/*" multiple onChange={onImagesChange} className="hidden" />
+                                            <input key={fileKey} type="file" aria-label="Add product images" accept="image/*" multiple onChange={onImagesChange} className="hidden" />
                                         </label>
                                     )}
                                 </div>
@@ -330,19 +311,19 @@ const AdminShopProducts = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
-                                    <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="Product Name"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Price (MAD)</label>
-                                    <input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
+                                    <input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required  aria-label="Price (MAD)"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
-                                    <input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required />
+                                    <input type="number" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required  aria-label="Quantity"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                                    <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+                                    <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border rounded-lg" aria-label="Category">
                                         <option value="">Select category...</option>
                                         <option value="Cardio">Cardio</option>
                                         <option value="Strength">Strength</option>
@@ -352,7 +333,7 @@ const AdminShopProducts = () => {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                                    <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+                                    <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 border rounded-lg" aria-label="Status">
                                         <option>Active</option>
                                         <option>Draft</option>
                                         <option>Inactive</option>
@@ -362,7 +343,7 @@ const AdminShopProducts = () => {
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"  aria-label="Description"/>
                             </div>
 
                             <div className="flex justify-end space-x-3 pt-2">
@@ -371,12 +352,12 @@ const AdminShopProducts = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && deletingItem && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeDeleteModal} label="Delete product" size="small" busy={deleting}>
                     <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
                         <div className="px-6 py-4 border-b">
                             <h3 className="text-lg font-semibold text-red-600">Confirm Delete</h3>
@@ -390,7 +371,7 @@ const AdminShopProducts = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
         </div>
     );

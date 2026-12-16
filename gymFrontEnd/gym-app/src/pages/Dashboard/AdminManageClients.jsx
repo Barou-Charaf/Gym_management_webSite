@@ -1,3 +1,5 @@
+import AdminModal from '../../components/Admin/AdminModal';
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
@@ -121,7 +123,6 @@ const AdminManageClients = () => {
 
     const shouldShowRenewButton = (client) => {
         if (!client.membership) return true; // No membership, can renew
-        const now = new Date();
         const endDate = new Date(client.membership.endDate);
         const oneDayFromNow = new Date();
         oneDayFromNow.setDate(oneDayFromNow.getDate() + 1);
@@ -332,10 +333,10 @@ const AdminManageClients = () => {
             }
 
             if (editingClient) {
-                const res = await adminApi.updateClientMultipart(editingClient.id, fd);
+                await adminApi.updateClientMultipart(editingClient.id, fd);
                 toast.success('Client updated');
             } else {
-                const res = await adminApi.createClientMultipart(fd);
+                await adminApi.createClientMultipart(fd);
                 toast.success('Client created');
             }
             closeModal();
@@ -384,7 +385,7 @@ const AdminManageClients = () => {
 
     return (
         <div className="space-y-6">
-            <h1 className="text-2xl font-bold text-gray-900">Manage Clients</h1>
+            <AdminPageHeading title="Members" description="Manage member profiles, memberships, and new signup requests." />
             <div className="flex flex-col space-y-4">
 
                 {/* First row: Search + Add Client */}
@@ -633,12 +634,12 @@ const AdminManageClients = () => {
             </div>
 
             {showModal && (
-                <div className="fixed inset-0 h-full -translate-y-6 z-50 flex items-center justify-center bg-black/30">
+                <AdminModal onClose={closeModal} label="Member profile" size="large" busy={submitting}>
                     {/* Fullscreen container to match spec: overlay + centered form card */}
                     <div className="bg-white rounded-lg shadow-lg w-full h-full max-w-2xl max-h-[90vh] overflow-y-auto">
                         <div className="px-6 py-4 border-b flex justify-between items-center">
                             <h3 className="text-lg font-semibold">{editingClient ? 'Edit Client' : 'Add Client'}</h3>
-                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700">
+                            <button onClick={closeModal} className="text-gray-500 hover:text-gray-700" aria-label="Close dialog">
                                 <i className="fas fa-times"></i>
                             </button>
                         </div>
@@ -662,23 +663,23 @@ const AdminManageClients = () => {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                                    <input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="First Name"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                                    <input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="Last Name"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                                    <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required />
+                                    <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" required  aria-label="Email"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                                    <input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" />
+                                    <input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"  aria-label="Phone"/>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Gym</label>
-                                    <select value={form.gymId} onChange={(e) => setForm({ ...form, gymId: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent">
+                                    <select value={form.gymId} onChange={(e) => setForm({ ...form, gymId: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent" aria-label="Gym">
                                         <option value="">Select a gym...</option>
                                         {gyms.map(gym => (
                                             <option key={gym.id} value={gym.id}>{gym.name}</option>
@@ -704,7 +705,7 @@ const AdminManageClients = () => {
                                                 value={form.membershipStartDate}
                                                 onChange={(e) => setForm({ ...form, membershipStartDate: e.target.value })}
                                                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                            />
+                                             aria-label="Start Date"/>
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
@@ -713,7 +714,7 @@ const AdminManageClients = () => {
                                                 value={form.membershipEndDate}
                                                 onChange={(e) => setForm({ ...form, membershipEndDate: e.target.value })}
                                                 className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                            />
+                                             aria-label="End Date"/>
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">Price ($)</label>
@@ -725,7 +726,7 @@ const AdminManageClients = () => {
                                                 min="0"
                                                 step="0.01"
                                                 placeholder="100.00"
-                                            />
+                                             aria-label="Price ($)"/>
                                         </div>
                                     </div>
                                 </div>
@@ -746,12 +747,12 @@ const AdminManageClients = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && deletingClient && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeDeleteModal} label="Delete member" size="small">
                     <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
                         <div className="px-6 py-4 border-b">
                             <h3 className="text-lg font-semibold text-red-600">Confirm Delete</h3>
@@ -777,12 +778,12 @@ const AdminManageClients = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Renew Membership Modal */}
             {showRenewModal && renewingClient && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeRenewModal} label="Renew membership" size="small">
                     <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
                         <div className="px-6 py-4 border-b">
                             <h3 className="text-lg font-semibold text-green-600">Renew Membership</h3>
@@ -803,7 +804,7 @@ const AdminManageClients = () => {
                                         onChange={(e) => setRenewForm({ ...renewForm, startDate: e.target.value })}
                                         className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                         required
-                                    />
+                                     aria-label="Start Date"/>
                                 </div>
 
                                 <div>
@@ -814,7 +815,7 @@ const AdminManageClients = () => {
                                         onChange={(e) => setRenewForm({ ...renewForm, endDate: e.target.value })}
                                         className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                         required
-                                    />
+                                     aria-label="End Date"/>
                                 </div>
 
                                 <div>
@@ -827,7 +828,7 @@ const AdminManageClients = () => {
                                         min="0"
                                         step="0.01"
                                         required
-                                    />
+                                     aria-label="Price"/>
                                 </div>
                             </div>
 
@@ -848,16 +849,16 @@ const AdminManageClients = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Signup Requests Modal */}
             {showSignupRequestsModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeSignupRequestsModal} label="Signup requests" size="large">
                     <div className="bg-white w-full max-w-6xl max-h-[90vh] rounded-lg shadow-lg overflow-hidden flex flex-col">
                         <div className="px-6 py-4 border-b flex justify-between items-center">
                             <h3 className="text-lg font-semibold">Signup Requests</h3>
-                            <button onClick={closeSignupRequestsModal} className="text-gray-500 hover:text-gray-700">
+                            <button onClick={closeSignupRequestsModal} className="text-gray-500 hover:text-gray-700" aria-label="Close dialog">
                                 <i className="fas fa-times"></i>
                             </button>
                         </div>
@@ -932,12 +933,12 @@ const AdminManageClients = () => {
                             )}
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Process Request Modal */}
             {showProcessModal && selectedRequest && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <AdminModal onClose={closeProcessModal} label="Process signup request" size="medium" busy={processingRequestId !== null}>
                     <div className="bg-white w-full max-w-md rounded-lg shadow-lg">
                         <div className="px-6 py-4 border-b">
                             <h3 className="text-lg font-semibold">
@@ -977,7 +978,7 @@ const AdminManageClients = () => {
                                         placeholder="Please provide a reason for rejection..."
                                         className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                         required
-                                    />
+                                     aria-label="Rejection Reason (Required)"/>
                                     <p className="text-sm text-gray-500 mt-1">{rejectionReason.length}/500</p>
                                 </div>
                             )}
@@ -1006,7 +1007,7 @@ const AdminManageClients = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
         </div>
     );

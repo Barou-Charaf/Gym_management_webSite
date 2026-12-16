@@ -1,3 +1,5 @@
+import AdminModal from '../../components/Admin/AdminModal';
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import React, { useState, useEffect } from 'react';
 import {
@@ -191,7 +193,7 @@ const AdminReports = () => {
         <div className="p-6">
             <div className="mb-8 flex justify-between items-center">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900 mb-2">Order Management</h1>
+                    <AdminPageHeading title="Orders & payments" description="Review purchases, track order progress, and manage fulfillment." />
                     <p className="text-gray-600">Manage and track all customer orders</p>
                 </div>
                 <button
@@ -430,7 +432,7 @@ const AdminReports = () => {
 
             {/* Order Details Modal */}
             {showOrderDetails && selectedOrder && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                <AdminModal onClose={() => setShowOrderDetails(false)} label="Order details" size="large">
                     <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
                         <div className="flex justify-between items-center p-6 border-b">
                             <h2 className="text-2xl font-bold text-gray-900">
@@ -531,7 +533,7 @@ const AdminReports = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
         </div>
     );

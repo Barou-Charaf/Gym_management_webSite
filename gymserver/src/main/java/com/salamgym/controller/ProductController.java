@@ -84,13 +84,14 @@ public class ProductController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> update(@PathVariable Long id,
             @RequestPart(value = "product", required = false) Product product,
-            @RequestPart(value = "images", required = false) MultipartFile[] images) {
+            @RequestPart(value = "images", required = false) MultipartFile[] images,
+            @RequestPart(value = "retainedImageUrls", required = false) List<String> retainedImageUrls) {
         try {
             // if JSON update sent, Spring might call this method with product set.
             List<MultipartFile> imagesList = images == null ? null : Arrays.asList(images);
-            Product updated = productService.updateProduct(id, product, imagesList);
+            Product updated = productService.updateProduct(id, product, imagesList, retainedImageUrls);
             return ResponseEntity.ok(updated);
-        } catch (IOException e) {
+        } catch (IllegalArgumentException | IOException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         } catch (RuntimeException ex) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());

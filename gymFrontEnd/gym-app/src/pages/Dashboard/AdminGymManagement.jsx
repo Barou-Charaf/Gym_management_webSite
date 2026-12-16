@@ -1,3 +1,5 @@
+import AdminModal from '../../components/Admin/AdminModal';
+import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast } from 'react-toastify';
@@ -114,7 +116,7 @@ const AdminGymManagement = () => {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-bold text-gray-900">Manage Gyms</h1>
+                <AdminPageHeading title="Gym locations" description="Keep your club locations organized and up to date." />
                 <button
                     onClick={openCreateModal}
                     className="flex items-center space-x-2 px-4 py-2 bg-[#c53445] text-white rounded-lg hover:bg-[#b02e3d] transition-colors"
@@ -180,7 +182,7 @@ const AdminGymManagement = () => {
 
             {/* Create/Edit Modal */}
             {showModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <AdminModal onClose={closeModal} label="Gym location" size="small" busy={saving}>
                     <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
                         <h2 className="text-xl font-bold text-gray-900 mb-4">
                             {editing ? 'Edit Gym' : 'Create New Gym'}
@@ -219,12 +221,12 @@ const AdminGymManagement = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </AdminModal>
             )}
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <AdminModal onClose={closeDeleteModal} label="Delete gym" size="small" busy={deleting}>
                     <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
                         <h2 className="text-xl font-bold text-gray-900 mb-4">Delete Gym</h2>
                         <p className="text-gray-600 mb-6">
@@ -247,7 +249,7 @@ const AdminGymManagement = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </AdminModal>
             )}
         </div>
     );

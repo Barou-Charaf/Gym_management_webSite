@@ -3,6 +3,7 @@ package com.salamgym.service;
 import com.salamgym.entity.Product;
 import com.salamgym.repository.ProductRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -44,33 +45,25 @@ public class ProductService {
         return productRepository.findAll();
     }
 
-    public Product updateProduct(Long id, Product updated, List<MultipartFile> newImages) throws IOException {
+    @Transactional
+    public Product updateProduct(Long id, Product updated, List<MultipartFile> newImages, List<String> retainedImageUrls) throws IOException {
         Product p = productRepository.findById(id).orElseThrow(() -> new RuntimeException("Product not found"));
+        if (updated == null) throw new IllegalArgumentException("Product details are required");
+        List<String> urls = new ArrayList<>(retainedImageUrls == null ? p.getImageUrls() : retainedImageUrls);
+        if (!p.getImageUrls().containsAll(urls)) {
+            throw new IllegalArgumentException("Retained images must belong to this product");
+        }
+        List<MultipartFile> uploads = newImages == null ? List.of() : newImages.stream()
+                .filter(image -> image != null && !image.isEmpty()).toList();
+        if (urls.size() + uploads.size() > 4) throw new IllegalArgumentException("A product can have up to 4 images");
+        for (MultipartFile image : uploads) urls.add(fileStorageService.saveProfilePicture(image));
+        p.setImageUrls(urls);
         p.setName(updated.getName());
         p.setDescription(updated.getDescription());
         p.setCategory(updated.getCategory());
         p.setPrice(updated.getPrice());
         p.setQuantity(updated.getQuantity());
         p.setStatus(updated.getStatus());
-
-        // Handle image updates - replace existing images with new ones
-        if (newImages != null) {
-            if (newImages.isEmpty()) {
-                // Clear existing images
-                p.setImageUrls(new ArrayList<>());
-            } else {
-                // Replace with new images
-                List<String> newUrls = new ArrayList<>();
-                for (MultipartFile img : newImages) {
-                    if (img != null && !img.isEmpty()) {
-                        String url = fileStorageService.saveProfilePicture(img);
-                        newUrls.add(url);
-                    }
-                }
-                // Replace existing images with new ones
-                p.setImageUrls(newUrls);
-            }
-        }
 
         p.setUpdatedAt(java.time.LocalDateTime.now());
         return productRepository.save(p);
