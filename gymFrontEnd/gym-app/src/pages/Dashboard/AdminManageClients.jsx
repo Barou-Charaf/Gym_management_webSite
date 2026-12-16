@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { signupApi } from '../../services/signupApi';
@@ -364,10 +365,10 @@ const AdminManageClients = () => {
         let fullPath = '';
         // If it's a relative path like "/uploads/profile-pictures/filename.jpg"
         if (url.startsWith('/uploads/')) {
-            fullPath = `http://localhost:9090${url}`;
+            fullPath = `${API_BASE_URL}${url}`;
         } else {
             // Fallback for just filename
-            fullPath = `http://localhost:9090/uploads/profile-pictures/${url}`;
+            fullPath = `${API_BASE_URL}/uploads/profile-pictures/${url}`;
         }
         // Encode URI to safely handle spaces and special characters
         return encodeURI(fullPath);

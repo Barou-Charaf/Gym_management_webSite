@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config.js';
 import { Link } from 'react-router-dom';
 import { Star, Search, ChevronDown } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -92,10 +93,10 @@ const Trainers = () => {
         if (url.startsWith('http')) return url;
         // If the URL already starts with /uploads/, use it as is
         if (url.startsWith('/uploads/')) {
-            return `http://localhost:9090${url}`;
+            return `${API_BASE_URL}${url}`;
         }
         // Otherwise, assume it's just a filename
-        return `http://localhost:9090/uploads/profile-pictures/${url}`;
+        return `${API_BASE_URL}/uploads/profile-pictures/${url}`;
     };
 
     const getSpecialties = () => {

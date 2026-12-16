@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -73,7 +74,7 @@ const CoachDashboard = () => {
     const getImageUrl = (url) => {
         if (!url) return null;
         if (url.startsWith('http')) return url;
-        return `http://localhost:9090${url}`;
+        return `${API_BASE_URL}${url}`;
     };
 
     useEffect(() => {

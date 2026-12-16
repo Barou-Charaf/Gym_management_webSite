@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect, useRef } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast, ToastContainer } from 'react-toastify';
@@ -147,7 +148,7 @@ const AdminCheckInClients = () => {
     const getImageUrl = (url) => {
         if (!url) return null;
         if (url.startsWith('http')) return url;
-        return `http://localhost:9090${url.startsWith('/') ? '' : '/'}${url}`;
+        return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
     };
 
     // Attendance guard: require at least 5 hours since the most recent attendance

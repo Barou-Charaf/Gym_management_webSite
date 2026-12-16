@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { Link, useParams } from 'react-router-dom';
 import { Star, ShoppingCart, Minus, Plus, Facebook, Twitter, Instagram, Linkedin, Youtube, Mail, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -59,7 +60,7 @@ const ProductDetail = () => {
         }
 
         // If it's a relative path, construct the full URL
-        return `http://localhost:9090${imageUrl}`;
+        return `${API_BASE_URL}${imageUrl}`;
     };
 
     const increaseQuantity = () => {

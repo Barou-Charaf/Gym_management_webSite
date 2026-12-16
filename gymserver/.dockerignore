@@ -1,0 +1,11 @@
+**/.git
+.env*
+target
+uploads
+docs
+.work-notes
+*.log
+*.md
+*.sql
+*.csv
+*.bat
