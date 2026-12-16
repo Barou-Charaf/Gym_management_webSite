@@ -51,6 +51,25 @@ class AdminBootstrapTest {
     }
 
     @Test
+    void identifiesShortPasswordWithoutExposingIt() {
+        String shortPassword = UUID.randomUUID().toString().substring(0, 9);
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> new AdminBootstrap(admins, users, encoder, "admin@example.test", shortPassword).run());
+        assertTrue(error.getMessage().contains("ADMIN_PASSWORD must contain at least 12 characters"));
+        assertFalse(error.getMessage().contains(shortPassword));
+        verify(admins, never()).save(any());
+    }
+
+    @Test
+    void identifiesInvalidEmailSeparately() {
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> new AdminBootstrap(admins, users, encoder, "invalid", password).run());
+        assertTrue(error.getMessage().contains("ADMIN_EMAIL"));
+        assertFalse(error.getMessage().contains(password));
+        verify(admins, never()).save(any());
+    }
+
+    @Test
     void neverPromotesAnExistingNonAdminAccount() {
         when(users.findByEmail("admin@example.test")).thenReturn(Optional.of(new Coach()));
         assertThrows(IllegalStateException.class,

@@ -46,6 +46,8 @@ Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your ignored root `.env` file (use a u
 
 Restarting the server or changing these variables does not overwrite existing accounts or reset their passwords. Keep the MySQL volume to preserve accounts. Additional administrators require an authenticated administrator through `/admins/create`; anonymous creation is disabled. Never commit real credentials.
 
+If Docker reports that the server image built but the container is unhealthy, check `docker compose logs --tail=100 server`. After resetting the database, initial admin setup runs again: `ADMIN_EMAIL` must be valid and `ADMIN_PASSWORD` must contain at least 12 characters. Correct the root `.env`, then run `docker compose up -d` to recreate containers with the updated environment. An environment-only change does not require rebuilding images, and `docker compose restart` alone does not load changed environment values. Do not delete volumes to fix a configuration error.
+
 Previously committed database, JWT, and SMTP credentials must still be rotated; removing them from configuration does not remove them from Git history.
 
 ### Configuration
@@ -144,6 +146,8 @@ The server's current test suite contains a Spring context startup test and requi
 
 CI generates fresh database passwords, a JWT signing key, and a chat encryption key for each job using OpenSSL. Values are masked in logs and passed to later steps through `GITHUB_ENV`; no fixed credentials or repository secrets are needed. MySQL starts after credential generation. The workflow prints container logs on failure and removes its test containers and volumes afterwards. It validates the app; it does not deploy or publish images.
 
+CI pulls Docker Official Images from their public ECR mirror (`public.ecr.aws/docker/library`) and uses an isolated Docker configuration, avoiding Docker Hub authentication failures. Local builds continue to use Docker Hub by default. Set `IMAGE_REGISTRY` to override the registry for MySQL and both application images' base layers; no Docker Hub or AWS credentials are required for CI. The server job waits until its database user can query the test database before running Maven.
+
 ## Repository layout
 
 ```text
@@ -161,7 +165,7 @@ gymserver/                    Spring Boot application, Maven wrapper, Dockerfile
 - **Missing environment variable:** fill in `.env` and rerun `docker compose config --quiet`.
 - **Database or server unhealthy:** inspect `docker compose logs database server`; confirm credentials match the existing volume.
 - **Port already in use:** change `FRONTEND_PORT` or `BACKEND_PORT` in `.env`, then recreate the services.
-- **Email not delivered:** configure valid SMTP credentials; Gmail requires an app password where supported by the account.
+- **Email not delivered:** configure valid SMTP credentials; Gmail requires an app password where supported by the account. Member creation reports a warning if the account was saved but its welcome email failed. Check `docker compose logs --tail=100 server`, correct the mail settings, and recreate the server with `docker compose up -d`. Existing missed emails are not automatically retried; the member can use **Forgot password** at `/resetpass` to recover access after mail is working. A successful SMTP submission does not guarantee inbox placement; check spam too.
 - **Old chats cannot be decrypted:** restore the original `CHAT_ENCRYPTION_KEY` used to store them.
 - **Frontend change missing:** rebuild with `docker compose up --build --detach --wait`, or use Vite's development server.
 

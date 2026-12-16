@@ -1,3 +1,4 @@
+import PortalHeading from '../../components/Portal/PortalHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
@@ -116,7 +117,7 @@ const CoachProfile = () => {
             setSaving(true);
 
             // Remove the id from the update data as it's not needed for the update
-            const { id, ...updateData } = profileData;
+            const { id: _id, ...updateData } = profileData;
 
             if (selectedImage) {
                 // If there's an image, use the multipart endpoint
@@ -198,12 +199,12 @@ const CoachProfile = () => {
         <div className="space-y-8">
             {/* Header */}
             <div>
-                <h1 className="text-3xl font-bold text-gray-900">Profile Settings</h1>
-                <p className="text-gray-600 mt-2">Manage your profile information and settings.</p>
+                <PortalHeading title="Your coaching profile" description="Make your profile feel like you." />
+
             </div>
 
             {/* Profile Photo Section */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Profile Photo</h2>
 
                 <div className="flex items-center space-x-6">
@@ -251,7 +252,7 @@ const CoachProfile = () => {
             </div>
 
             {/* Basic Information Section */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Basic Information</h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -262,7 +263,7 @@ const CoachProfile = () => {
                             value={profileData.firstName}
                             onChange={(e) => handleInputChange('firstName', e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        />
+                         aria-label="First Name" />
                     </div>
 
                     <div>
@@ -272,7 +273,7 @@ const CoachProfile = () => {
                             value={profileData.lastName}
                             onChange={(e) => handleInputChange('lastName', e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        />
+                         aria-label="Last Name" />
                     </div>
 
                     <div>
@@ -282,7 +283,7 @@ const CoachProfile = () => {
                             value={profileData.email}
                             onChange={(e) => handleInputChange('email', e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        />
+                         aria-label="Email" />
                     </div>
 
                     <div>
@@ -292,13 +293,13 @@ const CoachProfile = () => {
                             value={profileData.phoneNumber}
                             onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        />
+                         aria-label="Phone Number" />
                     </div>
                 </div>
             </div>
 
             {/* Professional Information Section */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Professional Information</h2>
 
                 <div className="space-y-6">
@@ -313,7 +314,7 @@ const CoachProfile = () => {
                             rows={4}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent resize-none"
                             placeholder="Tell clients about yourself and your coaching philosophy..."
-                        />
+                         aria-label="Bio ( /1000 characters)" />
                         {profileData.bio && profileData.bio.length > 900 && (
                             <p className={`text-sm mt-1 ${profileData.bio.length >= 1000 ? 'text-red-500' : 'text-yellow-600'}`}>
                                 {1000 - profileData.bio.length} characters remaining
@@ -329,7 +330,7 @@ const CoachProfile = () => {
                             onChange={(e) => handleInputChange('specialties', e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                             placeholder="e.g., Strength Training, Nutrition, Weight Loss"
-                        />
+                         aria-label="Specialties (comma-separated)" />
                     </div>
 
                     <div>
@@ -340,7 +341,7 @@ const CoachProfile = () => {
                             onChange={(e) => handleInputChange('certifications', e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                             placeholder="e.g., NASM CPT, Precision Nutrition Level 1"
-                        />
+                         aria-label="Certifications (comma-separated)" />
                     </div>
 
                     <div>
@@ -351,13 +352,13 @@ const CoachProfile = () => {
                             onChange={(e) => handleInputChange('services', e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                             placeholder="e.g., Personal Training, Group Classes, Nutrition Coaching"
-                        />
+                         aria-label="Services Offered (comma-separated)" />
                     </div>
                 </div>
             </div>
 
             {/* Availability Settings Section */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Availability Settings</h2>
 
                 <div className="space-y-4">
@@ -398,7 +399,7 @@ const CoachProfile = () => {
             </div>
 
             {/* Password Change Section */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <h2 className="text-xl font-bold text-gray-900 mb-4">Change Password</h2>
 
                 <div className="space-y-4">

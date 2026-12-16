@@ -2,7 +2,7 @@ name: salamgym
 
 services:
   database:
-    image: mysql:8.4
+    image: ${IMAGE_REGISTRY:-docker.io/library}/mysql:8.4
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-gym_db}
@@ -21,6 +21,8 @@ services:
   server:
     build:
       context: ./gymserver
+      args:
+        IMAGE_REGISTRY: ${IMAGE_REGISTRY:-docker.io/library}
     restart: unless-stopped
     environment:
       SERVER_PORT: 9090
@@ -54,6 +56,8 @@ services:
   frontend:
     build:
       context: ./gymFrontEnd/gym-app
+      args:
+        IMAGE_REGISTRY: ${IMAGE_REGISTRY:-docker.io/library}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-5173}:80"

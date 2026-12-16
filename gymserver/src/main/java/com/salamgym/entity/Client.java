@@ -25,6 +25,12 @@ public class Client extends User {
     private String profilePictureUrl;
     private int remainingCheckIns = 3;
 
+    // Response-only delivery result for account creation; never stored or accepted from JSON.
+    @Transient
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private Boolean welcomeEmailSent;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

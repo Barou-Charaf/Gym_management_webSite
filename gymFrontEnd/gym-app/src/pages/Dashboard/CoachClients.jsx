@@ -1,3 +1,6 @@
+import PortalDialog from '../../components/Portal/PortalDialog';
+import { useNavigate } from 'react-router-dom';
+import PortalHeading from '../../components/Portal/PortalHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
@@ -7,6 +10,8 @@ import { Loader2, Search, User, MessageCircle, Trash2, Calendar, Users, Filter }
 
 const CoachClients = () => {
     const { user } = useAuth();
+    const navigate = useNavigate();
+    const [removingClient, setRemovingClient] = useState(null);
     const [clients, setClients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState({});
@@ -49,15 +54,12 @@ const CoachClients = () => {
 
     // Handle remove client
     const handleRemoveClient = async (clientId, clientName) => {
-        if (!window.confirm(`Are you sure you want to remove ${clientName}? This will cancel all future sessions with this client.`)) {
-            return;
-        }
-
         try {
             setActionLoading(prev => ({ ...prev, [clientId]: true }));
             const response = await coachApi.removeClient(clientId);
             console.log('Remove client response:', response);
             toast.success(`Client ${clientName} removed successfully. ${response.data?.removedSessions || 0} sessions cancelled.`);
+            setRemovingClient(null);
             loadClients(); // Refresh the list and stats
         } catch (error) {
             console.error('Error removing client:', error);
@@ -69,9 +71,8 @@ const CoachClients = () => {
     };
 
     // Handle message client (navigate to chat)
-    const handleMessageClient = (clientId, clientName) => {
-        // Navigate to chat with this client
-        window.location.href = `/dashboard/chat?clientId=${clientId}`;
+    const handleMessageClient = () => {
+        navigate('/coach-dashboard/chat');
     };
 
     // Filter clients based on search and filter criteria
@@ -140,13 +141,13 @@ const CoachClients = () => {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">My Clients</h1>
-                    <p className="text-gray-600 mt-2">Manage your client profiles and sessions.</p>
+                    <PortalHeading title="My members" description="Support the people making progress with you." />
+
                 </div>
 
                 {/* Stats */}
                 <div className="flex space-x-4">
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border portal-panel">
                         <div className="flex items-center">
                             <Users className="w-5 h-5 text-blue-500 mr-2" />
                             <div>
@@ -155,7 +156,7 @@ const CoachClients = () => {
                             </div>
                         </div>
                     </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border portal-panel">
                         <div className="flex items-center">
                             <User className="w-5 h-5 text-green-500 mr-2" />
                             <div>
@@ -168,7 +169,7 @@ const CoachClients = () => {
             </div>
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Status Filter */}
                     <div>
@@ -177,7 +178,7 @@ const CoachClients = () => {
                             value={selectedFilter}
                             onChange={(e) => setSelectedFilter(e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        >
+                         aria-label="Membership Status" >
                             <option value="All">All Clients</option>
                             <option value="Active">Active Membership</option>
                             <option value="Inactive">Inactive Membership</option>
@@ -195,7 +196,7 @@ const CoachClients = () => {
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                            />
+                             aria-label="Search by name or email..." />
                         </div>
                     </div>
                 </div>
@@ -208,21 +209,21 @@ const CoachClients = () => {
 
             {/* Clients Table */}
             {!user ? (
-                <div className="bg-white rounded-lg shadow-sm border p-12">
+                <div className="bg-white rounded-lg shadow-sm border p-12 portal-panel">
                     <div className="text-center">
                         <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#c53445]" />
                         <p className="text-gray-600">Loading user authentication...</p>
                     </div>
                 </div>
             ) : loading ? (
-                <div className="bg-white rounded-lg shadow-sm border p-12">
+                <div className="bg-white rounded-lg shadow-sm border p-12 portal-panel">
                     <div className="text-center">
                         <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#c53445]" />
                         <p className="text-gray-600">Loading clients...</p>
                     </div>
                 </div>
             ) : (
-                <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+                <div className="bg-white rounded-lg shadow-sm border overflow-hidden portal-panel">
                     <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
@@ -288,15 +289,15 @@ const CoachClients = () => {
                                                     disabled={actionLoading[client.id]}
                                                     className="text-[#c53445] hover:text-[#b02e3d] transition-colors disabled:opacity-50"
                                                     title="Send Message"
-                                                >
+                                                 aria-label="Send Message">
                                                     <MessageCircle className="w-4 h-4" />
                                                 </button>
                                                 <button
-                                                    onClick={() => handleRemoveClient(client.id, `${client.firstName} ${client.lastName}`)}
+                                                    onClick={() => setRemovingClient(client)}
                                                     disabled={actionLoading[client.id]}
                                                     className="text-red-600 hover:text-red-800 transition-colors disabled:opacity-50"
                                                     title="Remove Client"
-                                                >
+                                                 aria-label="Remove Client">
                                                     {actionLoading[client.id] ? (
                                                         <Loader2 className="w-4 h-4 animate-spin" />
                                                     ) : (
@@ -328,6 +329,16 @@ const CoachClients = () => {
                     </p>
                 </div>
             )}
+            {removingClient && <PortalDialog label="Remove member" busy={actionLoading[removingClient.id]} onClose={() => setRemovingClient(null)}>
+                <div className="p-6">
+                    <h3>Remove member</h3>
+                    <p className="text-gray-600 mb-6">Remove <strong>{removingClient.firstName} {removingClient.lastName}</strong> from your members? Their future sessions with you will be cancelled.</p>
+                    <div className="flex justify-end gap-3">
+                        <button className="px-4 py-2 bg-gray-200" disabled={actionLoading[removingClient.id]} onClick={() => setRemovingClient(null)}>Keep member</button>
+                        <button className="px-4 py-2 bg-[#c53445] text-white" disabled={actionLoading[removingClient.id]} onClick={() => handleRemoveClient(removingClient.id, `${removingClient.firstName} ${removingClient.lastName}`)}>{actionLoading[removingClient.id] ? 'Removing…' : 'Remove member'}</button>
+                    </div>
+                </div>
+            </PortalDialog>}
         </div>
     );
 };

@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+# Docker Official Images are mirrored here; CI needs no registry credentials.
+env:
+  IMAGE_REGISTRY: public.ecr.aws/docker/library
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -41,6 +45,12 @@ jobs:
       SPRING_DATASOURCE_USERNAME: gym
     steps:
       - uses: actions/checkout@v4
+      - name: Use isolated Docker configuration
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/salamgym-docker"
+          printf 'DOCKER_CONFIG=%s\n' "$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          mkdir -p "$DOCKER_CONFIG"
+          printf '{"auths":{}}\n' > "$DOCKER_CONFIG/config.json"
       - name: Generate temporary credentials
         run: bash .github/scripts/generate-ci-env.sh
       # Start MySQL after credentials are generated; job services start before steps.
@@ -50,9 +60,9 @@ jobs:
             --publish 127.0.0.1:3306:3306 \
             --env MYSQL_DATABASE --env MYSQL_USER \
             --env MYSQL_PASSWORD --env MYSQL_ROOT_PASSWORD \
-            --health-cmd='mysqladmin ping -h 127.0.0.1 --silent' \
+            --health-cmd='MYSQL_PWD="$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u"$MYSQL_USER" "$MYSQL_DATABASE" -e "SELECT 1" >/dev/null 2>&1' \
             --health-interval=5s --health-timeout=3s --health-retries=30 \
-            mysql:8.4
+            "$IMAGE_REGISTRY/mysql:8.4"
           for attempt in $(seq 1 60); do
             status=$(docker inspect --format '{{.State.Health.Status}}' salamgym-ci-mysql)
             if [ "$status" = healthy ]; then
@@ -78,10 +88,16 @@ jobs:
         run: sh ./mvnw --batch-mode --no-transfer-progress verify
       - name: Show database logs on failure
         if: failure()
-        run: docker logs salamgym-ci-mysql
+        run: |
+          if docker container inspect salamgym-ci-mysql >/dev/null 2>&1; then
+            docker logs salamgym-ci-mysql
+          fi
       - name: Clean up test database
         if: always()
-        run: docker rm --force --volumes salamgym-ci-mysql
+        run: |
+          if docker container inspect salamgym-ci-mysql >/dev/null 2>&1; then
+            docker rm --force --volumes salamgym-ci-mysql
+          fi
 
   compose:
     name: Compose integration
@@ -91,6 +107,12 @@ jobs:
       COMPOSE_PROJECT_NAME: salamgym-ci
     steps:
       - uses: actions/checkout@v4
+      - name: Use isolated Docker configuration
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/salamgym-docker"
+          printf 'DOCKER_CONFIG=%s\n' "$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          mkdir -p "$DOCKER_CONFIG"
+          printf '{"auths":{}}\n' > "$DOCKER_CONFIG/config.json"
       - name: Generate temporary credentials
         run: bash .github/scripts/generate-ci-env.sh
       - name: Validate Compose configuration
