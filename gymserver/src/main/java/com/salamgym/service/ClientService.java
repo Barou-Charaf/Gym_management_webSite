@@ -233,18 +233,18 @@ public class ClientService {
 
         // 7) Send welcome email with login credentials
         try {
-            System.out.println("Attempting to send welcome email to client: " + savedClient.getEmail());
             emailService.sendClientWelcomeEmail(
                     savedClient.getEmail(),
                     savedClient.getFirstName(),
                     savedClient.getEmail(),
                     rawPassword);
-            System.out.println("Welcome email sent successfully to: " + savedClient.getEmail());
+            savedClient.setWelcomeEmailSent(true);
+            logger.info("Welcome email accepted by SMTP for member " + savedClient.getId());
         } catch (Exception e) {
-            System.err.println(
-                    "Failed to send welcome email to client " + savedClient.getEmail() + ": " + e.getMessage());
-            e.printStackTrace();
-            // Don't fail the client creation if email fails
+            savedClient.setWelcomeEmailSent(false);
+            logger.log(java.util.logging.Level.WARNING,
+                    "Member " + savedClient.getId() + " created, but welcome email failed", e);
+            // Keep the saved account and report delivery failure to the admin UI.
         }
 
         return savedClient;

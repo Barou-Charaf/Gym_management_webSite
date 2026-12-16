@@ -1,3 +1,4 @@
+import PortalWelcome from '../../components/Portal/PortalWelcome';
 import { API_BASE_URL } from '../../config.js';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
@@ -14,11 +15,9 @@ import {
     XCircle
 } from 'lucide-react';
 import { clientApi, bookingApi } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 
 const ClientProfile = () => {
     const navigate = useNavigate();
-    const { user } = useAuth();
 
     // Profile data states
     const [profile, setProfile] = useState(null);
@@ -81,7 +80,7 @@ const ClientProfile = () => {
             try {
                 const membershipResponse = await clientApi.getMembershipRemainingDays();
                 setMembership(membershipResponse.data);
-            } catch (error) {
+            } catch {
                 console.log('No membership data available');
             }
 
@@ -306,18 +305,16 @@ const ClientProfile = () => {
     return (
         <div className="space-y-8">
             {/* Greeting */}
-            <div>
-                <h1 className="text-3xl font-bold text-gray-900">
-                    Welcome back, {profile?.firstName || 'User'}!
-                </h1>
-                <p className="text-gray-600 mt-2">Manage your profile and membership</p>
-            </div>
+            <PortalWelcome name={profile?.firstName || 'Member'}>
+                <button onClick={() => navigate('/trainers')}>Find your next session <Calendar size={14} /></button>
+                <button onClick={() => navigate('/dashboard/chat')}>Message your coach</button>
+            </PortalWelcome>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="portal-profile-grid grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Left Column */}
                 <div className="space-y-6">
                     {/* Membership Status Card */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
+                    <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel portal-membership-card">
                         <h2 className="text-lg font-bold text-gray-900 mb-4">Membership Status</h2>
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
@@ -345,7 +342,7 @@ const ClientProfile = () => {
                     </div>
 
                     {/* Upcoming Bookings */}
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
+                    <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-lg font-bold text-gray-900">Upcoming Bookings</h2>
                             <span className="text-sm text-gray-500">{upcomingBookings.length} upcoming</span>
@@ -385,7 +382,7 @@ const ClientProfile = () => {
 
                 {/* Right Column - Profile Settings */}
                 <div className="space-y-6">
-                    <div className="bg-white rounded-lg shadow-sm border p-6">
+                    <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel portal-profile-settings">
                         <h2 className="text-lg font-bold text-gray-900 mb-2">Profile Settings</h2>
                         <p className="text-gray-600 mb-6">Manage your personal information and account settings.</p>
 
@@ -451,7 +448,7 @@ const ClientProfile = () => {
                                             value={personalInfo.firstName}
                                             onChange={(e) => setPersonalInfo({ ...personalInfo, firstName: e.target.value })}
                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                        />
+                                         aria-label="First Name" />
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
@@ -460,7 +457,7 @@ const ClientProfile = () => {
                                             value={personalInfo.lastName}
                                             onChange={(e) => setPersonalInfo({ ...personalInfo, lastName: e.target.value })}
                                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                        />
+                                         aria-label="Last Name" />
                                     </div>
                                 </div>
                                 <div>
@@ -470,7 +467,7 @@ const ClientProfile = () => {
                                         value={personalInfo.email}
                                         onChange={(e) => setPersonalInfo({ ...personalInfo, email: e.target.value })}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                    />
+                                     aria-label="Email" />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
@@ -479,7 +476,7 @@ const ClientProfile = () => {
                                         value={personalInfo.phone}
                                         onChange={(e) => setPersonalInfo({ ...personalInfo, phone: e.target.value })}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                    />
+                                     aria-label="Phone Number" />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
@@ -489,7 +486,7 @@ const ClientProfile = () => {
                                         rows={3}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                         placeholder="Tell us about yourself..."
-                                    />
+                                     aria-label="Bio" />
                                 </div>
                                 <button
                                     type="submit"
@@ -513,7 +510,7 @@ const ClientProfile = () => {
                                         value={passwordInfo.currentPassword}
                                         onChange={(e) => setPasswordInfo({ ...passwordInfo, currentPassword: e.target.value })}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                    />
+                                     aria-label="Current Password" />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
@@ -522,7 +519,7 @@ const ClientProfile = () => {
                                         value={passwordInfo.newPassword}
                                         onChange={(e) => setPasswordInfo({ ...passwordInfo, newPassword: e.target.value })}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                    />
+                                     aria-label="New Password" />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
@@ -531,7 +528,7 @@ const ClientProfile = () => {
                                         value={passwordInfo.confirmPassword}
                                         onChange={(e) => setPasswordInfo({ ...passwordInfo, confirmPassword: e.target.value })}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                    />
+                                     aria-label="Confirm New Password" />
                                 </div>
                                 <button
                                     type="submit"

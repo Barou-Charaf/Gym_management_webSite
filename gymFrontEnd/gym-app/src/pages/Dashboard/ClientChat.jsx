@@ -423,7 +423,7 @@ const ClientChat = () => {
         }
     };
 
-    // Load initial data  
+    // Load initial data
     useEffect(() => {
         const initializeData = async () => {
             try {
@@ -511,9 +511,9 @@ const ClientChat = () => {
     const selectedConversation = conversations.find(conv => conv.coachId === selectedChat?.coachId);
 
     return (
-        <div className="h-screen flex">
+        <div className={`portal-chat ${selectedChat ? 'has-selection' : ''}`}>
             {/* Conversations List */}
-            <div className="w-80 bg-white border-r border-gray-200 flex flex-col h-full">
+            <div className="portal-chat-list bg-white border-r border-gray-200 flex flex-col h-full">
                 {/* Header */}
                 <div className="p-4 border-b border-gray-200">
                     <div className="flex items-center justify-between mb-4">
@@ -547,7 +547,7 @@ const ClientChat = () => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        />
+                         aria-label="Search chats..." />
                         {searching && (
                             <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 animate-spin" />
                         )}
@@ -580,13 +580,15 @@ const ClientChat = () => {
                 <div className="flex-1 overflow-y-auto min-h-0">
                     {filteredConversations.length === 0 ? (
                         <div className="p-4 text-center text-gray-500">
-                            {searching ? 'Searching...' : 'No conversations found'}
+                            {loading ? 'Loading conversations…' : searching ? 'Searching...' : 'No conversations found'}
                         </div>
                     ) : (
                         filteredConversations.map((conversation) => (
                             <div
                                 key={conversation.coachId}
                                 onClick={() => handleSelectConversation(conversation)}
+                                role="button" tabIndex={0} aria-label={`Conversation with ${conversation.coachName}`}
+                                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSelectConversation(conversation); } }}
                                 className={`p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors ${selectedChat?.coachId === conversation.coachId ? 'bg-[#c53445] bg-opacity-10' : ''
                                     }`}
                             >
@@ -645,7 +647,8 @@ const ClientChat = () => {
             </div>
 
             {/* Chat Window */}
-            <div className="flex-1 flex flex-col bg-gray-50 h-full">
+            <div className="portal-chat-window flex-1 flex flex-col bg-gray-50 h-full">
+                <button className="portal-chat-back" type="button" onClick={() => setSelectedChat(null)} aria-label="Back to conversations"><span aria-hidden="true">←</span> All conversations</button>
                 {selectedConversation ? (
                     <>
                         {/* Chat Header */}
@@ -736,7 +739,7 @@ const ClientChat = () => {
                                     placeholder="Type your message here..."
                                     className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     disabled={sending}
-                                />
+                                 aria-label="Type your message here..." />
                                 <button
                                     type="submit"
                                     disabled={sending || !message.trim()}

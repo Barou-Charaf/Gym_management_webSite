@@ -1,3 +1,4 @@
+import PortalWelcome from '../../components/Portal/PortalWelcome';
 import { useState, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
 import { toast } from 'react-toastify';
@@ -269,7 +270,7 @@ const CoachMainDashboard = () => {
                     </button>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                     <p className="text-center text-gray-500">Loading dashboard data...</p>
                 </div>
             </div>
@@ -279,26 +280,15 @@ const CoachMainDashboard = () => {
     return (
         <div className="space-y-8">
             {/* Greeting */}
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-3xl font-bold text-gray-900">
-                        Good morning, {String(dashboardData.coachName || 'Coach')}!
-                    </h1>
-                    <p className="text-gray-600 mt-2">Here's what's happening with your coaching business today.</p>
-                </div>
-                <button
-                    onClick={loadDashboardData}
-                    className="px-4 py-2 bg-[#c53445] text-white rounded-lg font-medium hover:bg-[#b02e3d] transition-colors flex items-center space-x-2"
-                >
-                    <i className="fas fa-sync-alt"></i>
-                    <span>Refresh</span>
-                </button>
-            </div>
+            <PortalWelcome name={String(dashboardData.coachName || 'Coach')} coach>
+                <button onClick={() => navigate('/coach-dashboard/bookings')}>See your sessions <i className="fas fa-arrow-right" aria-hidden="true" /></button>
+                <button onClick={loadDashboardData}><i className="fas fa-sync-alt" aria-hidden="true" /> Refresh overview</button>
+            </PortalWelcome>
 
             {/* Key Metrics Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="portal-stat-grid grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Total Active Clients */}
-                <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-gray-600">Total Active Clients</p>
@@ -312,7 +302,7 @@ const CoachMainDashboard = () => {
                 </div>
 
                 {/* Upcoming Sessions */}
-                <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-gray-600">Upcoming Sessions</p>
@@ -326,7 +316,7 @@ const CoachMainDashboard = () => {
                 </div>
 
                 {/* Average Client Rating */}
-                <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-sm font-medium text-gray-600">Avg. Client Rating</p>
@@ -342,7 +332,7 @@ const CoachMainDashboard = () => {
 
             {/* Quick Actions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel portal-quick-actions">
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
                     <div className="space-y-3">
                         <button
@@ -351,7 +341,7 @@ const CoachMainDashboard = () => {
                         >
                             <div className="flex items-center space-x-3">
                                 <i className="fas fa-calendar-plus text-[#c53445]"></i>
-                                <span className="font-medium">View Today's Sessions</span>
+                                <span className="font-medium">View Sessions</span>
                             </div>
                         </button>
                         <button
@@ -375,7 +365,7 @@ const CoachMainDashboard = () => {
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm border p-6">
+                <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
                     <div className="space-y-3">
                         {dashboardData.recentActivity.map((activity, index) => (
@@ -391,7 +381,7 @@ const CoachMainDashboard = () => {
             </div>
 
             {/* Client Engagement Overview Chart */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <div className="mb-6">
                     <h2 className="text-xl font-bold text-gray-900">Completed Sessions Overview</h2>
                     <p className="text-gray-600 mt-1">Monthly completed session counts for the last 10 months.</p>

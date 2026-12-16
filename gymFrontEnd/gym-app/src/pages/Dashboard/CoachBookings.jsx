@@ -1,3 +1,5 @@
+import PortalDialog from '../../components/Portal/PortalDialog';
+import PortalHeading from '../../components/Portal/PortalHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
@@ -265,13 +267,13 @@ const CoachBookings = () => {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">My Bookings</h1>
-                    <p className="text-gray-600 mt-2">Manage your coaching sessions and appointments.</p>
+                    <PortalHeading title="Your sessions" description="A little planning makes room for a great session." />
+
                 </div>
 
                 {/* Quick Stats */}
                 <div className="flex space-x-4">
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border portal-panel">
                         <div className="flex items-center">
                             <AlertCircle className="w-5 h-5 text-yellow-500 mr-2" />
                             <div>
@@ -282,7 +284,7 @@ const CoachBookings = () => {
                             </div>
                         </div>
                     </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border portal-panel">
                         <div className="flex items-center">
                             <CheckCircle className="w-5 h-5 text-green-500 mr-2" />
                             <div>
@@ -293,7 +295,7 @@ const CoachBookings = () => {
                             </div>
                         </div>
                     </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border portal-panel">
                         <div className="flex items-center">
                             <Calendar className="w-5 h-5 text-blue-500 mr-2" />
                             <div>
@@ -306,7 +308,7 @@ const CoachBookings = () => {
             </div>
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6 portal-panel">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Status Filter */}
                     <div>
@@ -315,7 +317,7 @@ const CoachBookings = () => {
                             value={selectedFilter}
                             onChange={(e) => setSelectedFilter(e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        >
+                         aria-label="Status" >
                             <option value="All">All Statuses</option>
                             <option value="Pending">Pending</option>
                             <option value="Accepted">Accepted</option>
@@ -332,7 +334,7 @@ const CoachBookings = () => {
                             value={selectedYear}
                             onChange={(e) => setSelectedYear(parseInt(e.target.value))}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        >
+                         aria-label="Year" >
                             <option value="">All Years</option>
                             {availableYears.map(year => (
                                 <option key={year} value={year}>{year}</option>
@@ -347,7 +349,7 @@ const CoachBookings = () => {
                             value={selectedMonth}
                             onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        >
+                         aria-label="Month" >
                             <option value="">All Months</option>
                             {availableMonths.map(month => (
                                 <option key={month} value={month}>
@@ -364,7 +366,7 @@ const CoachBookings = () => {
                             value={selectedWeek}
                             onChange={(e) => setSelectedWeek(e.target.value)}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        >
+                         aria-label="Week" >
                             <option value="All">All Weeks</option>
                             <option value="1">Week 1</option>
                             <option value="2">Week 2</option>
@@ -385,7 +387,7 @@ const CoachBookings = () => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        />
+                         aria-label="Search by client name, email, session type, or notes..." />
                     </div>
                 </div>
 
@@ -397,14 +399,14 @@ const CoachBookings = () => {
 
             {/* Bookings Table */}
             {loading ? (
-                <div className="bg-white rounded-lg shadow-sm border p-12">
+                <div className="bg-white rounded-lg shadow-sm border p-12 portal-panel">
                     <div className="text-center">
                         <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#c53445]" />
                         <p className="text-gray-600">Loading bookings...</p>
                     </div>
                 </div>
             ) : (
-                <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+                <div className="bg-white rounded-lg shadow-sm border overflow-hidden portal-panel">
                     <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50">
@@ -579,7 +581,7 @@ const CoachBookings = () => {
 
             {/* Accept Modal */}
             {showAcceptModal && selectedBooking && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <PortalDialog label="Accept booking" onClose={() => { setShowAcceptModal(false); setSelectedBooking(null); setNotes(''); }} busy={actionLoading[selectedBooking.id]}>
                     <div className="bg-white rounded-lg p-6 w-full max-w-md">
                         <h3 className="text-lg font-medium text-gray-900 mb-4">Accept Booking</h3>
                         <p className="text-sm text-gray-600 mb-4">
@@ -595,7 +597,7 @@ const CoachBookings = () => {
                                 placeholder="Add any notes for the client..."
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                 rows="3"
-                            />
+                             aria-label="Notes (Optional)" />
                         </div>
                         <div className="flex space-x-3">
                             <button
@@ -621,12 +623,12 @@ const CoachBookings = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </PortalDialog>
             )}
 
             {/* Reject Modal */}
             {showRejectModal && selectedBooking && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <PortalDialog label="Decline booking" onClose={() => { setShowRejectModal(false); setSelectedBooking(null); setRejectionReason(''); }} busy={actionLoading[selectedBooking.id]}>
                     <div className="bg-white rounded-lg p-6 w-full max-w-md">
                         <h3 className="text-lg font-medium text-gray-900 mb-4">Reject Booking</h3>
                         <p className="text-sm text-gray-600 mb-4">
@@ -643,7 +645,7 @@ const CoachBookings = () => {
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                 rows="3"
                                 required
-                            />
+                             aria-label="Reason *" />
                         </div>
                         <div className="flex space-x-3">
                             <button
@@ -669,7 +671,7 @@ const CoachBookings = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </PortalDialog>
             )}
         </div>
     );

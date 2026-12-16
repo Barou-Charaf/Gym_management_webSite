@@ -2,100 +2,79 @@ package com.salamgym.service;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class EmailService {
+    private final JavaMailSender mailSender;
+    private final String from;
 
-    @Autowired
-    private JavaMailSender mailSender;
+    public EmailService(JavaMailSender mailSender, @Value("${spring.mail.username:}") String from) {
+        this.mailSender = mailSender;
+        this.from = from.trim();
+    }
 
     public void sendEmail(String to, String subject, String htmlContent) {
+        if (from.isBlank()) {
+            throw new MailPreparationException("Email is not configured: set SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD.");
+        }
         try {
-            // Check if mail sender is configured
-            if (mailSender == null) {
-                System.err.println("WARNING: JavaMailSender is not configured. Email not sent to: " + to);
-                return;
-            }
-
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-
+            helper.setFrom(from);
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(htmlContent, true);
-
             mailSender.send(message);
-            System.out.println("Email sent successfully to: " + to);
         } catch (MessagingException e) {
-            System.err.println("Failed to send email to " + to + ": " + e.getMessage());
-            e.printStackTrace();
-            // Don't throw exception to avoid breaking the main flow
-        } catch (Exception e) {
-            System.err.println("Unexpected error sending email to " + to + ": " + e.getMessage());
-            e.printStackTrace();
+            throw new MailPreparationException("Unable to prepare email", e);
         }
+        // SMTP errors propagate to the caller, which decides whether account creation can continue.
+    }
+
+    static String readTemplate(Resource resource) {
+        // Resources live inside app.jar in Docker; they are not regular filesystem files.
+        try (InputStream input = resource.getInputStream()) {
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new MailPreparationException("Unable to read email template: " + resource.getFilename(), e);
+        }
+    }
+
+    private String welcomeTemplate(String filename, String firstName, String email, String password) {
+        return readTemplate(new ClassPathResource("templates/" + filename))
+                .replace("{firstName}", html(firstName))
+                .replace("{email}", html(email))
+                .replace("{password}", html(password));
+    }
+
+    private static String html(String value) {
+        return HtmlUtils.htmlEscape(value == null ? "" : value, StandardCharsets.UTF_8.name());
     }
 
     public void sendTemplateEmail(String to, String subject, String firstName, String email, String password) {
-        try {
-            String templatePath = new ClassPathResource("templates/welcome-email.html").getFile().getPath();
-            String htmlContent = new String(Files.readAllBytes(Paths.get(templatePath)));
-
-            htmlContent = htmlContent.replace("{firstName}", firstName)
-                    .replace("{email}", email)
-                    .replace("{password}", password);
-
-            sendEmail(to, subject, htmlContent);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException("Failed to send template email: " + e.getMessage());
-        }
+        sendEmail(to, subject, welcomeTemplate("welcome-email.html", firstName, email, password));
     }
 
     public void sendClientWelcomeEmail(String to, String firstName, String email, String password) {
-        try {
-            String templatePath = new ClassPathResource("templates/client-welcome-email.html").getFile().getPath();
-            String htmlContent = new String(Files.readAllBytes(Paths.get(templatePath)));
-
-            htmlContent = htmlContent.replace("{firstName}", firstName)
-                    .replace("{email}", email)
-                    .replace("{password}", password);
-
-            sendEmail(to, "Your Account Credentials", htmlContent);
-
-        } catch (Exception e) {
-            System.err.println("Failed to send client welcome email to " + to + ": " + e.getMessage());
-            e.printStackTrace();
-            // Don't throw exception to avoid breaking client creation
-        }
+        sendEmail(to, "Your Account Credentials", welcomeTemplate("client-welcome-email.html", firstName, email, password));
     }
 
     public void sendCoachWelcomeEmail(String to, String firstName, String email, String password, Long gymId) {
-        try {
-            String templatePath = new ClassPathResource("templates/coach-welcome-email.html").getFile().getPath();
-            String htmlContent = new String(Files.readAllBytes(Paths.get(templatePath)));
-
-            htmlContent = htmlContent.replace("{firstName}", firstName)
-                    .replace("{email}", email)
-                    .replace("{password}", password)
-                    .replace("{gymId}", gymId != null ? gymId.toString() : "Not assigned");
-
-            sendEmail(to, "Your Account Credentials", htmlContent);
-
-        } catch (Exception e) {
-            System.err.println("Failed to send coach welcome email to " + to + ": " + e.getMessage());
-            e.printStackTrace();
-            // Don't throw exception to avoid breaking coach creation
-        }
+        String content = welcomeTemplate("coach-welcome-email.html", firstName, email, password)
+                .replace("{gymId}", gymId == null ? "Not assigned" : gymId.toString());
+        sendEmail(to, "Your Account Credentials", content);
     }
 
     public void sendPasswordResetEmail(String to, String firstName, String newPassword) {

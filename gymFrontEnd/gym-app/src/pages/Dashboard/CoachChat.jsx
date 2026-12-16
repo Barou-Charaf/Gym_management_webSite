@@ -528,9 +528,9 @@ const CoachChat = () => {
     }
 
     return (
-        <div className="h-screen flex">
+        <div className={`portal-chat ${selectedChat ? 'has-selection' : ''}`}>
             {/* Conversations List */}
-            <div className="w-80 bg-white border-r border-gray-200 flex flex-col h-full">
+            <div className="portal-chat-list bg-white border-r border-gray-200 flex flex-col h-full">
                 {/* Header */}
                 <div className="p-4 border-b border-gray-200">
                     <div className="flex items-center justify-between mb-4">
@@ -564,7 +564,7 @@ const CoachChat = () => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        />
+                         aria-label="Search chats..." />
                     </div>
 
                     {/* Filters */}
@@ -601,6 +601,8 @@ const CoachChat = () => {
                             <div
                                 key={conversation.clientId}
                                 onClick={() => handleSelectConversation(conversation)}
+                                role="button" tabIndex={0} aria-label={`Conversation with ${conversation.clientName}`}
+                                onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSelectConversation(conversation); } }}
                                 className={`p-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors ${selectedChat?.clientId === conversation.clientId ? 'bg-[#c53445] bg-opacity-10' : ''
                                     }`}
                             >
@@ -657,7 +659,8 @@ const CoachChat = () => {
             </div>
 
             {/* Chat Window */}
-            <div className="flex-1 flex flex-col bg-gray-50 h-full">
+            <div className="portal-chat-window flex-1 flex flex-col bg-gray-50 h-full">
+                <button className="portal-chat-back" type="button" onClick={() => setSelectedChat(null)} aria-label="Back to conversations"><span aria-hidden="true">←</span> All conversations</button>
                 {selectedChat ? (
                     <>
                         {/* Chat Header */}
@@ -746,7 +749,7 @@ const CoachChat = () => {
                                     placeholder="Type your message here..."
                                     className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     disabled={sending}
-                                />
+                                 aria-label="Type your message here..." />
                                 <button
                                     type="submit"
                                     disabled={sending || !message.trim()}

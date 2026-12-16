@@ -30,8 +30,12 @@ public class AdminBootstrap implements CommandLineRunner {
     public void run(String... args) {
         // Optional first-run setup; never reset an existing administrator.
         if (admins.count() > 0 || (email.isBlank() && password.isBlank())) return;
-        if (!email.contains("@") || password.length() < 12) {
-            throw new IllegalStateException("Set ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters) for initial admin setup.");
+        if (!email.contains("@")) {
+            throw new IllegalStateException("Initial admin setup failed: set a valid ADMIN_EMAIL in the root .env file.");
+        }
+        if (password.length() < 12) {
+            throw new IllegalStateException("Initial admin setup failed: ADMIN_PASSWORD must contain at least 12 characters. "
+                    + "Update the root .env file, then run docker compose up -d to recreate the server with the new value.");
         }
         if (users.findByEmail(email).isPresent()) {
             throw new IllegalStateException("The initial administrator email is already assigned to another user.");

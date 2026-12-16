@@ -336,8 +336,12 @@ const AdminManageClients = () => {
                 await adminApi.updateClientMultipart(editingClient.id, fd);
                 toast.success('Client updated');
             } else {
-                await adminApi.createClientMultipart(fd);
-                toast.success('Client created');
+                const { data } = await adminApi.createClientMultipart(fd);
+                if (data.welcomeEmailSent === false) {
+                    toast.warn('Member created, but the welcome email could not be sent. Check the mail configuration; the member can use Forgot password to get access.', { autoClose: false });
+                } else {
+                    toast.success(data.welcomeEmailSent ? 'Member created. Welcome email submitted for delivery.' : 'Member created');
+                }
             }
             closeModal();
             // Ensure we fetch the fresh list with backend-generated profilePictureUrl

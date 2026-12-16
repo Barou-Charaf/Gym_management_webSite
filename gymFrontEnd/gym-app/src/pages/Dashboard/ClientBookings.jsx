@@ -1,3 +1,5 @@
+import PortalDialog from '../../components/Portal/PortalDialog';
+import PortalHeading from '../../components/Portal/PortalHeading';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { bookingApi } from '../../services/api';
@@ -18,7 +20,6 @@ const ClientBookings = () => {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [currentPage, setCurrentPage] = useState(1);
     const [selectedFilter, setSelectedFilter] = useState('All');
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [showUpdateModal, setShowUpdateModal] = useState(false);
@@ -219,11 +220,6 @@ const ClientBookings = () => {
         return months[monthNumber - 1];
     };
 
-    const getWeekLabel = (weekNumber) => {
-        const weekLabels = ['1st Week', '2nd Week', '3rd Week', '4th Week', '5th Week'];
-        return weekLabels[weekNumber - 1] || `${weekNumber}th Week`;
-    };
-
     // Generate years for dropdown (current year + 2 years back and 1 year forward)
     const generateYearOptions = () => {
         const currentYear = new Date().getFullYear();
@@ -311,9 +307,9 @@ const ClientBookings = () => {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">My Bookings</h1>
-                    <p className="text-gray-600 mt-2">Upcoming & Past Sessions</p>
-                    <p className="text-gray-500 text-sm">Manage your fitness bookings effortlessly.</p>
+                    <PortalHeading title="My sessions" description="Make time for your next step forward." />
+
+
                 </div>
                 <button
                     onClick={fetchBookings}
@@ -326,7 +322,7 @@ const ClientBookings = () => {
             </div>
 
             {/* Filter */}
-            <div className="bg-white p-4 rounded-lg shadow border">
+            <div className="bg-white p-4 rounded-lg shadow border portal-panel">
                 <div className="flex flex-col space-y-4">
                     {/* Basic Status Filter */}
                     <div className="flex items-center space-x-4">
@@ -335,7 +331,7 @@ const ClientBookings = () => {
                             value={selectedFilter}
                             onChange={(e) => setSelectedFilter(e.target.value)}
                             className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                        >
+                         aria-label="Filter by Status:" >
                             <option value="All">All Bookings</option>
                             <option value="PENDING">Pending</option>
                             <option value="ACCEPTED">Accepted</option>
@@ -381,7 +377,7 @@ const ClientBookings = () => {
                                     value={selectedYear}
                                     onChange={(e) => setSelectedYear(parseInt(e.target.value))}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                >
+                                 aria-label="Year" >
                                     {generateYearOptions().map(year => (
                                         <option key={year} value={year}>{year}</option>
                                     ))}
@@ -395,7 +391,7 @@ const ClientBookings = () => {
                                     value={selectedMonth}
                                     onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                >
+                                 aria-label="Month" >
                                     <option value={1}>January</option>
                                     <option value={2}>February</option>
                                     <option value={3}>March</option>
@@ -418,7 +414,7 @@ const ClientBookings = () => {
                                     value={selectedWeek}
                                     onChange={(e) => setSelectedWeek(e.target.value)}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                >
+                                 aria-label="Week of Month" >
                                     {generateWeekOptions().map(week => (
                                         <option key={week} value={week}>{week}</option>
                                     ))}
@@ -446,7 +442,7 @@ const ClientBookings = () => {
             </div>
 
             {/* Results Summary */}
-            <div className="bg-white p-4 rounded-lg shadow border">
+            <div className="bg-white p-4 rounded-lg shadow border portal-panel">
                 <div className="flex items-center justify-between">
                     <div className="text-sm text-gray-600">
                         Showing <span className="font-medium text-gray-900">{filteredBookings.length}</span> of <span className="font-medium text-gray-900">{bookings.length}</span> bookings
@@ -469,7 +465,7 @@ const ClientBookings = () => {
             </div>
 
             {/* Bookings Table */}
-            <div className="bg-white rounded-lg shadow border overflow-hidden">
+            <div className="bg-white rounded-lg shadow border overflow-hidden portal-panel">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
@@ -539,7 +535,7 @@ const ClientBookings = () => {
                                                         onClick={() => handleUpdate(booking)}
                                                         className="text-blue-600 hover:text-blue-800 transition-colors"
                                                         title="Update Booking"
-                                                    >
+                                                     aria-label="Update Booking">
                                                         <Edit className="h-4 w-4" />
                                                     </button>
                                                     <button
@@ -549,7 +545,7 @@ const ClientBookings = () => {
                                                         }}
                                                         className="text-red-600 hover:text-red-800 transition-colors"
                                                         title="Delete Booking"
-                                                    >
+                                                     aria-label="Delete Booking">
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </>
@@ -559,7 +555,7 @@ const ClientBookings = () => {
                                                     onClick={() => handleCancel(booking.id)}
                                                     className="text-red-600 hover:text-red-800 transition-colors"
                                                     title="Cancel Booking"
-                                                >
+                                                 aria-label="Cancel Booking">
                                                     Cancel
                                                 </button>
                                             )}
@@ -581,7 +577,7 @@ const ClientBookings = () => {
 
             {/* Update Booking Modal */}
             {showUpdateModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                <PortalDialog label="Update booking" onClose={() => setShowUpdateModal(false)} busy={updating}>
                     <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4">
                         <h3 className="text-xl font-bold text-gray-900 mb-4">Update Booking</h3>
                         <form onSubmit={handleBookingSubmit} className="space-y-4">
@@ -595,7 +591,7 @@ const ClientBookings = () => {
                                     onChange={(e) => setBookingForm({ ...bookingForm, requestedDateTime: e.target.value })}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     required
-                                />
+                                 aria-label="Date & Time" />
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -605,7 +601,7 @@ const ClientBookings = () => {
                                     value={bookingForm.sessionType}
                                     onChange={(e) => setBookingForm({ ...bookingForm, sessionType: e.target.value })}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                >
+                                 aria-label="Session Type" >
                                     <option>Personal Training</option>
                                     <option>Group Class</option>
                                     <option>Nutrition Consultation</option>
@@ -620,7 +616,7 @@ const ClientBookings = () => {
                                     value={bookingForm.durationMinutes}
                                     onChange={(e) => setBookingForm({ ...bookingForm, durationMinutes: parseInt(e.target.value) })}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
-                                >
+                                 aria-label="Duration (minutes)" >
                                     <option value={30}>30 minutes</option>
                                     <option value={60}>60 minutes</option>
                                     <option value={90}>90 minutes</option>
@@ -637,7 +633,7 @@ const ClientBookings = () => {
                                     rows={3}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
                                     placeholder="Any specific goals or requirements..."
-                                />
+                                 aria-label="Notes (Optional)" />
                             </div>
                             <div className="flex space-x-4 pt-4">
                                 <button
@@ -658,12 +654,12 @@ const ClientBookings = () => {
                             </div>
                         </form>
                     </div>
-                </div>
+                </PortalDialog>
             )}
 
             {/* Delete Booking Modal */}
             {showDeleteModal && selectedBooking && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                <PortalDialog label="Delete booking" onClose={() => setShowDeleteModal(false)} busy={deleting}>
                     <div className="bg-white rounded-lg max-w-md w-full">
                         <div className="flex justify-between items-center p-6 border-b">
                             <h2 className="text-xl font-bold text-gray-900">Delete Booking</h2>
@@ -713,7 +709,7 @@ const ClientBookings = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </PortalDialog>
             )}
         </div>
     );

@@ -1,3 +1,4 @@
+import PortalHeading from '../../components/Portal/PortalHeading';
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
@@ -283,7 +284,7 @@ const ClientNotifications = () => {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div className="flex items-center space-x-3">
-                    <h1 className="text-3xl font-bold text-gray-900">Notifications</h1>
+                    <PortalHeading title="Your updates" description="The latest from your coaches and your club." />
                     {unreadCount > 0 && (
                         <span className="bg-[#c53445] text-white text-sm font-medium px-2 py-1 rounded-full">
                             {unreadCount}
@@ -392,7 +393,7 @@ const ClientNotifications = () => {
                                                 onClick={() => markAsRead(notification.id)}
                                                 className="p-2 text-gray-400 hover:text-green-600 transition-colors"
                                                 title="Mark as read"
-                                            >
+                                             aria-label="Mark as read">
                                                 <Check className="w-4 h-4" />
                                             </button>
                                         )}
