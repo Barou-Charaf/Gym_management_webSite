@@ -198,3 +198,9 @@
 @media (max-width: 540px) {
     .sg-catalog .sg-catalog-grid { grid-template-columns: minmax(0, 280px); justify-content: center; }
 }
+
+/* Enlarge the login form alone; preserve the rounded authentication design. */
+.sg-login > div {
+    zoom: 1.15;
+    width: calc(100% / 1.15);
+}

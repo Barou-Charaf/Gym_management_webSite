@@ -76,3 +76,14 @@
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
   }
 }
+/* Default application scale, independent of the user's browser zoom setting. */
+:root {
+  --app-scale: 0.9;
+  zoom: var(--app-scale);
+}
+
+/* Keep full-screen layouts covering the viewport after visual scaling. */
+#root { min-height: calc(100dvh / var(--app-scale)); }
+#root .min-h-screen { min-height: calc(100vh / var(--app-scale)); }
+#root .h-screen { height: calc(100vh / var(--app-scale)); }
+#root .sg-auth { min-height: calc(100dvh / var(--app-scale)); }
