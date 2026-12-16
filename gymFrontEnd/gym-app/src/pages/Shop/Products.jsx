@@ -2,10 +2,8 @@ import CatalogCard, { CardLink } from '../../components/Catalog/CatalogCard';
 import Footer from '../../components/Layout/Footer';
 import '../../components/Layout/catalog.css';
 import { API_BASE_URL } from '../../config.js';
-import { Link } from 'react-router-dom';
-import { Search, Star, ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
+import { Search, ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
 import { productApi } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import CartModal from '../../components/CartModal';
@@ -13,7 +11,7 @@ import CheckoutModal from '../../components/CheckoutModal';
 import Header from '../../components/Layout/Header';
 
 const Products = () => {
-    const { addToCart, getCartCount, items: cartItems } = useCart();
+    const { getCartCount } = useCart();
     const [selectedCategory, setSelectedCategory] = useState('All Categories');
     const [selectedPrice, setSelectedPrice] = useState('All Prices');
     const [selectedSort, setSelectedSort] = useState('Sort By');
@@ -112,34 +110,12 @@ const Products = () => {
         return `${API_BASE_URL}${imageUrl}`;
     };
 
-    const handleAddToCart = (product) => {
-        // Check if product is out of stock
-        if (product.quantity <= 0) {
-            toast.error(`${product.name} is out of stock!`);
-            return;
-        }
-
-        try {
-            addToCart(product, 1);
-            toast.success(`${product.name} added to cart!`);
-        } catch (error) {
-            toast.error(error.message);
-        }
-    };
-
     const handleOpenCart = () => {
         setShowCartModal(true);
     };
 
     const handleOpenCheckout = () => {
         setShowCheckoutModal(true);
-    };
-
-    // Helper function to check if product is at max in cart
-    const isProductAtMaxInCart = (product) => {
-        const existingCartItem = cartItems.find(item => item.id === product.id);
-        const currentCartQuantity = existingCartItem ? existingCartItem.quantity : 0;
-        return product.quantity - currentCartQuantity <= 0;
     };
 
     // Get unique categories from products
@@ -280,7 +256,7 @@ const Products = () => {
                         <div className="sg-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
                             {filteredProducts.map((product) => (
                                 <CatalogCard key={product.id}
-                                    image={getImageUrl(product.imageUrls?.[0])}
+                                    images={(product.imageUrls || []).map(getImageUrl)}
                                     title={product.name.replace(/^Demo · /, '')}
                                     category={product.category || 'Training essentials'}
                                     description={product.description?.replace(' Sample catalog item, not available for purchase.', '')}
@@ -289,9 +265,7 @@ const Products = () => {
                                     <div><span className="catalog-card-price"><small>MAD</small>{Number(product.price).toFixed(2)}</span>
                                         <span className="catalog-card-stock">{product.quantity > 0 ? 'In stock' : 'Currently unavailable'}</span>
                                     </div>
-                                    {product.quantity > 0 ? <button className="catalog-card-action" onClick={() => handleAddToCart(product)} disabled={isProductAtMaxInCart(product)}>
-                                        <ShoppingCart size={14} aria-hidden="true" />{isProductAtMaxInCart(product) ? 'In your cart' : 'Add to cart'}
-                                    </button> : <CardLink to={`/products/${product.id}`}>Details</CardLink>}
+                                    <CardLink to={`/products/${product.id}`}>Show details</CardLink>
                                 </CatalogCard>
                             ))}
                         </div>
@@ -311,6 +285,7 @@ const Products = () => {
 
             {/* Checkout Modal */}
             <CheckoutModal
+                onBackToBag={() => { setShowCheckoutModal(false); setShowCartModal(true); }}
                 isOpen={showCheckoutModal}
                 onClose={() => setShowCheckoutModal(false)}
             />

@@ -9,12 +9,13 @@ import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
 
 const schema = yup.object({
-    email: yup.string().email('Please enter a valid email').required('Email is required'),
+    email: yup.string().trim().email('Please enter a valid email').required('Email is required'),
     password: yup.string().required('Password is required').min(6, 'Password must be at least 6 characters'),
 }).required();
 
 const Login = () => {
     const [isLoading, setIsLoading] = useState(false);
+    const [loginError, setLoginError] = useState('');
     const { login } = useAuth();
     const navigate = useNavigate();
 
@@ -28,6 +29,7 @@ const Login = () => {
 
     const onSubmit = async (data) => {
         setIsLoading(true);
+        setLoginError('');
         try {
             // Use real authentication from AuthContext
             const result = await login({
@@ -49,9 +51,12 @@ const Login = () => {
                 navigate('/dashboard');
             }
         } catch (error) {
-            console.error('Login error:', error);
-            const errorMessage = error.response?.data?.error || 'Login failed. Please try again.';
-            toast.error(errorMessage);
+            const errorMessage = error.response?.status === 401
+                ? 'Incorrect email or password. Please try again.'
+                : !error.response
+                    ? 'Unable to reach the server. Check your connection and try again.'
+                    : 'Login is unavailable right now. Please try again shortly.';
+            setLoginError(errorMessage);
         } finally {
             setIsLoading(false);
         }
@@ -76,6 +81,11 @@ const Login = () => {
 
                     {/* Form */}
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                        {loginError && (
+                            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                                {loginError}
+                            </p>
+                        )}
                         {/* Email Field */}
                         <div>
                             <label htmlFor="email" className="block text-sm font-medium text-gray-900 mb-2">
@@ -83,6 +93,7 @@ const Login = () => {
                             </label>
                             <input
                                 id="email"
+                                autoComplete="username"
                                 type="email"
                                 {...register('email')}
                                 placeholder="your.email@example.com"
@@ -101,6 +112,7 @@ const Login = () => {
                             </label>
                             <input
                                 id="password"
+                                autoComplete="current-password"
                                 type="password"
                                 {...register('password')}
                                 placeholder="••••••••••"

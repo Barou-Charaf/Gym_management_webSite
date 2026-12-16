@@ -77,7 +77,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/coaches/me").authenticated()
 
                         // Admin-only actions (creation via /admins/** or POST/DELETE routes)
-                        .requestMatchers("/admins/create").permitAll() // Allow admin creation for initial setup
                         .requestMatchers("/admins/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/clients").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/coaches").hasRole("ADMIN")

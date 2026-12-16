@@ -65,8 +65,9 @@ public class AdminController {
         return adminService.getAllAdmins();
     }
 
-    // Create admin user (for initial setup - no auth required)
+    // Additional administrators can only be created by an authenticated admin.
     @PostMapping("/create")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createAdmin(@RequestBody Map<String, String> request) {
         try {
             String email = request.get("email");

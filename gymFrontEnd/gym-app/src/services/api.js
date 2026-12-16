@@ -1,3 +1,4 @@
+import { installAuthInterceptors } from './authInterceptors.js';
 import { API_BASE_URL } from '../config.js';
 import axios from 'axios';
 import Cookies from 'js-cookie';
@@ -10,47 +11,7 @@ const api = axios.create({
     },
 });
 
-// Request interceptor to add auth token
-api.interceptors.request.use(
-    (config) => {
-        const tokenFromCookie = Cookies.get('token');
-        const token = tokenFromCookie || localStorage.getItem('token');
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error) => {
-        return Promise.reject(error);
-    }
-);
-
-// Response interceptor to handle errors
-api.interceptors.response.use(
-    (response) => {
-        return response;
-    },
-    (error) => {
-        if (error.response?.status === 401) {
-            // Token expired or invalid
-            Cookies.remove('token');
-            Cookies.remove('userRole');
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-
-            // Don't redirect for public endpoints (reviews, coaches, etc.)
-            const publicEndpoints = ['/reviews/coach/', '/coaches/public', '/coaches/', '/equipments', '/products'];
-            const isPublicEndpoint = publicEndpoints.some(endpoint =>
-                error.config?.url?.includes(endpoint)
-            );
-
-            if (!isPublicEndpoint) {
-                window.location.href = '/login';
-            }
-        }
-        return Promise.reject(error);
-    }
-);
+installAuthInterceptors(api, { cookies: Cookies, storage: localStorage, events: window });
 
 // Auth endpoints
 const authApi = {

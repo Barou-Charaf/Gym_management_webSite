@@ -27,6 +27,7 @@ jobs:
           cache: npm
           cache-dependency-path: gymFrontEnd/gym-app/package-lock.json
       - run: npm ci
+      - run: npm test
       - run: npm run build
 
   server:
