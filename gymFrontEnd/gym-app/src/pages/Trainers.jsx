@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { Star, Search, ChevronDown } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { coachApi } from '../services/api';
-import { toast } from 'react-toastify';
+import { toast } from '../utils/notifications.js';
 import Header from '../components/Layout/Header';
 
 const Trainers = () => {
@@ -34,7 +34,7 @@ const Trainers = () => {
             console.error('Error fetching coaches:', error);
             console.error('Error details:', error.response?.data);
             console.error('Error status:', error.response?.status);
-            toast.error('Failed to load coaches');
+            toast.error(error, { title: 'Failed to load coaches' });
         } finally {
             setLoading(false);
         }

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Loader2, MapPin, ShoppingBag } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { toast } from '../utils/notifications.js';
 import { useCart } from '../context/CartContext';
 import { orderApi } from '../services/api';
 import ShopDialog from './Shop/ShopDialog';

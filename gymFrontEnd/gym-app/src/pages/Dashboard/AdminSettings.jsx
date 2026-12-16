@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 
 const AdminSettings = () => {
     const [currentPassword, setCurrentPassword] = useState('');
@@ -60,7 +60,7 @@ const AdminSettings = () => {
             toast.success('Logged out successfully');
         } catch (error) {
             console.error('Error logging out:', error);
-            toast.error('Failed to logout');
+            toast.error(error, { title: 'Failed to logout' });
         } finally {
             setLogoutLoading(false);
         }

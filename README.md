@@ -136,6 +136,8 @@ sh ./mvnw --batch-mode --no-transfer-progress verify
 
 The server's current test suite contains a Spring context startup test and requires MySQL. The frontend has no automated test script. Its existing lint check reports errors, so lint is not yet a required CI check; the build is required.
 
+Images accept JPG, PNG, WebP and GIF, up to **5 MB per file**. Product galleries support **4 images**. File selections are checked before upload; the server enforces the same rules, and Spring/Nginx allow a **21 MB request** (four photos plus form fields). Keep `imageUploads.js`, `ImageUploadPolicy.java`, `application.properties` and `nginx.conf` aligned when changing these limits. Rebuild both application images after changing upload limits.
+
 ## GitHub Actions
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request, including `dev`:

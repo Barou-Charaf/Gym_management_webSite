@@ -1,9 +1,10 @@
+import { IMAGE_ACCEPT, IMAGE_UPLOAD_HINT, validateImage } from '../../utils/imageUploads.js';
 import AdminModal from '../../components/Admin/AdminModal';
 import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 
 const AdminManageCoaches = () => {
     const [search, setSearch] = useState('');
@@ -150,6 +151,14 @@ const AdminManageCoaches = () => {
     const handleImageChange = (e) => {
         const file = e.target.files?.[0];
         if (file) {
+            const error = validateImage(file);
+            if (error) {
+                e.target.value = '';
+                toast.error(error, { title: 'Image was not selected' });
+                return;
+            }
+        }
+        if (file) {
             setProfileImage(file);
             const reader = new FileReader();
             reader.onload = (ev) => setImagePreview(ev.target.result);
@@ -194,7 +203,7 @@ const AdminManageCoaches = () => {
             await fetchCoaches();
         } catch (err) {
             console.error(err);
-            toast.error('Failed to save coach');
+            toast.error(err, { title: 'Failed to save coach' });
         }
     };
 
@@ -362,8 +371,8 @@ const AdminManageCoaches = () => {
                                 <label className="mt-3 inline-flex items-center px-4 py-2 border rounded-md text-sm font-medium cursor-pointer hover:bg-gray-50">
                                     <i className="fas fa-cloud-upload-alt mr-2"></i>
                                     Upload Photo
-                                    <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-                                </label>
+                                    <input type="file" accept={IMAGE_ACCEPT} title={IMAGE_UPLOAD_HINT} onChange={handleImageChange} className="hidden" />
+                                </label><small className="sg-upload-hint">{IMAGE_UPLOAD_HINT}</small>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

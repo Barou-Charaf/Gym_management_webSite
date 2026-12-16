@@ -2,7 +2,7 @@ import AdminModal from '../../components/Admin/AdminModal';
 import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { Plus, Edit, Trash2, Loader2 } from 'lucide-react';
 
 const AdminGymManagement = () => {
@@ -27,7 +27,7 @@ const AdminGymManagement = () => {
             setGyms(res.data || []);
         } catch (e) {
             console.error('Error loading gyms:', e);
-            toast.error('Failed to load gyms');
+            toast.error(e, { title: 'Failed to load gyms' });
         } finally {
             setLoading(false);
         }

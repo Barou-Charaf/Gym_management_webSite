@@ -1,7 +1,8 @@
+import { IMAGE_ACCEPT, IMAGE_UPLOAD_HINT, validateImage } from '../../utils/imageUploads.js';
 import PortalWelcome from '../../components/Portal/PortalWelcome';
 import { API_BASE_URL } from '../../config.js';
 import React, { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useNavigate } from 'react-router-dom';
 import {
     User,
@@ -105,7 +106,7 @@ const ClientProfile = () => {
 
         } catch (error) {
             console.error('Error fetching profile data:', error);
-            toast.error('Failed to load profile data');
+            toast.error(error, { title: 'Failed to load profile data' });
         } finally {
             setLoading(false);
         }
@@ -113,6 +114,14 @@ const ClientProfile = () => {
 
     const handleImageChange = (e) => {
         const file = e.target.files[0];
+        if (file) {
+            const error = validateImage(file);
+            if (error) {
+                e.target.value = '';
+                toast.error(error, { title: 'Image was not selected' });
+                return;
+            }
+        }
         if (file) {
             setSelectedImage(file);
             const reader = new FileReader();
@@ -147,7 +156,7 @@ const ClientProfile = () => {
             }
         } catch (error) {
             console.error('Error uploading image:', error);
-            toast.error('Failed to upload image');
+            toast.error(error, { title: 'Failed to upload image' });
         } finally {
             setUploadingImage(false);
         }
@@ -414,11 +423,11 @@ const ClientProfile = () => {
                                         <span>{imagePreview ? 'Change Photo' : 'Upload Photo'}</span>
                                         <input
                                             type="file"
-                                            accept="image/*"
+                                            accept={IMAGE_ACCEPT} title={IMAGE_UPLOAD_HINT}
                                             onChange={handleImageChange}
                                             className="hidden"
                                         />
-                                    </label>
+                                    </label><small className="sg-upload-hint">{IMAGE_UPLOAD_HINT}</small>
                                     {selectedImage && (
                                         <button
                                             onClick={handleImageUpload}

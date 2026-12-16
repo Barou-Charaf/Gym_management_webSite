@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { chatApi, clientApi, coachApi } from '../../services/api';
 import websocketService from '../../services/websocketService';
@@ -166,7 +166,7 @@ const CoachChat = () => {
                 console.log('Set coach ID to:', response.data.id);
             } catch (error) {
                 console.error('Error loading coach profile:', error);
-                toast.error('Failed to load coach profile');
+                toast.error(error, { title: 'Failed to load coach profile' });
             }
         };
 
@@ -261,7 +261,7 @@ const CoachChat = () => {
             setConversations(conversationsWithProfiles);
         } catch (error) {
             console.error('Error loading conversations:', error);
-            toast.error('Failed to load conversations');
+            toast.error(error, { title: 'Failed to load conversations' });
         } finally {
             setLoading(false);
         }
@@ -309,7 +309,7 @@ const CoachChat = () => {
             ));
         } catch (error) {
             console.error('Error loading messages:', error);
-            toast.error('Failed to load messages');
+            toast.error(error, { title: 'Failed to load messages' });
         }
     };
 
@@ -380,7 +380,7 @@ const CoachChat = () => {
             setConversations(conversationsWithProfiles);
         } catch (error) {
             console.error('Error searching conversations:', error);
-            toast.error('Failed to search conversations');
+            toast.error(error, { title: 'Failed to search conversations' });
         } finally {
             setSearching(false);
         }
@@ -456,7 +456,7 @@ const CoachChat = () => {
             console.log('Coach message sent successfully');
         } catch (error) {
             console.error('Error sending message:', error);
-            toast.error('Failed to send message');
+            toast.error(error, { title: 'Failed to send message' });
         } finally {
             setSending(false);
         }

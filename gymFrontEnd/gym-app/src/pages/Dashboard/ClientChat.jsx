@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { chatApi, clientApi, coachApi } from '../../services/api';
 import websocketService from '../../services/websocketService';
@@ -220,7 +220,7 @@ const ClientChat = () => {
             setConversations(conversationsWithProfiles);
         } catch (error) {
             console.error('Error loading conversations:', error);
-            toast.error('Failed to load conversations');
+            toast.error(error, { title: 'Failed to load conversations' });
         } finally {
             setLoading(false);
         }
@@ -256,7 +256,7 @@ const ClientChat = () => {
             }
         } catch (error) {
             console.error('Error loading messages:', error);
-            toast.error('Failed to load messages');
+            toast.error(error, { title: 'Failed to load messages' });
         }
     };
 
@@ -324,7 +324,7 @@ const ClientChat = () => {
             setConversations(conversationsWithProfiles);
         } catch (error) {
             console.error('Error searching conversations:', error);
-            toast.error('Failed to search conversations');
+            toast.error(error, { title: 'Failed to search conversations' });
         } finally {
             setSearching(false);
         }
@@ -406,7 +406,7 @@ const ClientChat = () => {
             console.log('Client message sent successfully');
         } catch (error) {
             console.error('Error sending message:', error);
-            toast.error('Failed to send message');
+            toast.error(error, { title: 'Failed to send message' });
         } finally {
             setSending(false);
         }
@@ -419,7 +419,7 @@ const ClientChat = () => {
             setClientId(response.data.id);
         } catch (error) {
             console.error('Error getting client ID:', error);
-            toast.error('Failed to load client data');
+            toast.error(error, { title: 'Failed to load client data' });
         }
     };
 

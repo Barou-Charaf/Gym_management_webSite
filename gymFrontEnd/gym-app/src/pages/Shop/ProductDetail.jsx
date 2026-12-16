@@ -2,7 +2,7 @@ import { API_BASE_URL } from '../../config.js';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, ShoppingCart, Minus, Plus, Package, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { productApi } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import CartModal from '../../components/CartModal';

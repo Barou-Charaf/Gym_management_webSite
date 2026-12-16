@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.NoSuchElementException;
 
 @Service
 public class ProductService {
@@ -24,14 +25,12 @@ public class ProductService {
 
     public Product createProduct(Product product, List<MultipartFile> images) throws IOException {
         List<String> urls = new ArrayList<>();
-        if (images != null) {
-            for (MultipartFile img : images) {
-                if (img != null && !img.isEmpty()) {
-                    String url = fileStorageService.saveProfilePicture(img); // same folder mapping
-                    urls.add(url);
-                }
-            }
-        }
+        List<MultipartFile> uploads = images == null ? List.of() : images.stream()
+                .filter(image -> image != null).toList();
+        if (uploads.size() > 4) throw new IllegalArgumentException("A product can have up to 4 images. Remove a photo before adding another.");
+        // Validate the complete selection before writing any files.
+        uploads.forEach(fileStorageService::validateImage);
+        for (MultipartFile image : uploads) urls.add(fileStorageService.saveProfilePicture(image));
         product.setImageUrls(urls);
         product.setCreatedAt(java.time.LocalDateTime.now());
         return productRepository.save(product);
@@ -47,15 +46,16 @@ public class ProductService {
 
     @Transactional
     public Product updateProduct(Long id, Product updated, List<MultipartFile> newImages, List<String> retainedImageUrls) throws IOException {
-        Product p = productRepository.findById(id).orElseThrow(() -> new RuntimeException("Product not found"));
+        Product p = productRepository.findById(id).orElseThrow(() -> new NoSuchElementException("This product no longer exists. Refresh the catalog and try again."));
         if (updated == null) throw new IllegalArgumentException("Product details are required");
         List<String> urls = new ArrayList<>(retainedImageUrls == null ? p.getImageUrls() : retainedImageUrls);
         if (!p.getImageUrls().containsAll(urls)) {
             throw new IllegalArgumentException("Retained images must belong to this product");
         }
         List<MultipartFile> uploads = newImages == null ? List.of() : newImages.stream()
-                .filter(image -> image != null && !image.isEmpty()).toList();
+                .filter(image -> image != null).toList();
         if (urls.size() + uploads.size() > 4) throw new IllegalArgumentException("A product can have up to 4 images");
+        uploads.forEach(fileStorageService::validateImage);
         for (MultipartFile image : uploads) urls.add(fileStorageService.saveProfilePicture(image));
         p.setImageUrls(urls);
         p.setName(updated.getName());

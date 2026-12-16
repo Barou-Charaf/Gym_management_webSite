@@ -47,4 +47,21 @@ class ProductServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.updateProduct(2L, new Product(), List.of(image, image, image), null));
         verifyNoInteractions(files);
     }
+
+    @Test void rejectsTooManyPhotosOnCreateBeforeWritingFiles() {
+        MultipartFile image = new MockMultipartFile("images", new byte[]{1});
+        assertThrows(IllegalArgumentException.class, () -> service.createProduct(new Product(), List.of(image, image, image, image, image)));
+        verifyNoInteractions(files);
+        verify(repository, never()).save(any());
+    }
+    @Test void validatesEveryNewPhotoBeforeStoringAny() {
+        MultipartFile good = new MockMultipartFile("images", "good.jpg", "image/jpeg", new byte[]{1});
+        MultipartFile bad = new MockMultipartFile("images", "bad.jpg", "image/jpeg", new byte[]{2});
+        doThrow(new IllegalArgumentException("Image exceeds 5 MB")).when(files).validateImage(bad);
+        assertThrows(IllegalArgumentException.class, () -> service.createProduct(new Product(), List.of(good, bad)));
+        assertThrows(IllegalArgumentException.class, () -> service.updateProduct(2L, new Product(), List.of(good, bad), null));
+        verify(files, never()).saveProfilePicture(any());
+        verify(repository, never()).save(any());
+        assertEquals(List.of("/old-a.webp", "/old-b.webp"), existing.getImageUrls());
+    }
 }

@@ -1,6 +1,6 @@
 import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useState, useEffect, useCallback } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { notificationApi } from '../../services/api';
 import { Loader2, Bell, Check, Calendar } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -22,7 +22,7 @@ const AdminNotifications = () => {
             setNotifications(sorted);
         } catch (error) {
             console.error('Error loading admin notifications:', error);
-            toast.error('Failed to load notifications');
+            toast.error(error, { title: 'Failed to load notifications' });
         } finally {
             setLoading(false);
         }
@@ -60,7 +60,7 @@ const AdminNotifications = () => {
 
         } catch (error) {
             console.error('Error marking notification as read:', error);
-            toast.error('Failed to mark notification as read');
+            toast.error(error, { title: 'Failed to mark notification as read' });
         }
     };
 

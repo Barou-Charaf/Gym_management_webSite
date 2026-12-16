@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { chatApi } from '../../services/api';
 import websocketService from '../../services/websocketService';

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import {
     Calendar,
     Clock,
@@ -43,7 +43,7 @@ const ClientMembership = () => {
 
         } catch (error) {
             console.error('Error fetching membership data:', error);
-            toast.error('Failed to load membership data');
+            toast.error(error, { title: 'Failed to load membership data' });
         } finally {
             setLoading(false);
         }

@@ -1,5 +1,5 @@
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { toast } from '../utils/notifications.js';
 import { useCart } from '../context/CartContext';
 import ShopDialog from './Shop/ShopDialog';
 import CartItemImage from './Shop/CartItemImage';

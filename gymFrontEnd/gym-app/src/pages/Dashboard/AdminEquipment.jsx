@@ -1,9 +1,10 @@
+import { IMAGE_ACCEPT, IMAGE_UPLOAD_HINT, validateImage } from '../../utils/imageUploads.js';
 import AdminModal from '../../components/Admin/AdminModal';
 import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 
 const AdminEquipment = () => {
     const [items, setItems] = useState([]);
@@ -40,7 +41,7 @@ const AdminEquipment = () => {
             setItems(res.data || []);
         } catch (e) {
             console.error('Load equipment error:', e);
-            toast.error('Failed to load equipment');
+            toast.error(e, { title: 'Failed to load equipment' });
         } finally { setLoading(false); }
     };
 
@@ -81,6 +82,14 @@ const AdminEquipment = () => {
 
     const onImageChange = (e) => {
         const file = e.target.files?.[0];
+        if (file) {
+            const error = validateImage(file);
+            if (error) {
+                e.target.value = '';
+                toast.error(error, { title: 'Image was not selected' });
+                return;
+            }
+        }
         if (!file) return;
         setImage(file);
         const r = new FileReader(); r.onload = ev => setPreview(ev.target.result); r.readAsDataURL(file);
@@ -111,7 +120,7 @@ const AdminEquipment = () => {
             await fetchList();
         } catch (e) {
             console.error('Save equipment error:', e);
-            toast.error('Failed to save equipment');
+            toast.error(e, { title: 'Failed to save equipment' });
         } finally { setSaving(false); }
     };
 
@@ -127,7 +136,7 @@ const AdminEquipment = () => {
             await fetchList();
         } catch (e) {
             console.error('Delete equipment error:', e);
-            toast.error('Failed to delete equipment');
+            toast.error(e, { title: 'Failed to delete equipment' });
         } finally { setDeleting(false); }
     };
 
@@ -232,8 +241,8 @@ const AdminEquipment = () => {
                                     </div>
                                     <label className="px-4 py-2 border rounded-md text-sm font-medium cursor-pointer hover:bg-gray-50">
                                         <i className="fas fa-cloud-upload-alt mr-2"></i>Upload
-                                        <input type="file" accept="image/*" onChange={onImageChange} className="hidden" />
-                                    </label>
+                                        <input type="file" accept={IMAGE_ACCEPT} title={IMAGE_UPLOAD_HINT} onChange={onImageChange} className="hidden" />
+                                    </label><small className="sg-upload-hint">{IMAGE_UPLOAD_HINT}</small>
                                 </div>
                             </div>
 

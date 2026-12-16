@@ -3,7 +3,9 @@ import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useEffect, useMemo, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
-import { toast } from 'react-toastify';
+import { IMAGE_ACCEPT, IMAGE_UPLOAD_HINT, selectProductImages } from '../../utils/imageUploads.js';
+import { getErrorMessage } from '../../utils/errorMessages.js';
+import { toast } from '../../utils/notifications.js';
 
 const AdminShopProducts = () => {
     const [products, setProducts] = useState([]);
@@ -23,6 +25,7 @@ const AdminShopProducts = () => {
     // Form
     const [form, setForm] = useState({ name: '', price: '', quantity: '', category: '', status: 'Active', description: '' });
     const [images, setImages] = useState([]);
+    const [uploadError, setUploadError] = useState('');
     const [existingPreviews, setExistingPreviews] = useState([]);
     const newPreviews = useMemo(() => images.map(file => URL.createObjectURL(file)), [images]);
     useEffect(() => () => newPreviews.forEach(url => URL.revokeObjectURL(url)), [newPreviews]);
@@ -45,7 +48,7 @@ const AdminShopProducts = () => {
             setProducts(res.data || []);
         } catch (e) {
             console.error('Error loading products:', e);
-            toast.error('Failed to load products');
+            toast.error(e, { title: 'Failed to load products' });
         } finally {
             setLoading(false);
         }
@@ -63,7 +66,7 @@ const AdminShopProducts = () => {
             setProducts(list);
         } catch (e) {
             console.error('Search products error:', e);
-            toast.error('Failed to search products');
+            toast.error(e, { title: 'Failed to search products' });
         } finally {
             setSearchLoading(false);
         }
@@ -80,6 +83,7 @@ const AdminShopProducts = () => {
         setEditing(null);
         setForm({ name: '', price: '', quantity: '', category: '', status: 'Active', description: '' });
         setImages([]);
+        setUploadError('');
         setExistingPreviews([]);
         setFileKey(k => k + 1);
         setShowModal(true);
@@ -96,6 +100,7 @@ const AdminShopProducts = () => {
             description: p.description || ''
         });
         setImages([]);
+        setUploadError('');
         setExistingPreviews(Array.isArray(p.imageUrls) ? [...p.imageUrls] : []);
         setFileKey(k => k + 1);
         setShowModal(true);
@@ -107,6 +112,7 @@ const AdminShopProducts = () => {
         setEditing(null);
         setForm({ name: '', price: '', quantity: '', category: '', status: 'Active', description: '' });
         setImages([]);
+        setUploadError('');
         setExistingPreviews([]);
         setFileKey(k => k + 1);
     };
@@ -114,11 +120,11 @@ const AdminShopProducts = () => {
     const onImagesChange = (e) => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
-        const availableSlots = Math.max(0, 4 - (existingPreviews.length + images.length));
-        const toAdd = files.slice(0, availableSlots);
-        if (!toAdd.length) return;
-        setImages(prev => [...prev, ...toAdd]);
-        // reset input so same files can be picked again later
+        const { accepted, errors } = selectProductImages(files, existingPreviews.length + images.length);
+        if (accepted.length) setImages(prev => [...prev, ...accepted]);
+        const message = errors.join('\n');
+        setUploadError(message);
+        if (message) toast.error(message, { title: 'Some images were not added' });
         e.target.value = '';
         setFileKey(k => k + 1);
     };
@@ -135,9 +141,10 @@ const AdminShopProducts = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!form.name.trim()) { toast.error('Product name is required'); return; }
-        if (!String(form.price).trim() || Number(form.price) <= 0) { toast.error('Valid price is required'); return; }
-        if (!String(form.quantity).trim() || Number(form.quantity) < 0) { toast.error('Valid quantity is required'); return; }
+        if (saving) return;
+        if (!form.name.trim()) { toast.error('Enter a product name before saving.', { title: 'Product name is missing' }); return; }
+        if (!String(form.price).trim() || Number(form.price) <= 0) { toast.error('Enter a price greater than 0 MAD.', { title: 'Check the price' }); return; }
+        if (!String(form.quantity).trim() || Number(form.quantity) < 0) { toast.error('Enter a stock quantity of 0 or more.', { title: 'Check the stock quantity' }); return; }
         try {
             setSaving(true);
             const fd = new FormData();
@@ -155,17 +162,18 @@ const AdminShopProducts = () => {
             images.forEach(file => fd.append('images', file));
             if (editing) {
                 await adminApi.updateProductMultipart(editing.id, fd);
-                toast.success('Product updated');
+                toast.success(`“${form.name.trim()}” and its image gallery have been updated.`, { title: 'Product updated' });
             } else {
                 await adminApi.createProductMultipart(fd);
-                toast.success('Product created');
+                toast.success(`“${form.name.trim()}” has been added to the catalog.`, { title: 'Product created' });
             }
             closeModal();
             await fetchProducts();
         } catch (e) {
             console.error('Save product error:', e);
-            const msg = e.response?.data || e.message || 'Failed to save product';
-            toast.error(String(msg));
+            const message = getErrorMessage(e);
+            setUploadError(message);
+            toast.error(message, { title: 'Product was not saved' });
         } finally {
             setSaving(false);
         }
@@ -183,7 +191,7 @@ const AdminShopProducts = () => {
             await fetchProducts();
         } catch (e) {
             console.error('Delete product error:', e);
-            toast.error(e.response?.data?.error || 'Failed to delete product');
+            toast.error(e, { title: 'Product was not deleted' });
         } finally { setDeleting(false); }
     };
 
@@ -282,6 +290,8 @@ const AdminShopProducts = () => {
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">Product images ({totalPreviewCount}/4)</label>
                                 <p className="admin-field-hint">Saved photos stay in the gallery. Add more below, or remove a photo using its × button.</p>
+                                <small id="product-upload-hint" className="sg-upload-hint">{IMAGE_UPLOAD_HINT}. Maximum 4 images.</small>
+                                {uploadError && <p id="product-upload-error" className="sg-upload-error" role="alert">{uploadError}</p>}
                                 <div className="flex flex-wrap gap-3 items-center">
                                     {existingPreviews.map((src, idx) => (
                                         <div key={`ex-${idx}`} className="relative w-28 h-28 rounded-md overflow-hidden border">
@@ -302,7 +312,7 @@ const AdminShopProducts = () => {
                                     {totalPreviewCount < 4 && (
                                         <label className="w-28 h-28 flex items-center justify-center border border-dashed rounded-md cursor-pointer text-gray-400">
                                             <i className="fas fa-plus"></i>
-                                            <input key={fileKey} type="file" aria-label="Add product images" accept="image/*" multiple onChange={onImagesChange} className="hidden" />
+                                            <input key={fileKey} type="file" aria-label="Add product images" accept={IMAGE_ACCEPT} aria-describedby="product-upload-hint product-upload-error" disabled={saving} multiple onChange={onImagesChange} className="hidden" />
                                         </label>
                                     )}
                                 </div>

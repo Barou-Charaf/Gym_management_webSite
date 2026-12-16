@@ -1,6 +1,6 @@
 import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { adminApi } from '../../services/adminApi';
 import { Loader2, Search, Filter, Calendar, User, Clock, RefreshCw } from 'lucide-react';
 
@@ -33,7 +33,7 @@ const AdminBookingsOverview = () => {
             setSummary(response.data);
         } catch (error) {
             console.error('Error loading bookings summary:', error);
-            toast.error('Failed to load bookings summary');
+            toast.error(error, { title: 'Failed to load bookings summary' });
         } finally {
             setSummaryLoading(false);
         }
@@ -62,7 +62,7 @@ const AdminBookingsOverview = () => {
             setBookings(response.data);
         } catch (error) {
             console.error('Error loading bookings:', error);
-            toast.error('Failed to load bookings');
+            toast.error(error, { title: 'Failed to load bookings' });
         } finally {
             setLoading(false);
         }

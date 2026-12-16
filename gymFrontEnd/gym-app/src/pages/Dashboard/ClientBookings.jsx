@@ -1,7 +1,7 @@
 import PortalDialog from '../../components/Portal/PortalDialog';
 import PortalHeading from '../../components/Portal/PortalHeading';
 import React, { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { bookingApi } from '../../services/api';
 import {
     Calendar,

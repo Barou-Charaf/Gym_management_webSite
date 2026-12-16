@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { authApi } from '../../services/authApi';
 
 const emailSchema = yup.object({
