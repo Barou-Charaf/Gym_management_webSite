@@ -1,6 +1,8 @@
+import Footer from '../../components/Layout/Footer';
+import '../../components/Layout/catalog.css';
 import { API_BASE_URL } from '../../config.js';
 import { Link } from 'react-router-dom';
-import { Star, ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
+import { Search, Star, ShoppingCart, ChevronDown, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { productApi } from '../../services/api';
@@ -10,7 +12,7 @@ import CheckoutModal from '../../components/CheckoutModal';
 import Header from '../../components/Layout/Header';
 
 const Products = () => {
-    const { addToCart, getCartCount } = useCart();
+    const { addToCart, getCartCount, items: cartItems } = useCart();
     const [selectedCategory, setSelectedCategory] = useState('All Categories');
     const [selectedPrice, setSelectedPrice] = useState('All Prices');
     const [selectedSort, setSelectedSort] = useState('Sort By');
@@ -62,13 +64,13 @@ const Products = () => {
         // Filter by price
         if (selectedPrice !== 'All Prices') {
             switch (selectedPrice) {
-                case 'Under $20':
+                case 'Under MAD 20':
                     filtered = filtered.filter(product => product.price < 20);
                     break;
-                case '$20 - $50':
+                case 'MAD 20 - MAD 50':
                     filtered = filtered.filter(product => product.price >= 20 && product.price <= 50);
                     break;
-                case 'Over $50':
+                case 'Over MAD 50':
                     filtered = filtered.filter(product => product.price > 50);
                     break;
                 default:
@@ -134,7 +136,6 @@ const Products = () => {
 
     // Helper function to check if product is at max in cart
     const isProductAtMaxInCart = (product) => {
-        const cartItems = useCart().items;
         const existingCartItem = cartItems.find(item => item.id === product.id);
         const currentCartQuantity = existingCartItem ? existingCartItem.quantity : 0;
         return product.quantity - currentCartQuantity <= 0;
@@ -171,12 +172,12 @@ const Products = () => {
     }
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="sg-catalog min-h-screen bg-white">
             {/* Header */}
-            <Header />
+            <Header /><section className="sg-catalog-hero"><p>SALAM GYM / SHOP</p><h1>Made for your next rep.</h1><div>Training essentials for the way you move. Discover your everyday gym companions.</div></section>
 
             {/* Cart Button - Additional to Header */}
-            <div className="absolute top-28 right-7 z-10">
+            <div className="sg-cart-toolbar">
                 <button
                     onClick={handleOpenCart}
                     className="relative bg-[#c53445] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#b02e3d] transition-colors"
@@ -191,34 +192,22 @@ const Products = () => {
                 </button>
             </div>
 
-            {/* Promotional Banner */}
-            <section className="bg-pink-50 py-12">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                    <h1 className="text-4xl font-bold text-gray-900 mb-4">
-                        Elevate Your Training
-                    </h1>
-                    <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                        Discover our exclusive collection of fitness apparel and gear designed to boost your performance.
-                    </p>
-                </div>
-            </section>
-
             {/* Products Section */}
             <section className="py-12">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Header with Filters */}
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+                    <div className="sg-products-heading">
                         <h2 className="text-3xl font-bold text-gray-900 mb-4 md:mb-0">
                             All Products
                         </h2>
 
                         {/* Filter Options */}
-                        <div className="flex flex-wrap gap-3">
+                        <div className="sg-product-filters">
                             {/* Search Input */}
-                            <div className="relative">
+                            <div className="sg-filter-field sg-search-field relative"><Search size={17} aria-hidden="true" />
                                 <input
                                     type="text"
-                                    placeholder="Search products..."
+                                    aria-label="Search catalog" placeholder="Find training essentials"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
@@ -226,9 +215,9 @@ const Products = () => {
                             </div>
 
                             {/* Category Filter */}
-                            <div className="relative">
-                                <select
-                                    value={selectedCategory}
+                            <div className="sg-filter-field relative">
+                                <select aria-label="Category"
+                                value={selectedCategory}
                                     onChange={(e) => setSelectedCategory(e.target.value)}
                                     className="px-4 py-2 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                                 >
@@ -240,9 +229,9 @@ const Products = () => {
                             </div>
 
                             {/* Price Filter */}
-                            <div className="relative">
-                                <select
-                                    value={selectedPrice}
+                            <div className="sg-filter-field relative">
+                                <select aria-label="Price range"
+                                value={selectedPrice}
                                     onChange={(e) => setSelectedPrice(e.target.value)}
                                     className="px-4 py-2 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                                 >
@@ -255,9 +244,9 @@ const Products = () => {
                             </div>
 
                             {/* Sort Filter */}
-                            <div className="relative">
-                                <select
-                                    value={selectedSort}
+                            <div className="sg-filter-field relative">
+                                <select aria-label="Sort order"
+                                value={selectedSort}
                                     onChange={(e) => setSelectedSort(e.target.value)}
                                     className="px-4 py-2 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                                 >
@@ -287,9 +276,9 @@ const Products = () => {
                             <p className="text-gray-500">Try adjusting your search or filter criteria</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                        <div className="sg-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
                             {filteredProducts.map((product) => (
-                                <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow h-full flex flex-col">
+                                <div key={product.id} className="sg-card bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow h-full flex flex-col">
                                     {/* Product Image */}
                                     <Link to={`/products/${product.id}`}>
                                         <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
@@ -350,23 +339,7 @@ const Products = () => {
             </section>
 
             {/* Footer */}
-            <footer className="bg-gray-900 text-white py-8">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col md:flex-row justify-between items-center">
-                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
-                        <div className="flex space-x-4">
-                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Facebook</span>
-                                <i className="fab fa-facebook text-2xl"></i>
-                            </a>
-                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Instagram</span>
-                                <i className="fab fa-instagram text-2xl"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </footer>
+            <Footer />
 
             {/* Cart Modal */}
             <CartModal

@@ -1,3 +1,5 @@
+import Footer from '../../components/Layout/Footer';
+import '../../components/Layout/catalog.css';
 import { API_BASE_URL } from '../../config.js';
 import { Link } from 'react-router-dom';
 import { Star, Search, ChevronDown, Loader2 } from 'lucide-react';
@@ -157,36 +159,24 @@ const Equipment = () => {
     }
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="sg-catalog min-h-screen bg-white">
             {/* Header */}
-            <Header />
+            <Header /><section className="sg-catalog-hero"><p>SALAM GYM / THE GYM</p><h1>Make strength a habit.</h1><div>Explore the tools for your next personal best. Space to move, lift, and build your own routine.</div></section>
 
             {/* Main Content */}
-            <div className="w-full mx-auto pb-12">
-                {/* Title and Description - Full Width */}
-                <div className="text-center mb-12 bg-[#fdf2f8] pt-12 pb-[6rem] w-full">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <h1 className="text-4xl font-bold text-gray-900 mb-4">
-                            Gym Equipment
-                        </h1>
-                        <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                            Explore our state-of-the-art gym equipment, optimized for your fitness journey. Check real-time status and find what you need.
-                        </p>
-                    </div>
-                </div>
-
+            <div className="w-full mx-auto py-9">
                 {/* Content Container */}
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
                     {/* Search and Filter Bar */}
-                    <div className="bg-white border border-gray-200 rounded-lg p-6 mb-8">
+                    <div className="sg-filter-panel bg-white border border-gray-200 p-5 mb-8">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Search Input */}
-                            <div className="relative">
+                            <div className="sg-filter-field relative">
                                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                                 <input
                                     type="text"
-                                    placeholder="Search equipment..."
+                                    aria-label="Search catalog" placeholder="Find equipment"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
@@ -194,9 +184,9 @@ const Equipment = () => {
                             </div>
 
                             {/* Category Filter */}
-                            <div className="relative">
-                                <select
-                                    value={selectedCategory}
+                            <div className="sg-filter-field relative">
+                                <select aria-label="Category"
+                                value={selectedCategory}
                                     onChange={(e) => setSelectedCategory(e.target.value)}
                                     className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                                 >
@@ -208,9 +198,9 @@ const Equipment = () => {
                             </div>
 
                             {/* Status Filter */}
-                            <div className="relative">
-                                <select
-                                    value={selectedStatus}
+                            <div className="sg-filter-field relative">
+                                <select aria-label="Equipment status"
+                                value={selectedStatus}
                                     onChange={(e) => setSelectedStatus(e.target.value)}
                                     className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent pr-8"
                                 >
@@ -238,9 +228,9 @@ const Equipment = () => {
                             <p className="text-gray-500">Try adjusting your search or filter criteria</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div className="sg-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {filteredEquipment.map((item) => (
-                                <div key={item.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+                                <div key={item.id} className="sg-card bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
                                     {/* Equipment Image */}
                                     <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
                                         {item.imageUrl ? (
@@ -292,23 +282,7 @@ const Equipment = () => {
             </div>
 
             {/* Footer */}
-            <footer className="bg-gray-900 text-white py-8">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col md:flex-row justify-between items-center">
-                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
-                        <div className="flex space-x-4">
-                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Facebook</span>
-                                <i className="fab fa-facebook text-2xl"></i>
-                            </a>
-                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Instagram</span>
-                                <i className="fab fa-instagram text-2xl"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </footer>
+            <Footer />
         </div>
     );
 };

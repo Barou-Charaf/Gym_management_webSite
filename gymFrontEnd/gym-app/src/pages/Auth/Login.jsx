@@ -1,11 +1,12 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import '../../components/Layout/catalog.css';
+import logo from '../../assets/Logo.png';
+import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
-import { authApi } from '../../services/authApi';
 
 const schema = yup.object({
     email: yup.string().email('Please enter a valid email').required('Email is required'),
@@ -16,8 +17,6 @@ const Login = () => {
     const [isLoading, setIsLoading] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
-    const location = useLocation();
-    const from = location.state?.from?.pathname || '/dashboard';
 
     const {
         register,
@@ -59,11 +58,11 @@ const Login = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div className="sg-auth min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
             <div className="max-w-md w-full space-y-8">
                 <div className="bg-white rounded-lg shadow-md p-8">
                     {/* Header */}
-                    <div className="text-center mb-8">
+                    <div className="text-center mb-8"><Link to="/" className="sg-auth-brand" aria-label="Salam Gym home"><img src={logo} alt="Salam Gym" /></Link>
                         <h2 className="text-sm font-bold text-gray-900 mb-1">
                             Welcome to
                         </h2>
