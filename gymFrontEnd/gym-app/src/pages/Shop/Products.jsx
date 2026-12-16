@@ -1,3 +1,4 @@
+import CatalogCard, { CardLink } from '../../components/Catalog/CatalogCard';
 import Footer from '../../components/Layout/Footer';
 import '../../components/Layout/catalog.css';
 import { API_BASE_URL } from '../../config.js';
@@ -278,60 +279,20 @@ const Products = () => {
                     ) : (
                         <div className="sg-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
                             {filteredProducts.map((product) => (
-                                <div key={product.id} className="sg-card bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow h-full flex flex-col">
-                                    {/* Product Image */}
-                                    <Link to={`/products/${product.id}`}>
-                                        <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
-                                            {product.imageUrls && product.imageUrls.length > 0 ? (
-                                                <img
-                                                    src={getImageUrl(product.imageUrls[0])}
-                                                    alt={product.name}
-                                                    className="w-full h-full object-cover"
-                                                    onError={(e) => {
-                                                        e.target.style.display = 'none';
-                                                        e.target.nextSibling.style.display = 'flex';
-                                                    }}
-                                                />
-                                            ) : null}
-                                            <div
-                                                className={`w-full h-full flex items-center justify-center ${product.imageUrls && product.imageUrls.length > 0 ? 'hidden' : ''}`}
-                                                style={{ display: product.imageUrls && product.imageUrls.length > 0 ? 'none' : 'flex' }}
-                                            >
-                                                <span className="text-gray-600 text-sm">No Image</span>
-                                            </div>
-                                        </div>
-                                    </Link>
-
-                                    {/* Product Info */}
-                                    <div className="p-4 flex flex-col h-full">
-                                        <Link to={`/products/${product.id}`}>
-                                            <h3 className="font-bold text-gray-900 mb-2 hover:text-[#c53445] transition-colors line-clamp-2">
-                                                {product.name}
-                                            </h3>
-                                        </Link>
-                                        {product.description && (
-                                            <p className="text-gray-600 text-sm mb-3 line-clamp-1">
-                                                {product.description}
-                                            </p>
-                                        )}
-                                        <p className="text-[#c53445] font-bold text-lg mb-4">
-                                            MAD {product.price.toFixed(2)}
-                                        </p>
-
-                                        {/* Add to Cart Button */}
-                                        <button
-                                            onClick={() => handleAddToCart(product)}
-                                            disabled={product.quantity <= 0 || isProductAtMaxInCart(product)}
-                                            className={`w-full mt-auto py-2 px-4 rounded-lg font-medium transition-colors ${product.quantity <= 0 || isProductAtMaxInCart(product)
-                                                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                                : 'bg-[#c53445] text-white hover:bg-[#b02e3d]'
-                                                }`}
-                                        >
-                                            {product.quantity <= 0 ? 'Out of Stock' :
-                                                isProductAtMaxInCart(product) ? 'Max in Cart' : 'Add to Cart'}
-                                        </button>
+                                <CatalogCard key={product.id}
+                                    image={getImageUrl(product.imageUrls?.[0])}
+                                    title={product.name.replace(/^Demo · /, '')}
+                                    category={product.category || 'Training essentials'}
+                                    description={product.description?.replace(' Sample catalog item, not available for purchase.', '')}
+                                    demo={product.name.startsWith('Demo · ')}
+                                    to={`/products/${product.id}`}>
+                                    <div><span className="catalog-card-price"><small>MAD</small>{Number(product.price).toFixed(2)}</span>
+                                        <span className="catalog-card-stock">{product.quantity > 0 ? 'In stock' : 'Currently unavailable'}</span>
                                     </div>
-                                </div>
+                                    {product.quantity > 0 ? <button className="catalog-card-action" onClick={() => handleAddToCart(product)} disabled={isProductAtMaxInCart(product)}>
+                                        <ShoppingCart size={14} aria-hidden="true" />{isProductAtMaxInCart(product) ? 'In your cart' : 'Add to cart'}
+                                    </button> : <CardLink to={`/products/${product.id}`}>Details</CardLink>}
+                                </CatalogCard>
                             ))}
                         </div>
                     )}

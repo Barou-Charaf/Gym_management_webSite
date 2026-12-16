@@ -1,3 +1,4 @@
+import CatalogCard from '../../components/Catalog/CatalogCard';
 import Footer from '../../components/Layout/Footer';
 import '../../components/Layout/catalog.css';
 import { API_BASE_URL } from '../../config.js';
@@ -74,21 +75,6 @@ const Equipment = () => {
         setFilteredEquipment(filtered);
     }, [equipment, searchTerm, selectedCategory, selectedStatus]);
 
-    const getStatusColor = (status) => {
-        switch (status?.toLowerCase()) {
-            case 'available':
-                return 'bg-green-500 text-white';
-            case 'in_use':
-            case 'in use':
-                return 'bg-purple-600 text-white';
-            case 'under_maintenance':
-            case 'under maintenance':
-                return 'bg-orange-500 text-white';
-            default:
-                return 'bg-gray-500 text-white';
-        }
-    };
-
     const getStatusDisplay = (status) => {
         switch (status?.toLowerCase()) {
             case 'in_use':
@@ -100,20 +86,6 @@ const Equipment = () => {
         }
     };
 
-    const getCategoryIcon = (category) => {
-        switch (category?.toLowerCase()) {
-            case 'cardio':
-                return 'fas fa-heartbeat';
-            case 'strength':
-                return 'fas fa-dumbbell';
-            case 'functional':
-                return 'fas fa-running';
-            case 'accessories':
-                return 'fas fa-dumbbell';
-            default:
-                return 'fas fa-cog';
-        }
-    };
 
     const getImageUrl = (imageUrl) => {
         if (!imageUrl) return null;
@@ -230,51 +202,15 @@ const Equipment = () => {
                     ) : (
                         <div className="sg-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {filteredEquipment.map((item) => (
-                                <div key={item.id} className="sg-card bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-                                    {/* Equipment Image */}
-                                    <div className="aspect-square bg-gray-200 flex items-center justify-center overflow-hidden">
-                                        {item.imageUrl ? (
-                                            <img
-                                                src={getImageUrl(item.imageUrl)}
-                                                alt={item.name}
-                                                className="w-full h-full object-cover"
-                                                onError={(e) => {
-                                                    e.target.style.display = 'none';
-                                                    e.target.nextSibling.style.display = 'flex';
-                                                }}
-                                            />
-                                        ) : null}
-                                        <div
-                                            className={`w-full h-full flex items-center justify-center ${item.imageUrl ? 'hidden' : ''}`}
-                                            style={{ display: item.imageUrl ? 'none' : 'flex' }}
-                                        >
-                                            <i className={`${getCategoryIcon(item.category)} text-4xl text-gray-400`}></i>
-                                        </div>
-                                    </div>
-
-                                    {/* Equipment Info */}
-                                    <div className="p-4">
-                                        <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">
-                                            {item.name}
-                                        </h3>
-                                        {item.description && (
-                                            <p className="text-gray-600 text-sm mb-3 line-clamp-2">
-                                                {item.description}
-                                            </p>
-                                        )}
-                                        <p className="text-gray-600 text-sm mb-3">
-                                            <i className={`${getCategoryIcon(item.category)} mr-2`}></i>
-                                            {item.category || 'Uncategorized'}
-                                        </p>
-
-                                        {/* Status */}
-                                        <div className="flex flex-wrap gap-2">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
-                                                {getStatusDisplay(item.status)}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
+                                <CatalogCard key={item.id}
+                                    image={getImageUrl(item.imageUrl)}
+                                    title={item.name.replace(/^Demo · /, '')}
+                                    category={item.category || 'Gym equipment'}
+                                    description={item.description}
+                                    demo={item.name.startsWith('Demo · ')}>
+                                    <span className={`catalog-card-status ${item.status?.toLowerCase() === 'available' ? 'is-available' : ''}`}>{getStatusDisplay(item.status)}</span>
+                                    <span className="catalog-card-condition">{item.equipmentCondition || item.condition || 'Gym floor'}</span>
+                                </CatalogCard>
                             ))}
                         </div>
                     )}
