@@ -1,368 +1,201 @@
-import { API_BASE_URL } from '../config.js';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, Dumbbell, MapPin, MoveUpRight, Sparkles, Star, Target, Users } from 'lucide-react';
+import { API_BASE_URL } from '../config.js';
 import { coachApi, announcementApi } from '../services/api';
-import LocationMap from '../components/LocationMap';
 import Header from '../components/Layout/Header';
+import Footer from '../components/Layout/Footer';
+import LocationMap from '../components/LocationMap';
+import heroImage from '../assets/training-hero.png';
+import coachingImage from '../assets/coaching-session.png';
+import './home.css';
 
-const Home = () => {
-    const [topCoaches, setTopCoaches] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [announcements, setAnnouncements] = useState([]);
-    const [announcementsLoading, setAnnouncementsLoading] = useState(true);
-    const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
-    const carouselRef = useRef(null);
-    const [isPaused, setIsPaused] = useState(false);
+const trainingOptions = [
+    { number: '01', icon: <Dumbbell size={29} strokeWidth={1.4} aria-hidden="true" />, title: 'Make strength a habit.', description: 'From your first rep to your next personal best. Find the equipment and the space to keep moving forward.', link: '/equipment', label: 'Explore the gym' },
+    { number: '02', icon: <Target size={29} strokeWidth={1.4} aria-hidden="true" />, title: 'A little guidance. A lot of growth.', description: 'Connect with a trainer who understands your goals and helps you build confidence with every session.', link: '/trainers', label: 'Meet your trainer' },
+    { number: '03', icon: <Users size={29} strokeWidth={1.4} aria-hidden="true" />, title: 'Find your people.', description: 'Showing up is easier when you feel you belong. Join a community that makes room for every starting point.', link: '/signup', label: 'Join the community' },
+];
 
-    useEffect(() => {
-        const fetchTopCoaches = async () => {
-            try {
-                setLoading(true);
-                const response = await coachApi.getTopRatedCoaches(4);
-                setTopCoaches(response.data || []);
-            } catch (error) {
-                console.error('Error fetching top coaches:', error);
-                // Fallback to empty array if API fails
-                setTopCoaches([]);
-            } finally {
-                setLoading(false);
-            }
-        };
+const questions = [
+    { question: 'I’m new to the gym. Is Salam Gym for me?', answer: 'Absolutely. You don’t need to be fit to get started. Come as you are, explore the equipment, and talk with a trainer about a routine that fits your starting point.' },
+    { question: 'How do I become a member?', answer: 'Use the “Join the club” button to send a membership request. Our team will review your request and help you with the next steps and available membership options.' },
+    { question: 'Can I work with a personal trainer?', answer: 'Yes. Browse the trainer profiles to learn about their experience and specialties. Once your membership is active, you can manage your training bookings through your dashboard.' },
+    { question: 'Where can I find the gym?', answer: 'Salam Gym is in Ouled Zmam, near Fkih Ben Saleh, Morocco. Use the directions link below to find the area, or contact us through our social pages before your first visit.' },
+];
 
-        const fetchAnnouncements = async () => {
-            try {
-                setAnnouncementsLoading(true);
-                console.log('Fetching announcements from /announcements/latest...');
-
-                const response = await announcementApi.getLatestAnnouncements();
-                console.log('Announcements response:', response);
-
-                if (response && response.data && response.data.length > 0) {
-                    setAnnouncements(response.data);
-                    console.log('Announcements set:', response.data);
-                } else {
-                    console.log('No announcements data in response, using fallback');
-                    // Fallback announcements for testing
-                    setAnnouncements([
-                        {
-                            id: 1,
-                            title: "New Group Classes Launching!",
-                            content: "We're excited to announce our new group fitness classes starting next week. Join us for HIIT, Yoga, and Strength Training sessions.",
-                            createdAt: new Date().toISOString()
-                        },
-                        {
-                            id: 2,
-                            title: "Gym Equipment Upgrade",
-                            content: "We've just installed brand new cardio machines and weightlifting equipment. Come check out our upgraded facilities!",
-                            createdAt: new Date(Date.now() - 86400000).toISOString() // 1 day ago
-                        },
-                        {
-                            id: 3,
-                            title: "Personal Training Special Offer",
-                            content: "Get 20% off your first month of personal training sessions. Limited time offer - book now!",
-                            createdAt: new Date(Date.now() - 172800000).toISOString() // 2 days ago
-                        }
-                    ]);
-                }
-
-            } catch (error) {
-                console.error('Error fetching announcements:', error);
-                console.error('Error response:', error.response);
-                console.error('Error status:', error.response?.status);
-                console.error('Error data:', error.response?.data);
-                setAnnouncements([]);
-            } finally {
-                setAnnouncementsLoading(false);
-            }
-        };
-
-        fetchTopCoaches();
-        fetchAnnouncements();
-    }, []);
-
-    const nextAnnouncement = () => {
-        setCurrentAnnouncementIndex((prev) =>
-            prev === announcements.length - 1 ? 0 : prev + 1
-        );
-    };
-
-    const prevAnnouncement = () => {
-        setCurrentAnnouncementIndex((prev) =>
-            prev === 0 ? announcements.length - 1 : prev - 1
-        );
-    };
-
-    // Auto-scroll effect for the carousel using requestAnimationFrame for smoother animation
-    useEffect(() => {
-        if (announcements.length === 0 || isPaused) return;
-
-        let animationId;
-        let lastTime = 0;
-        const targetFPS = 60;
-        const frameInterval = 1000 / targetFPS;
-
-        const animate = (currentTime) => {
-            if (carouselRef.current && !isPaused) {
-                if (currentTime - lastTime >= frameInterval) {
-                    const scrollAmount = 1;
-                    carouselRef.current.scrollLeft += scrollAmount;
-
-                    // Check if we've scrolled to the end of the first set (1/3 of total width)
-                    const firstSetWidth = carouselRef.current.scrollWidth / 3;
-                    if (carouselRef.current.scrollLeft >= firstSetWidth) {
-                        // Instantly jump back to the beginning without animation
-                        carouselRef.current.style.scrollBehavior = 'auto';
-                        carouselRef.current.scrollLeft = 0;
-                        // Re-enable smooth scrolling after a brief moment
-                        setTimeout(() => {
-                            if (carouselRef.current) {
-                                carouselRef.current.style.scrollBehavior = 'smooth';
-                            }
-                        }, 10);
-                    }
-                    lastTime = currentTime;
-                }
-            }
-            animationId = requestAnimationFrame(animate);
-        };
-
-        animationId = requestAnimationFrame(animate);
-
-        return () => {
-            if (animationId) {
-                cancelAnimationFrame(animationId);
-            }
-        };
-    }, [announcements, isPaused]);
-
-    return (
-        <div className="min-h-screen bg-white">
-            {/* Header */}
-            <Header />
-
-            {/* Hero Section */}
-            <section className="py-20">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                        {/* Left Content */}
-                        <div>
-                            <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 leading-tight mb-6">
-                                Unleash Your Potential at{' '}
-                                <span className="text-[#c53445]">SALAM GYM</span>
-                            </h1>
-                            <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                                Join a community dedicated to strength, wellness, and achieving your fitness goals with expert guidance and state-of-the-art facilities.
-                            </p>
-                            <Link
-                                to="/signup"
-                                className="bg-[#c53445] text-white px-8 py-3 rounded-[4rem] text-sm font-semibold hover:bg-[#b02e3d] transition-colors inline-block"
-                            >
-                                Join Now
-                            </Link>
-                        </div>
-
-                        {/* Right Image */}
-                        <div className="relative">
-                            <div className=" rounded-2xl p-6 aspect-[4/3] flex items-center justify-center overflow-hidden">
-                                <img
-                                    src="/src/assets/image.png"
-                                    alt="Gym Image"
-                                    className="w-full h-full object-cover rounded-xl"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Meet Our Top Trainers Section */}
-            <section className="py-20 mx-3 rounded-2xl bg-gray-50 border-[.1rem] border-gray-200">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className=" mb-16">
-                        <h2 className="text-4xl font-bold text-gray-700 mb-4">
-                            Meet Our Top Trainers
-                        </h2>
-                    </div>
-
-                    {/* Trainer Cards */}
-                    {loading ? (
-                        <div className="flex justify-center items-center h-64">
-                            <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-9 mb-12">
-                            {topCoaches.map((coach) => (
-                                <div key={coach.id} className="bg-white rounded-lg shadow-sm border-[.1rem] border-gray-200 p-6 text-center flex flex-col h-full">
-                                    <div className="w-40 h-40 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center overflow-hidden">
-                                        {coach.profilePictureUrl ? (
-                                            <img
-                                                src={`${API_BASE_URL}${coach.profilePictureUrl}`}
-                                                alt={`${coach.firstName} ${coach.lastName}`}
-                                                className="w-40 h-40 object-cover rounded-full"
-                                                onError={(e) => {
-                                                    e.target.style.display = 'none';
-                                                    e.target.nextSibling.style.display = 'flex';
-                                                }}
-                                            />
-                                        ) : null}
-                                        <div className={`w-full h-full flex items-center justify-center ${coach.profilePictureUrl ? 'hidden' : 'flex'}`}>
-                                            <div className="w-12 h-12 bg-[#c53445] rounded-full flex items-center justify-center">
-                                                <span className="text-white font-bold text-lg">
-                                                    {coach.firstName ? coach.firstName.charAt(0).toUpperCase() : 'C'}
-                                                    {coach.lastName ? coach.lastName.charAt(0).toUpperCase() : 'O'}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <h3 className="text-lg font-bold text-gray-900 mb-2">
-                                        {coach.firstName} {coach.lastName}
-                                    </h3>
-                                    <div className="flex justify-center items-center mb-3">
-                                        <div className="flex space-x-1">
-                                            {[...Array(5)].map((_, i) => (
-                                                <Star
-                                                    key={i}
-                                                    className={`h-4 w-4 ${i < Math.floor(coach.averageRating || 0) ? 'text-yellow-400 fill-current' : 'text-gray-300'}`}
-                                                />
-                                            ))}
-                                        </div>
-                                        <span className="ml-2 text-sm text-gray-600">
-                                            ({coach.averageRating ? coach.averageRating.toFixed(1) : '0.0'})
-                                        </span>
-                                    </div>
-                                    <p className="text-gray-600 text-sm mb-4 flex-grow line-clamp-4">
-                                        {coach.bio || coach.specialties || 'Specialized fitness coach helping clients achieve their goals with personalized training programs.'}
-                                    </p>
-                                    <div className="mt-auto">
-                                        <Link
-                                            to={`/trainers/${coach.id}`}
-                                            className="text-[#c53445] text-sm font-medium hover:text-[#b02e3d] border-[.08rem] hover:bg-[#c53445] hover:text-white border-[#c53445] rounded-lg px-6 py-2 inline-block transition-all duration-200"
-                                        >
-                                            View Profile
-                                        </Link>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Discover More Button */}
-                    <div className="text-center">
-                        <Link
-                            to="/trainers"
-                            className="bg-white border-[.08rem] border-[#c53445] text-[#c53445] px-8 py-3 rounded-[9rem] text-sm font-semibold hover:bg-[#c53445] transition-colors inline-block hover:bg-[#c53445] hover:text-white"
-                        >
-                            Discover More Trainers
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
-            {/* Latest Announcements Section */}
-            <section className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center mb-16">
-                        <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                            Latest Announcements
-                        </h2>
-
-                    </div>
-
-                    {announcementsLoading ? (
-                        <div className="flex justify-center items-center h-64">
-                            <Loader2 className="w-8 h-8 animate-spin text-[#c53445]" />
-                        </div>
-                    ) : announcements.length > 0 ? (
-                        <div className="relative overflow-hidden  ">
-                            {/* Carousel Container */}
-                            <div
-                                ref={carouselRef}
-                                className="flex gap-6 overflow-x-auto scrollbar-hide py-4 carousel-smooth"
-                                style={{
-                                    scrollbarWidth: 'none',
-                                    msOverflowStyle: 'none'
-                                }}
-                                onMouseEnter={() => setIsPaused(true)}
-                                onMouseLeave={() => setIsPaused(false)}
-                            >
-                                {/* Duplicate announcements for seamless loop - using 3 sets for smoother transition */}
-                                {[...announcements, ...announcements, ...announcements].map((announcement, index) => (
-                                    <div
-                                        key={`${announcement.id}-${index}`}
-                                        className="rounded-lg shadow-md p-6 flex flex-col h-full min-w-[350px] max-w-[350px] flex-shrink-0 border border-gray-100 carousel-card  bg-[#fdf2f8] bg-opacity-30 "
-                                    >
-                                        <h3 className="text-xl font-bold text-gray-900 mb-2">
-                                            {announcement.title || 'No Title'}
-                                        </h3>
-                                        <p className="text-[#c53445] text-sm font-medium mb-3">
-                                            {announcement.createdAt
-                                                ? new Date(announcement.createdAt).toLocaleDateString('en-US', {
-                                                    day: 'numeric',
-                                                    month: 'long',
-                                                    year: 'numeric'
-                                                })
-                                                : 'No Date'
-                                            }
-                                        </p>
-                                        <p className="text-gray-700 text-sm leading-relaxed flex-grow line-clamp-4">
-                                            {announcement.content || 'No content available.'}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Gradient overlays for smooth edges */}
-                            <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-white to-transparent pointer-events-none z-10"></div>
-                            <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white to-transparent pointer-events-none z-10"></div>
-                        </div>
-                    ) : (
-                        <div className="text-center py-12">
-                            <p className="text-gray-500 text-lg">No announcements available at the moment.</p>
-                        </div>
-                    )}
-                </div>
-            </section>
-
-            {/* Location Section */}
-            <section className="py-20 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center">
-                        <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                            Our Location
-                        </h2>
-                        <p className="text-gray-600 mb-8">
-                            Ouled Zmam, Fkih Ben Saleh, Morocco
-                        </p>
-                        <LocationMap />
-                        <div className="mt-6 text-sm text-gray-500">
-                            <p >Located in the beautiful village of <span className="text-[#c53445]">Ouled Zmam</span>, near <span className="text-[#c53445]">Fkih Ben Saleh</span></p>
-                            <p className="mt-2">Easy access from major roads •</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Footer */}
-            <footer className="bg-gray-900 text-white py-8">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col md:flex-row justify-between items-center">
-                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
-                        <div className="flex space-x-4">
-                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Facebook</span>
-                                <i className="fab fa-facebook text-2xl"></i>
-                            </a>
-                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Instagram</span>
-                                <i className="fab fa-instagram text-2xl"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </footer>
-        </div>
-    );
+const imageUrl = (url) => {
+    if (!url) return null;
+    if (/^https?:\/\//i.test(url)) return url;
+    return `${API_BASE_URL}${url.startsWith('/') ? url : `/uploads/profile-pictures/${url}`}`;
 };
 
-export default Home;
+function TrainerCard({ coach }) {
+    const [imageFailed, setImageFailed] = useState(false);
+    const name = `${coach.firstName || ''} ${coach.lastName || ''}`.trim() || 'Salam Gym trainer';
+    const rating = Number(coach.averageRating);
+    return (
+        <Link to={`/trainers/${coach.id}`} className="sg-trainer-card">
+            <div className="sg-trainer-photo">
+                {coach.profilePictureUrl && !imageFailed ? (
+                    <img src={imageUrl(coach.profilePictureUrl)} alt={name} loading="lazy" onError={() => setImageFailed(true)} />
+                ) : <span className="sg-trainer-initials" aria-hidden="true">{coach.firstName?.[0]}{coach.lastName?.[0] || 'SG'}</span>}
+                <span className="sg-trainer-arrow"><ArrowUpRight size={20} aria-hidden="true" /></span>
+            </div>
+            <div className="sg-trainer-meta">
+                <h3>{name}</h3>
+                {rating > 0 && <span className="sg-trainer-rating"><Star size={13} fill="currentColor" aria-hidden="true" />{rating.toFixed(1)}</span>}
+            </div>
+            <p>{coach.specialties || coach.bio || 'Personal training & support'}</p>
+        </Link>
+    );
+}
+
+export default function Home() {
+    const [coaches, setCoaches] = useState([]);
+    const [announcements, setAnnouncements] = useState([]);
+    const [loadingCoaches, setLoadingCoaches] = useState(true);
+    const [coachError, setCoachError] = useState(false);
+    const [openQuestion, setOpenQuestion] = useState(0);
+
+    useEffect(() => {
+        let active = true;
+        coachApi.getTopRatedCoaches(4)
+            .then(({ data }) => { if (active) setCoaches(Array.isArray(data) ? data : []); })
+            .catch(() => { if (active) setCoachError(true); })
+            .finally(() => { if (active) setLoadingCoaches(false); });
+        announcementApi.getLatestAnnouncements()
+            .then(({ data }) => { if (active) setAnnouncements(Array.isArray(data) ? data.slice(0, 3) : []); })
+            .catch(() => { /* Keep the landing page useful when there are no public updates. */ });
+        return () => { active = false; };
+    }, []);
+
+    return (
+        <div className="sg-home">
+            <a href="#main-content" className="sg-skip-link">Skip to content</a>
+            <Header />
+            <main id="main-content">
+                <section className="sg-hero" aria-labelledby="hero-heading">
+                    <img className="sg-hero-image" src={heroImage} alt="An athlete preparing for a dumbbell workout" fetchPriority="high" width="1536" height="1024" />
+                    <div className="sg-hero-shade" />
+                    <div className="sg-hero-inner">
+                        <div className="sg-hero-topline"><span className="sg-eyebrow"><i />MORE THAN A GYM. YOUR NEXT CHAPTER.</span><span className="sg-hero-location"><MapPin size={13} aria-hidden="true" /> OULED ZMAM, MOROCCO</span></div>
+                        <div className="sg-hero-copy">
+                            <h1 id="hero-heading">A LITTLE<br />STRONGER.<br /><span>EVERY DAY.</span></h1>
+                            <p>Show up for yourself. Find your rhythm.<br />Build a stronger you, with a community behind you.</p>
+                            <div className="sg-hero-actions">
+                                <Link to="/signup" className="sg-button sg-button-red">Start your journey <ArrowUpRight size={19} aria-hidden="true" /></Link>
+                                <a href="#training" className="sg-hero-explore">Explore the gym <ArrowDown size={16} aria-hidden="true" /></a>
+                            </div>
+                        </div>
+                        <div className="sg-hero-bottom"><span>YOUR PACE. YOUR PROGRESS.</span><span className="sg-hero-note"><i /> A fresh start begins with one rep.</span><a href="#training" aria-label="Discover training at Salam Gym"><ArrowDown size={20} aria-hidden="true" /></a></div>
+                    </div>
+                </section>
+
+                <div className="sg-values-strip" aria-label="Our approach">
+                    <div><Dumbbell size={20} strokeWidth={1.5} aria-hidden="true" /><span>TRAIN WITH PURPOSE</span></div>
+                    <span className="sg-strip-star" aria-hidden="true">✳</span>
+                    <div><Target size={20} strokeWidth={1.5} aria-hidden="true" /><span>PROGRESS AT YOUR PACE</span></div>
+                    <span className="sg-strip-star" aria-hidden="true">✳</span>
+                    <div><Users size={20} strokeWidth={1.5} aria-hidden="true" /><span>GROW TOGETHER</span></div>
+                </div>
+
+                <section id="training" className="sg-section sg-training" aria-labelledby="training-heading">
+                    <div className="sg-section-heading">
+                        <div><p className="sg-eyebrow sg-eyebrow-red">FIND YOUR STRONG</p><h2 id="training-heading">Different goals.<br />Same starting point.</h2></div>
+                        <p className="sg-section-intro">A stronger body. A clearer mind. A little more confidence.<br className="sg-desktop-break" /> Whatever brings you here, make it your own.</p>
+                    </div>
+                    <div className="sg-training-grid">
+                        {trainingOptions.map(({ number, icon, title, description, link, label }) => (
+                            <article className="sg-training-card" key={number}>
+                                <div className="sg-training-card-top">{icon}<span>{number}</span></div>
+                                <h3>{title}</h3><p>{description}</p>
+                                <Link to={link}>{label}<ArrowUpRight size={18} aria-hidden="true" /></Link>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+
+                <section className="sg-experience" aria-labelledby="experience-heading">
+                    <div className="sg-experience-photo">
+                        <img src={coachingImage} alt="A coach supporting an athlete during a strength-training session" loading="lazy" width="1536" height="1024" />
+                        <div className="sg-photo-caption"><span>ONE REP AT A TIME.</span><MoveUpRight size={28} strokeWidth={1.3} aria-hidden="true" /></div>
+                    </div>
+                    <div className="sg-experience-copy">
+                        <p className="sg-eyebrow sg-eyebrow-red">THE SALAM GYM WAY</p>
+                        <h2>Big goals.<br />Human support.</h2>
+                        <p className="sg-experience-description">Fitness isn’t one size fits all. Find a space to work on yourself, people to learn from, and a routine you’ll want to come back to.</p>
+                        <ul>
+                            <li><Check size={17} aria-hidden="true" /><span>Space for beginners and experienced athletes</span></li>
+                            <li><Check size={17} aria-hidden="true" /><span>Coaching that starts with your personal goals</span></li>
+                            <li><Check size={17} aria-hidden="true" /><span>Bookings and membership, all in one place</span></li>
+                        </ul>
+                        <Link to="/trainers" className="sg-button sg-button-dark">Find your trainer<ArrowUpRight size={18} aria-hidden="true" /></Link>
+                    </div>
+                </section>
+
+                <section className="sg-section sg-trainers" aria-labelledby="trainers-heading">
+                    <div className="sg-section-heading">
+                        <div><p className="sg-eyebrow sg-eyebrow-red">IN YOUR CORNER</p><h2 id="trainers-heading">Good people.<br />Better progress.</h2></div>
+                        <Link to="/trainers" className="sg-text-link">Meet our trainers <ArrowUpRight size={19} aria-hidden="true" /></Link>
+                    </div>
+                    {loadingCoaches ? (
+                        <div className="sg-trainer-loading" role="status"><span className="sg-loading-dot" />Finding your training team…</div>
+                    ) : coaches.length > 0 ? (
+                        <div className="sg-trainer-grid">{coaches.map(coach => <TrainerCard key={coach.id} coach={coach} />)}</div>
+                    ) : (
+                        <div className="sg-coach-invitation">
+                            <div className="sg-coach-invitation-icon"><Users size={34} strokeWidth={1.3} aria-hidden="true" /></div>
+                            <div><h3>Your next chapter deserves a little guidance.</h3><p>{coachError ? 'Trainer profiles are temporarily unavailable. You can still explore the gym or start your membership request.' : 'Meet the team, talk about your goals, and find your starting point. Send a membership request to get connected.'}</p></div>
+                            <Link to="/signup" className="sg-text-link">Let’s get started<ArrowUpRight size={19} aria-hidden="true" /></Link>
+                        </div>
+                    )}
+                </section>
+
+                {announcements.length > 0 && (
+                    <section className="sg-section sg-updates" aria-labelledby="updates-heading">
+                        <div className="sg-section-heading"><div><p className="sg-eyebrow sg-eyebrow-red">AROUND THE CLUB</p><h2 id="updates-heading">Keep in the loop.</h2></div><Sparkles size={30} strokeWidth={1.2} aria-hidden="true" /></div>
+                        <div className="sg-updates-grid">{announcements.map(announcement => {
+                            const date = new Date(announcement.createdAt);
+                            return <article key={announcement.id} className="sg-update-card">
+                                <span className="sg-update-label">CLUB UPDATE</span>
+                                <h3>{announcement.title}</h3><p>{announcement.content}</p>
+                                {announcement.createdAt && !Number.isNaN(date.getTime()) && <time dateTime={date.toISOString()}>{date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</time>}
+                            </article>;
+                        })}</div>
+                    </section>
+                )}
+
+                <section className="sg-faq-wrap" aria-labelledby="faq-heading">
+                    <div className="sg-section sg-faq">
+                        <div><p className="sg-eyebrow sg-eyebrow-red">BEFORE YOUR FIRST REP</p><h2 id="faq-heading">A few things<br />you might wonder.</h2><p className="sg-faq-intro">New beginnings come with questions.<br />Let’s make your first step a little easier.</p></div>
+                        <div className="sg-faq-list">{questions.map(({ question, answer }, index) => (
+                            <div className={`sg-faq-item ${openQuestion === index ? 'is-open' : ''}`} key={question}>
+                                <h3><button type="button" id={`faq-trigger-${index}`} aria-expanded={openQuestion === index} aria-controls={`faq-answer-${index}`} onClick={() => setOpenQuestion(openQuestion === index ? null : index)}>{question}<ChevronDown size={18} aria-hidden="true" /></button></h3>
+                                <div id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-trigger-${index}`} hidden={openQuestion !== index}><p>{answer}</p></div>
+                            </div>
+                        ))}</div>
+                    </div>
+                </section>
+
+                <section className="sg-join" aria-labelledby="join-heading">
+                    <div className="sg-join-inner"><div><p className="sg-eyebrow">THE BEST TIME TO START? TODAY.</p><h2 id="join-heading">Make room for<br />a stronger you.</h2></div><div><p>You don’t have to have it all figured out.<br />You just have to take the first step.</p><Link to="/signup" className="sg-button sg-button-white">Join the club<ArrowUpRight size={20} aria-hidden="true" /></Link></div></div>
+                </section>
+                <section id="location" className="sg-section sg-location" aria-labelledby="location-heading">
+                    <div className="sg-location-copy">
+                        <p className="sg-eyebrow sg-eyebrow-red">COME SAY SALAM</p>
+                        <h2 id="location-heading">See you<br />at the gym.</h2>
+                        <p className="sg-location-intro">Your next chapter starts close to home. Come meet the community and find your place at Salam Gym.</p>
+                        <div className="sg-location-address">
+                            <span className="sg-location-pin"><MapPin size={23} strokeWidth={1.6} aria-hidden="true" /></span>
+                            <div><h3>Ouled Zmam</h3><p>Fkih Ben Saleh, Morocco</p></div>
+                        </div>
+                        <a href="https://www.google.com/maps/dir/?api=1&destination=Ouled+Zmam+Morocco" target="_blank" rel="noreferrer" className="sg-button sg-button-dark">Get directions<ArrowRight size={18} aria-hidden="true" /></a>
+                        <p className="sg-location-note">The map shows the Ouled Zmam area. <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer">Contact us</a> for the exact gym entrance before your first visit.</p>
+                    </div>
+                    <LocationMap />
+                </section>
+            </main>
+            <Footer />
+        </div>
+    );
+}
