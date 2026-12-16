@@ -42,17 +42,11 @@ Both published ports bind to `127.0.0.1` for local development. MySQL is accessi
 
 ### First administrator
 
-A fresh database has no users or demo records. Create the initial administrator through the existing setup endpoint:
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your ignored root `.env` file (use a unique password with at least 12 characters), then run `docker compose up --build -d`. The server creates the initial administrator only when no administrator exists. Sign in at `/login` using those values.
 
-```bash
-curl --fail-with-body http://localhost:5173/backend/admins/create \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"admin@example.com","password":"replace-with-a-strong-password","firstName":"Gym","lastName":"Admin"}'
-```
+Restarting the server or changing these variables does not overwrite existing accounts or reset their passwords. Keep the MySQL volume to preserve accounts. Additional administrators require an authenticated administrator through `/admins/create`; anonymous creation is disabled. Never commit real credentials.
 
-Sign in through the frontend with those credentials, then use the administrator dashboard to configure the gym and manage clients, coaches, and products.
-
-**Before exposing the app publicly:** the existing `/admins/create` endpoint allows unauthenticated administrator creation, even after the first account exists. Restrict or disable it first. Previously committed database, JWT, and SMTP credentials must also be rotated; removing them from configuration does not remove them from Git history.
+Previously committed database, JWT, and SMTP credentials must still be rotated; removing them from configuration does not remove them from Git history.
 
 ### Configuration
 

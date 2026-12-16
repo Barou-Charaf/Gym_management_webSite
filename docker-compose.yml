@@ -24,6 +24,8 @@ services:
     restart: unless-stopped
     environment:
       SERVER_PORT: 9090
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       APP_DEMO_CATALOG: ${APP_DEMO_CATALOG:-false}
       SPRING_DATASOURCE_URL: jdbc:mysql://database:3306/${MYSQL_DATABASE:-gym_db}?useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-gym}

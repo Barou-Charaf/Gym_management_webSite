@@ -62,6 +62,12 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
     }, []);
 
+    useEffect(() => {
+        const handleExpiredSession = () => setUser(null);
+        window.addEventListener('auth:expired', handleExpiredSession);
+        return () => window.removeEventListener('auth:expired', handleExpiredSession);
+    }, []);
+
     const login = async (credentials) => {
         try {
             const response = await authApi.login(credentials);
@@ -77,7 +83,7 @@ export const AuthProvider = ({ children }) => {
             const roleFromToken = (decodedToken.role || decodedToken.authorities?.[0]?.replace('ROLE_', '') || 'USER');
             const normalizedRole = String(roleFromToken).toLowerCase();
             const userData = {
-                id: decodedToken.sub || decodedToken.userId,
+                id: response.data.userId ?? decodedToken.userId,
                 email: credentials.email,
                 role: normalizedRole,
                 name: credentials.email.split('@')[0],
@@ -101,7 +107,7 @@ export const AuthProvider = ({ children }) => {
         try {
             const token = Cookies.get('token') || localStorage.getItem('token');
             if (token) {
-                await authApi.logout({ token });
+                await authApi.logout(token);
             }
         } catch (error) {
             // ignore

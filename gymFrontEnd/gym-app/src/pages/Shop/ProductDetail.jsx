@@ -10,7 +10,7 @@ import CheckoutModal from '../../components/CheckoutModal';
 import Header from '../../components/Layout/Header';
 import Footer from '../../components/Layout/Footer';
 import CatalogCard, { CardLink } from '../../components/Catalog/CatalogCard';
-import DetailImage from '../../components/Details/DetailImage';
+import ProductGallery from '../../components/Shop/ProductGallery';
 import '../../components/Details/details.css';
 
 const imageUrl = (url) => !url ? null : /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
@@ -20,7 +20,6 @@ export default function ProductDetail() {
     const { productId } = useParams();
     const { addToCart, getCartCount, items: cartItems } = useCart();
     const [quantity, setQuantity] = useState(1);
-    const [selectedImage, setSelectedImage] = useState(0);
     const [product, setProduct] = useState(null);
     const [relatedProducts, setRelatedProducts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -34,7 +33,6 @@ export default function ProductDetail() {
         setProduct(null);
         setError(null);
         setRelatedProducts([]);
-        setSelectedImage(0);
         setQuantity(1);
         productApi.getProductById(productId).then(({ data }) => {
             if (!active) return;
@@ -71,15 +69,7 @@ export default function ProductDetail() {
                 : <>
                     <section className="detail-product-grid" aria-labelledby="product-title">
                         <div className="detail-gallery">
-                            <div className="detail-main-image">
-                                <DetailImage src={imageUrl(product.imageUrls?.[selectedImage])} alt={displayName(product.name)} />
-                                {product.name.startsWith('Demo · ') && <span className="detail-image-label">DEMO COLLECTION</span>}
-                            </div>
-                            {product.imageUrls?.length > 1 && <div className="detail-thumbnails" aria-label="Product images">
-                                {product.imageUrls.map((url, i) => <button key={`${url}-${i}`} aria-label={`View image ${i + 1}`} aria-pressed={selectedImage === i} onClick={() => setSelectedImage(i)}>
-                                    <DetailImage src={imageUrl(url)} alt={`${displayName(product.name)}, view ${i + 1}`} loading="lazy" />
-                                </button>)}
-                            </div>}
+                            <ProductGallery key={product.id} images={(product.imageUrls || []).map(imageUrl)} title={displayName(product.name)} demo={product.name.startsWith('Demo · ')} />
                             <p className="detail-image-caption">SALAM GYM <span>ESSENTIALS FOR YOUR EVERYDAY TRAINING</span></p>
                         </div>
                         <div className="detail-product-info">
@@ -103,7 +93,7 @@ export default function ProductDetail() {
                     </section>
                     {relatedProducts.length > 0 && <section className="detail-related" aria-labelledby="related-heading">
                         <div className="detail-section-heading"><div><p className="detail-eyebrow">KEEP EXPLORING</p><h2 id="related-heading">More for your routine.</h2></div><Link to="/shop" className="detail-back">View the collection<ArrowUpRight size={16} /></Link></div>
-                        <div className="detail-related-grid">{relatedProducts.map(p => <CatalogCard key={p.id} image={imageUrl(p.imageUrls?.[0])} title={displayName(p.name)} category={p.category || 'Essentials'} description={p.description?.replace(' Sample catalog item, not available for purchase.', '')} demo={p.name.startsWith('Demo · ')} to={`/products/${p.id}`}>
+                        <div className="detail-related-grid">{relatedProducts.map(p => <CatalogCard key={p.id} images={(p.imageUrls || []).map(imageUrl)} title={displayName(p.name)} category={p.category || 'Essentials'} description={p.description?.replace(' Sample catalog item, not available for purchase.', '')} demo={p.name.startsWith('Demo · ')} to={`/products/${p.id}`}>
                             <span className="catalog-card-price"><small>MAD</small>{Number(p.price).toFixed(2)}</span><CardLink to={`/products/${p.id}`}>Details</CardLink>
                         </CatalogCard>)}</div>
                     </section>}
@@ -111,6 +101,6 @@ export default function ProductDetail() {
         </main>
         <Footer />
         <CartModal isOpen={showCartModal} onClose={() => setShowCartModal(false)} onOpenCheckout={() => setShowCheckoutModal(true)} />
-        <CheckoutModal isOpen={showCheckoutModal} onClose={() => setShowCheckoutModal(false)} />
+        <CheckoutModal onBackToBag={() => { setShowCheckoutModal(false); setShowCartModal(true); }} isOpen={showCheckoutModal} onClose={() => setShowCheckoutModal(false)} />
     </div>;
 }

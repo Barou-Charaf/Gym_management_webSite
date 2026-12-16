@@ -12,7 +12,6 @@ import com.salamgym.entity.Admin;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.ResponseEntity;
@@ -91,28 +90,13 @@ public class AuthController {
             String email = request.get("email");
             String password = request.get("password");
 
-            System.out.println("=== LOGIN ATTEMPT ===");
-            System.out.println("Email: " + email);
-            System.out.println("Password: "
-                    + (password != null ? "***" + password.substring(Math.max(0, password.length() - 3)) : "null"));
-
-            // Check if user exists first
-            System.out.println("Checking if user exists...");
-            try {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-                System.out.println("User found: " + userDetails.getUsername());
-                System.out.println("User authorities: " + userDetails.getAuthorities());
-                System.out.println("User password: " + userDetails.getPassword());
-            } catch (Exception e) {
-                System.out.println("User not found: " + e.getMessage());
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(Map.of("error", "User not found: " + e.getMessage()));
+            if (email == null || email.isBlank() || password == null || password.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Email and password are required"));
             }
+            email = email.trim();
 
-            System.out.println("Attempting authentication...");
             Authentication auth = new UsernamePasswordAuthenticationToken(email, password);
             authenticationManager.authenticate(auth); // will throw on failure
-            System.out.println("Authentication successful!");
 
             UserDetails userDetails = userDetailsService.loadUserByUsername(email);
 
@@ -121,10 +105,8 @@ public class AuthController {
                     ? userDetails.getAuthorities().iterator().next().getAuthority()
                     : "ROLE_USER";
             String role = authority.replace("ROLE_", "");
-            System.out.println("User role: " + role);
 
             String token = jwtUtil.generateToken(userDetails.getUsername(), role);
-            System.out.println("JWT token generated successfully");
 
             // Get user ID based on role
             Long userId = null;
@@ -144,34 +126,19 @@ public class AuthController {
                     userId = adminOpt.get().getId();
                 }
             }
-            System.out.println("User ID: " + userId);
 
-            System.out.println("=== LOGIN SUCCESS ===");
             return ResponseEntity.ok(Map.of(
                     "token", token,
                     "userId", userId,
                     "email", userDetails.getUsername(),
                     "role", role));
-        } catch (BadCredentialsException ex) {
-            System.out.println("=== LOGIN FAILED: Bad Credentials ===");
-            System.out.println("Error: " + ex.getMessage());
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Bad credentials"));
-        } catch (UsernameNotFoundException ex) {
-            System.out.println("=== LOGIN FAILED: User Not Found ===");
-            System.out.println("Error: " + ex.getMessage());
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "User not found"));
         } catch (AuthenticationException ex) {
-            System.out.println("=== LOGIN FAILED: Authentication Exception ===");
-            System.out.println("Error: " + ex.getMessage());
-            System.out.println("Exception type: " + ex.getClass().getSimpleName());
-            ex.printStackTrace();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Incorrect email or password"));
         } catch (Exception ex) {
-            System.out.println("=== LOGIN FAILED: General Exception ===");
-            System.out.println("Error: " + ex.getMessage());
-            System.out.println("Exception type: " + ex.getClass().getSimpleName());
-            ex.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", ex.getMessage()));
+            org.slf4j.LoggerFactory.getLogger(AuthController.class).error("Login failed due to a server error", ex);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Login is unavailable right now. Please try again shortly."));
         }
     }
 
@@ -215,8 +182,6 @@ public class AuthController {
 
             // Send verification code email
             emailService.sendVerificationCodeEmail(email, firstName, code);
-
-            System.out.println("Password reset code sent to: " + email + " - Code: " + code); // For testing
 
             return ResponseEntity.ok(Map.of("message", "Verification code sent to your email"));
         } catch (Exception ex) {
@@ -294,9 +259,6 @@ public class AuthController {
 
             // Remove used verification code
             verificationCodes.remove(email);
-
-            System.out.println("Password reset successful for: " + email + " - New password: " + newPassword); // For
-                                                                                                               // testing
 
             return ResponseEntity
                     .ok(Map.of("message", "Password reset successfully! Check your email for the new password."));
