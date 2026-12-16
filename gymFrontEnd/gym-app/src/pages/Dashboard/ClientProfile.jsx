@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
@@ -267,9 +268,9 @@ const ClientProfile = () => {
         if (!url) return null;
         if (url.startsWith('http')) return url;
         if (url.startsWith('/uploads/')) {
-            return `http://localhost:9090${url}`;
+            return `${API_BASE_URL}${url}`;
         }
-        return `http://localhost:9090/uploads/profile-pictures/${url}`;
+        return `${API_BASE_URL}/uploads/profile-pictures/${url}`;
     };
 
     const getMembershipStatus = () => {

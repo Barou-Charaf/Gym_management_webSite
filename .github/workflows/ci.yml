@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: gymFrontEnd/gym-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: gymFrontEnd/gym-app/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  server:
+    name: Server tests and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: gym_test
+          MYSQL_USER: gym
+          MYSQL_PASSWORD: ci-password
+          MYSQL_ROOT_PASSWORD: ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/gym_test?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: gym
+      SPRING_DATASOURCE_PASSWORD: ci-password
+      JWT_SECRET: ci-only-signing-key-with-at-least-sixty-four-characters-for-tests-1234567890
+      FILE_UPLOAD_DIR: ${{ runner.temp }}/gym-uploads/profile-pictures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '23'
+          cache: maven
+          cache-dependency-path: gymserver/pom.xml
+      - name: Test and package
+        working-directory: gymserver
+        run: sh ./mvnw --batch-mode --no-transfer-progress verify
+
+  compose:
+    name: Compose integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: salamgym-ci
+      MYSQL_PASSWORD: ci-password
+      MYSQL_ROOT_PASSWORD: ci-root-password
+      JWT_SECRET: ci-only-signing-key-with-at-least-sixty-four-characters-for-tests-1234567890
+      CHAT_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build and start all services
+        run: docker compose up --build --detach --wait --wait-timeout 240
+      - name: Smoke-test frontend, API, uploads, and SockJS proxy
+        run: |
+          curl --fail --silent http://localhost:5173/ | grep -q '<div id="root">'
+          curl --fail --silent http://localhost:5173/login | grep -q '<div id="root">'
+          curl --fail --silent http://localhost:5173/backend/gyms | python3 -c 'import json,sys; assert isinstance(json.load(sys.stdin), list)'
+          curl --fail --silent http://localhost:5173/backend/ws/info | python3 -c 'import json,sys; assert json.load(sys.stdin)["websocket"] is True'
+          docker compose exec -T server sh -c 'printf "upload-smoke-test\n" > /app/uploads/ci-smoke.txt'
+          curl --fail --silent http://localhost:5173/backend/uploads/ci-smoke.txt | grep -qx 'upload-smoke-test'
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+      - name: Clean up
+        if: always()
+        run: docker compose down --volumes --remove-orphans

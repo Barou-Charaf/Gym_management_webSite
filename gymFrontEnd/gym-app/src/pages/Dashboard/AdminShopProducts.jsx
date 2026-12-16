@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast } from 'react-toastify';
@@ -92,7 +93,7 @@ const AdminShopProducts = () => {
             description: p.description || ''
         });
         setImages([]);
-        const previews = Array.isArray(p.imageUrls) ? p.imageUrls.map(u => (u.startsWith('http') ? u : `http://localhost:9090${u.startsWith('/') ? '' : '/'}${u}`)) : [];
+        const previews = Array.isArray(p.imageUrls) ? p.imageUrls.map(u => (u.startsWith('http') ? u : `${API_BASE_URL}${u.startsWith('/') ? '' : '/'}${u}`)) : [];
         setExistingPreviews(previews.slice(0, 4));
         setNewPreviews([]);
         setFileKey(k => k + 1);
@@ -261,7 +262,7 @@ const AdminShopProducts = () => {
                     const stockLabel = quantity <= 0 ? 'Out of Stock' : (quantity < 15 ? 'Low Stock' : 'In Stock');
                     const stockClass = quantity <= 0 ? 'bg-red-100 text-red-800' : (quantity < 15 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800');
                     const img0 = (p.imageUrls && p.imageUrls[0]) || '';
-                    const imageUrl = img0.startsWith('http') ? img0 : (img0 ? `http://localhost:9090${img0.startsWith('/') ? '' : '/'}${img0}` : '');
+                    const imageUrl = img0.startsWith('http') ? img0 : (img0 ? `${API_BASE_URL}${img0.startsWith('/') ? '' : '/'}${img0}` : '');
                     return (
                         <div key={p.id} className="bg-white border rounded-lg overflow-hidden w-[220px] flex-none h-full flex flex-col justify-start">
                             <div className="w-full bg-gray-100 h-[200px] flex items-center justify-center">

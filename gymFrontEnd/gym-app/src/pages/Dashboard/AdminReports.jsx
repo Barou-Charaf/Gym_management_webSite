@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import React, { useState, useEffect } from 'react';
 import {
     Search,
@@ -484,7 +485,7 @@ const AdminReports = () => {
                                             <div className="flex items-center space-x-3">
                                                 {item.product?.imageUrls?.[0] ? (
                                                     <img
-                                                        src={item.product.imageUrls[0].startsWith('http') ? item.product.imageUrls[0] : `http://localhost:9090${item.product.imageUrls[0]}`}
+                                                        src={item.product.imageUrls[0].startsWith('http') ? item.product.imageUrls[0] : `${API_BASE_URL}${item.product.imageUrls[0]}`}
                                                         alt={item.product.name || 'Product'}
                                                         className="w-12 h-12 object-cover rounded"
                                                         onError={(e) => {

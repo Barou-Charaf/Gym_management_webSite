@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast } from 'react-toastify';
@@ -157,7 +158,7 @@ const AdminManageCoaches = () => {
     const getImageUrl = (url) => {
         if (!url) return '';
         if (url.startsWith('http')) return url;
-        const fullPath = url.startsWith('/uploads/') ? `http://localhost:9090${url}` : `http://localhost:9090/uploads/profile-pictures/${url}`;
+        const fullPath = url.startsWith('/uploads/') ? `${API_BASE_URL}${url}` : `${API_BASE_URL}/uploads/profile-pictures/${url}`;
         return encodeURI(fullPath);
     };
 

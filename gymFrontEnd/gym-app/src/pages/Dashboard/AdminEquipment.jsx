@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { toast } from 'react-toastify';
@@ -70,7 +71,7 @@ const AdminEquipment = () => {
             description: it.description || ''
         });
         setImage(null);
-        setPreview(it.imageUrl ? (it.imageUrl.startsWith('http') ? it.imageUrl : `http://localhost:9090${it.imageUrl.startsWith('/') ? '' : '/'}${it.imageUrl}`) : '');
+        setPreview(it.imageUrl ? (it.imageUrl.startsWith('http') ? it.imageUrl : `${API_BASE_URL}${it.imageUrl.startsWith('/') ? '' : '/'}${it.imageUrl}`) : '');
         setShowModal(true);
     };
 
@@ -183,7 +184,7 @@ const AdminEquipment = () => {
             {/* Cards */}
             <div className="flex flex-wrap gap-[30px] items-start justify-start">
                 {items.map((it) => {
-                    const img = it.imageUrl ? (it.imageUrl.startsWith('http') ? it.imageUrl : `http://localhost:9090${it.imageUrl.startsWith('/') ? '' : '/'}${it.imageUrl}`) : '';
+                    const img = it.imageUrl ? (it.imageUrl.startsWith('http') ? it.imageUrl : `${API_BASE_URL}${it.imageUrl.startsWith('/') ? '' : '/'}${it.imageUrl}`) : '';
                     return (
                         <div key={it.id} className="bg-white rounded-lg shadow-sm border overflow-hidden w-[260px] flex-none">
                             <div className="w-full bg-gray-100 h-[180px] flex items-center justify-center">

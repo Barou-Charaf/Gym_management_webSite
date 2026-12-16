@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
@@ -72,7 +73,7 @@ const CoachProfile = () => {
     const getImageUrl = (url) => {
         if (!url) return null;
         if (url.startsWith('http')) return url;
-        return `http://localhost:9090${url}`;
+        return `${API_BASE_URL}${url}`;
     };
 
     // Handle image selection

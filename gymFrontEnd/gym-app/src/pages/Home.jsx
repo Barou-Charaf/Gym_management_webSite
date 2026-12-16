@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config.js';
 import { Link } from 'react-router-dom';
 import { Star, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
@@ -196,7 +197,7 @@ const Home = () => {
                                     <div className="w-40 h-40 bg-gray-300 rounded-full mx-auto mb-4 flex items-center justify-center overflow-hidden">
                                         {coach.profilePictureUrl ? (
                                             <img
-                                                src={`http://localhost:9090${coach.profilePictureUrl}`}
+                                                src={`${API_BASE_URL}${coach.profilePictureUrl}`}
                                                 alt={`${coach.firstName} ${coach.lastName}`}
                                                 className="w-40 h-40 object-cover rounded-full"
                                                 onError={(e) => {

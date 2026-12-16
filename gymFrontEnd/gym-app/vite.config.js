@@ -7,4 +7,14 @@ export default defineConfig({
   define: {
     global: 'globalThis',
   },
+  server: {
+    proxy: {
+      '/backend': {
+        target: 'http://localhost:9090',
+        changeOrigin: true,
+        ws: true,
+        rewrite: (path) => path.replace(/^\/backend/, ''),
+      },
+    },
+  },
 })

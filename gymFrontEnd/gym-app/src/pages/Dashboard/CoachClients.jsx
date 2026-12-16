@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
@@ -121,7 +122,7 @@ const CoachClients = () => {
         const imageUrl = client.profilePictureUrl || client.profilePicture || client.imageUrl || client.image;
         if (!imageUrl) return null;
         if (imageUrl.startsWith('http')) return imageUrl;
-        const fullPath = imageUrl.startsWith('/uploads/') ? `http://localhost:9090${imageUrl}` : `http://localhost:9090/uploads/profile-pictures/${imageUrl}`;
+        const fullPath = imageUrl.startsWith('/uploads/') ? `${API_BASE_URL}${imageUrl}` : `${API_BASE_URL}/uploads/profile-pictures/${imageUrl}`;
         return encodeURI(fullPath);
     };
 
