@@ -1,4 +1,6 @@
-import { Link, useNavigate } from 'react-router-dom';
+import '../../components/Layout/catalog.css';
+import logo from '../../assets/Logo.png';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -10,14 +12,13 @@ const schema = yup.object({
     firstName: yup.string().required('First name is required').max(50, 'First name cannot exceed 50 characters'),
     lastName: yup.string().required('Last name is required').max(50, 'Last name cannot exceed 50 characters'),
     email: yup.string().email('Please enter a valid email').required('Email is required').max(100, 'Email cannot exceed 100 characters'),
-    phone: yup.string().required('Phone number is required').matches(/^[+]?[0-9\s\-\(\)]{10,15}$/, 'Please provide a valid phone number'),
+    phone: yup.string().required('Phone number is required').matches(/^[+]?[0-9\s\-()]{10,15}$/, 'Please provide a valid phone number'),
     bio: yup.string().max(1000, 'Bio cannot exceed 1000 characters'),
 }).required();
 
 const Signup = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [isSubmitted, setIsSubmitted] = useState(false);
-    const navigate = useNavigate();
 
     const {
         register,
@@ -48,7 +49,7 @@ const Signup = () => {
 
     if (isSubmitted) {
         return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+            <div className="sg-auth sg-register min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
                 <div className="max-w-md w-full space-y-8">
                     <div className="bg-white rounded-lg shadow-md p-8 text-center">
                         {/* Success Icon */}
@@ -97,11 +98,11 @@ const Signup = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl w-full space-y-8">
+        <div className="sg-auth sg-register min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+            <div className="max-w-lg w-full space-y-8">
                 <div className="bg-white rounded-lg shadow-md p-8">
                     {/* Header */}
-                    <div className="text-center mb-8">
+                    <div className="text-center mb-8"><Link to="/" className="sg-auth-brand" aria-label="Salam Gym home"><img src={logo} alt="Salam Gym" /></Link>
                         <h2 className="text-sm font-bold text-gray-900 mb-1">
                             Join
                         </h2>
@@ -109,14 +110,14 @@ const Signup = () => {
                             SALAM GYM
                         </h1>
                         <p className="text-sm text-gray-600">
-                            Create your account and wait for admin approval
+                            Start your membership. We’ll email you after approval.
                         </p>
                     </div>
 
                     {/* Form */}
-                    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                    <form onSubmit={handleSubmit(onSubmit)} className="sg-register-form">
                         {/* Name Fields */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="sg-name-fields">
                             <div>
                                 <label htmlFor="firstName" className="block text-sm font-medium text-gray-900 mb-2">
                                     First Name
@@ -125,7 +126,7 @@ const Signup = () => {
                                     id="firstName"
                                     type="text"
                                     {...register('firstName')}
-                                    placeholder="Enter your first name"
+                                    autoComplete="given-name" placeholder="First name"
                                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent ${errors.firstName ? 'border-red-500' : 'border-gray-300'
                                         }`}
                                 />
@@ -142,7 +143,7 @@ const Signup = () => {
                                     id="lastName"
                                     type="text"
                                     {...register('lastName')}
-                                    placeholder="Enter your last name"
+                                    autoComplete="family-name" placeholder="Last name"
                                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent ${errors.lastName ? 'border-red-500' : 'border-gray-300'
                                         }`}
                                 />
@@ -161,7 +162,7 @@ const Signup = () => {
                                 id="email"
                                 type="email"
                                 {...register('email')}
-                                placeholder="your.email@example.com"
+                                autoComplete="email" placeholder="you@example.com"
                                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent ${errors.email ? 'border-red-500' : 'border-gray-300'
                                     }`}
                             />
@@ -179,7 +180,7 @@ const Signup = () => {
                                 id="phone"
                                 type="tel"
                                 {...register('phone')}
-                                placeholder="Enter your phone number"
+                                autoComplete="tel" placeholder="e.g. 0612 345 678"
                                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent ${errors.phone ? 'border-red-500' : 'border-gray-300'
                                     }`}
                             />
@@ -191,14 +192,14 @@ const Signup = () => {
                         {/* Bio Field */}
                         <div>
                             <label htmlFor="bio" className="block text-sm font-medium text-gray-900 mb-2">
-                                Bio (Optional)
+                                Your goals (optional)
                             </label>
                             <textarea
                                 id="bio"
                                 {...register('bio')}
-                                rows={4}
+                                rows={2}
                                 maxLength={1000}
-                                placeholder="Tell us a bit about yourself..."
+                                placeholder="What would you like to work on?"
                                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent ${errors.bio ? 'border-red-500' : 'border-gray-300'
                                     }`}
                             />
@@ -217,17 +218,16 @@ const Signup = () => {
                         </div>
 
                         {/* Info Message */}
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <div className="sg-approval-note">
                             <div className="flex">
                                 <i className="fas fa-info-circle text-yellow-400 mt-0.5 mr-3"></i>
                                 <div>
                                     <h3 className="text-sm font-medium text-yellow-800">
-                                        Admin Approval Required
+                                        What happens next?
                                     </h3>
                                     <div className="mt-2 text-sm text-yellow-700">
                                         <p>
-                                            After submitting this form, please wait for an admin to review and approve your request.
-                                            You will receive an email with your login credentials once approved.
+                                            Our team will review your request and email your login details once approved.
                                         </p>
                                     </div>
                                 </div>
@@ -240,7 +240,7 @@ const Signup = () => {
                             disabled={isLoading}
                             className="w-full bg-[#c53445] text-white py-3 px-4 rounded-lg font-medium hover:bg-[#b02e3d] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {isLoading ? 'Submitting Request...' : 'Submit Signup Request'}
+                            {isLoading ? 'Sending request…' : 'Request membership'}
                         </button>
                     </form>
 

@@ -170,3 +170,9 @@ gymserver/                    Spring Boot application, Maven wrapper, Dockerfile
 - **Email not delivered:** configure valid SMTP credentials; Gmail requires an app password where supported by the account.
 - **Old chats cannot be decrypted:** restore the original `CHAT_ENCRYPTION_KEY` used to store them.
 - **Frontend change missing:** rebuild with `docker compose up --build --detach --wait`, or use Vite's development server.
+
+### Sample catalog
+
+Set `APP_DEMO_CATALOG=true` in your local `.env`, then rebuild the server to add three demo trainers, three equipment records, and three products. Seeding is opt-in and skips existing demo names/emails on subsequent starts. Existing records are not replaced. Disable the flag after seeding; this does not delete records. Demo trainers are fictional and have randomly generated, undisclosed passwords. Products have zero stock to prevent sample purchases. Remove demo records through the admin interface before using real inventory.
+
+Sample catalog photography is served from Unsplash (https://unsplash.com/license). Images illustrate sample entries, not the actual gym or staff, and require an internet connection.

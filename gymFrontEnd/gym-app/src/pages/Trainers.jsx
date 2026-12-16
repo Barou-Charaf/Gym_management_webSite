@@ -1,3 +1,5 @@
+import Footer from '../components/Layout/Footer';
+import '../components/Layout/catalog.css';
 import { API_BASE_URL } from '../config.js';
 import { Link } from 'react-router-dom';
 import { Star, Search, ChevronDown } from 'lucide-react';
@@ -19,9 +21,6 @@ const Trainers = () => {
         fetchCoaches();
     }, []); // fetchCoaches is stable, no need to add to dependencies
 
-    useEffect(() => {
-        applyFilters();
-    }, [coaches, searchTerm, selectedSpecialty, selectedRating, selectedAvailability]);
 
     const fetchCoaches = async () => {
         try {
@@ -40,7 +39,7 @@ const Trainers = () => {
         }
     };
 
-    const applyFilters = () => {
+    useEffect(() => {
         let filtered = [...coaches];
 
         // Search by name
@@ -76,7 +75,7 @@ const Trainers = () => {
         }
 
         setFilteredCoaches(filtered);
-    };
+    }, [coaches, searchTerm, selectedSpecialty, selectedRating, selectedAvailability]);
 
     const renderStars = (rating) => {
         const numRating = parseFloat(rating) || 0;
@@ -127,20 +126,20 @@ const Trainers = () => {
     console.log('Trainers component rendering, coaches:', coaches.length);
 
     return (
-        <div className="min-h-screen bg-white">
+        <div className="sg-catalog min-h-screen bg-white">
             {/* Header */}
-            <Header />
+            <Header /><section className="sg-catalog-hero"><p>SALAM GYM / TRAINERS</p><h1>Good people. Better progress.</h1><div>Find a coach who understands your goals. Your next chapter starts with a little guidance.</div></section>
 
             {/* Search and Filter Section */}
             <section className="py-8 bg-white border-b">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     {/* Search Bar */}
                     <div className="mb-6">
-                        <div className="relative">
+                        <div className="sg-filter-field relative">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
                             <input
                                 type="text"
-                                placeholder="Search by trainer name..."
+                                aria-label="Search catalog" placeholder="Find a trainer"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
@@ -151,8 +150,8 @@ const Trainers = () => {
                     {/* Filter Dropdowns */}
                     <div className="flex flex-col space-y-4">
                         {/* Specialty Filter */}
-                        <div className="relative">
-                            <select
+                        <div className="sg-filter-field relative">
+                            <select aria-label="Specialty"
                                 value={selectedSpecialty}
                                 onChange={(e) => setSelectedSpecialty(e.target.value)}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
@@ -166,8 +165,8 @@ const Trainers = () => {
                         </div>
 
                         {/* Rating Filter */}
-                        <div className="relative">
-                            <select
+                        <div className="sg-filter-field relative">
+                            <select aria-label="Minimum rating"
                                 value={selectedRating}
                                 onChange={(e) => setSelectedRating(e.target.value)}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
@@ -182,8 +181,8 @@ const Trainers = () => {
                         </div>
 
                         {/* Availability Filter */}
-                        <div className="relative">
-                            <select
+                        <div className="sg-filter-field relative">
+                            <select aria-label="Availability"
                                 value={selectedAvailability}
                                 onChange={(e) => setSelectedAvailability(e.target.value)}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-[#c53445] focus:border-transparent"
@@ -225,9 +224,9 @@ const Trainers = () => {
                             <p className="text-gray-500 text-lg">No trainers found matching your criteria.</p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div className="sg-catalog-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                             {filteredCoaches.map((coach) => (
-                                <div key={coach.id} className="bg-white h-[27rem] rounded-lg shadow-md px-0 pb-6 flex flex-col justify-between text-center hover:shadow-lg transition-shadow gap-y-0 ">
+                                <div key={coach.id} className="sg-card sg-trainer-card bg-white h-[27rem] rounded-lg shadow-md px-0 pb-6 flex flex-col justify-between text-center hover:shadow-lg transition-shadow gap-y-0 ">
                                     {/* Coach Image */}
                                     <div className="w-full h-[55%] bg-gray-300 rounded-lg rounded-b-none mx-auto mb-4 flex items-center justify-center overflow-hidden">
                                         {coach.profilePictureUrl ? (
@@ -288,23 +287,7 @@ const Trainers = () => {
                 </div>
             </section>
             {/* Footer */}
-            <footer className="bg-gray-900 text-white py-8">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col md:flex-row justify-between items-center">
-                        <p className="text-gray-300 mb-4 md:mb-0">© All rights are reserved.</p>
-                        <div className="flex space-x-4">
-                            <a href="https://www.facebook.com/simo.jumtek" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Facebook</span>
-                                <i className="fab fa-facebook text-2xl"></i>
-                            </a>
-                            <a href="https://www.instagram.com/simofabyano/" target="_blank" rel="noreferrer" className="text-gray-300 hover:text-white">
-                                <span className="sr-only">Instagram</span>
-                                <i className="fab fa-instagram text-2xl"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </footer>
+            <Footer />
         </div>
     );
 };
