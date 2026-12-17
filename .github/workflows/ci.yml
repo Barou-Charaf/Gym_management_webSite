@@ -117,8 +117,10 @@ jobs:
         run: bash .github/scripts/generate-ci-env.sh
       - name: Validate Compose configuration
         run: docker compose config --quiet
-      - name: Build and start all services
-        run: docker compose up --build --detach --wait --wait-timeout 240
+      - name: Build application images
+        run: docker compose build
+      - name: Start all services
+        run: docker compose up --no-build --detach --wait --wait-timeout 240
       - name: Smoke-test frontend, API, uploads, and SockJS proxy
         run: |
           curl --fail --silent http://localhost:5173/ | grep -q '<div id="root">'

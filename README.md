@@ -150,6 +150,8 @@ CI generates fresh database passwords, a JWT signing key, and a chat encryption 
 
 CI pulls Docker Official Images from their public ECR mirror (`public.ecr.aws/docker/library`) and uses an isolated Docker configuration, avoiding Docker Hub authentication failures. Local builds continue to use Docker Hub by default. Set `IMAGE_REGISTRY` to override the registry for MySQL and both application images' base layers; no Docker Hub or AWS credentials are required for CI. The server job waits until its database user can query the test database before running Maven.
 
+Image builds and service startup have separate CI steps so their failures are easier to locate. The server image downloads Ubuntu package indexes by hash and retries dependency installation up to three times with fresh indexes to handle temporary mirror synchronization failures. Persistent failures still stop the build.
+
 ## Repository layout
 
 ```text

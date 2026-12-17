@@ -25,7 +25,16 @@ export default function AppNotifications() {
         document.addEventListener('fullscreenchange', placeHost);
         return () => { observer.disconnect(); document.removeEventListener('fullscreenchange', placeHost); host.remove(); };
     }, [host]);
-    return createPortal(<ToastContainer position="top-right" newestOnTop limit={4}
-        closeOnClick={false} pauseOnFocusLoss pauseOnHover draggable={false}
-        ariaLabel="Notifications. Press Alt+T to focus." theme="light" />, host);
+    return createPortal(<ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+    />, host);
 }
