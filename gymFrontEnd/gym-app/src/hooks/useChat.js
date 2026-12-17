@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { chatApi, clientApi, coachApi } from '../services/api';
-import { toast } from 'react-toastify';
+import { toast } from '../utils/notifications.js';
 
 // Query keys
 export const chatKeys = {

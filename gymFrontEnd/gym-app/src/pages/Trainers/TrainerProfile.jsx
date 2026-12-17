@@ -7,7 +7,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Star, MessageCircle, Calendar, ArrowLeft, ArrowUpRight, Award } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { coachApi, bookingApi, chatApi } from '../../services/api';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import Header from '../../components/Layout/Header';
 
 const TrainerProfile = () => {
@@ -62,7 +62,7 @@ const TrainerProfile = () => {
             }
         } catch (error) {
             console.error('Error fetching coach data:', error);
-            toast.error('Failed to load trainer profile');
+            toast.error(error, { title: 'Failed to load trainer profile' });
         } finally {
             setLoading(false);
         }
@@ -163,7 +163,7 @@ const TrainerProfile = () => {
             setChatForm({ message: '' });
         } catch (error) {
             console.error('Error sending message:', error);
-            toast.error('Failed to send message');
+            toast.error(error, { title: 'Failed to send message' });
         }
     };
 
@@ -191,7 +191,7 @@ const TrainerProfile = () => {
             fetchCoachData(); // Refresh coach data to update average rating
         } catch (error) {
             console.error('Error submitting review:', error);
-            toast.error('Failed to submit review');
+            toast.error(error, { title: 'Failed to submit review' });
         }
     };
 

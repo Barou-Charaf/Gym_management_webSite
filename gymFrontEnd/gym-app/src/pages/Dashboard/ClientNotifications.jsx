@@ -1,6 +1,6 @@
 import PortalHeading from '../../components/Portal/PortalHeading';
 import { useState, useEffect, useCallback } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { notificationApi } from '../../services/api';
 import websocketService from '../../services/websocketService';
@@ -38,7 +38,7 @@ const ClientNotifications = () => {
 
         } catch (error) {
             console.error('Error loading notifications:', error);
-            toast.error('Failed to load notifications');
+            toast.error(error, { title: 'Failed to load notifications' });
         } finally {
             setLoading(false);
         }
@@ -91,7 +91,7 @@ const ClientNotifications = () => {
 
         } catch (error) {
             console.error('Error marking notification as read:', error);
-            toast.error('Failed to mark notification as read');
+            toast.error(error, { title: 'Failed to mark notification as read' });
         }
     };
 
@@ -119,7 +119,7 @@ const ClientNotifications = () => {
 
         } catch (error) {
             console.error('Error marking all notifications as read:', error);
-            toast.error('Failed to mark all notifications as read');
+            toast.error(error, { title: 'Failed to mark all notifications as read' });
         }
     };
 

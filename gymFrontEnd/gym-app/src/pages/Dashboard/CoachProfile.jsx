@@ -1,7 +1,8 @@
+import { IMAGE_ACCEPT, IMAGE_UPLOAD_HINT, validateImage } from '../../utils/imageUploads.js';
 import PortalHeading from '../../components/Portal/PortalHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { coachApi } from '../../services/api.js';
 import { Loader2, User, Camera, Save, X, Eye, EyeOff } from 'lucide-react';
@@ -64,7 +65,7 @@ const CoachProfile = () => {
             }
         } catch (error) {
             console.error('Error loading profile:', error);
-            toast.error('Failed to load profile data');
+            toast.error(error, { title: 'Failed to load profile data' });
         } finally {
             setLoading(false);
         }
@@ -81,11 +82,14 @@ const CoachProfile = () => {
     const handleImageSelect = (event) => {
         const file = event.target.files[0];
         if (file) {
-            if (file.size > 5 * 1024 * 1024) { // 5MB limit
-                toast.error('Image size should be less than 5MB');
+            const error = validateImage(file);
+            if (error) {
+                event.target.value = '';
+                toast.error(error, { title: 'Image was not selected' });
                 return;
             }
-
+        }
+        if (file) {
             setSelectedImage(file);
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -136,8 +140,7 @@ const CoachProfile = () => {
             await loadProfile();
         } catch (error) {
             console.error('Error updating profile:', error);
-            const errorMessage = error.response?.data?.error || error.message || 'Failed to update profile';
-            toast.error(`Failed to update profile: ${errorMessage}`);
+            toast.error(error, { title: 'Profile was not updated' });
         } finally {
             setSaving(false);
         }
@@ -224,11 +227,11 @@ const CoachProfile = () => {
                             <Camera className="w-4 h-4" />
                             <input
                                 type="file"
-                                accept="image/*"
+                                accept={IMAGE_ACCEPT} title={IMAGE_UPLOAD_HINT}
                                 onChange={handleImageSelect}
                                 className="hidden"
                             />
-                        </label>
+                        </label><small className="sg-upload-hint">{IMAGE_UPLOAD_HINT}</small>
                     </div>
 
                     <div>

@@ -2,7 +2,7 @@ import AdminModal from '../../components/Admin/AdminModal';
 import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../services/adminApi';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 
 const AdminAnnouncements = () => {
     const [announcements, setAnnouncements] = useState([]);
@@ -36,7 +36,7 @@ const AdminAnnouncements = () => {
             setAnnouncements(list);
         } catch (e) {
             console.error('Error loading announcements:', e);
-            toast.error('Failed to load announcements');
+            toast.error(e, { title: 'Failed to load announcements' });
         } finally {
             setLoading(false);
         }

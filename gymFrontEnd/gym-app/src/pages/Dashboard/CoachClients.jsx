@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import PortalHeading from '../../components/Portal/PortalHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { coachApi } from '../../services/api.js';
 import { Loader2, Search, User, MessageCircle, Trash2, Calendar, Users, Filter } from 'lucide-react';

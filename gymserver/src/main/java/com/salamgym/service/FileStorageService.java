@@ -6,6 +6,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.*;
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -33,15 +34,19 @@ public class FileStorageService {
 
     public String saveProfilePicture(MultipartFile file) {
         if (file == null || file.isEmpty()) return null;
-        try {
-            String original = Paths.get(file.getOriginalFilename()).getFileName().toString();
-            String filename = UUID.randomUUID().toString() + "_" + original;
+        String extension = ImageUploadPolicy.validate(file);
+        try (var input = file.getInputStream()) {
+            String filename = UUID.randomUUID().toString() + "." + extension;
             Path destination = root.resolve(filename).normalize();
-            Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(input, destination, StandardCopyOption.REPLACE_EXISTING);
             return "/uploads/profile-pictures/" + filename;
         } catch (IOException e) {
-            throw new RuntimeException("Failed to store file!", e);
+            throw new UncheckedIOException("The server could not save the image. Please try again.", e);
         }
+    }
+
+    public void validateImage(MultipartFile file) {
+        ImageUploadPolicy.validate(file);
     }
 
     public Path getRootPath() {

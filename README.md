@@ -136,6 +136,8 @@ sh ./mvnw --batch-mode --no-transfer-progress verify
 
 The server's current test suite contains a Spring context startup test and requires MySQL. The frontend has no automated test script. Its existing lint check reports errors, so lint is not yet a required CI check; the build is required.
 
+Images accept JPG, PNG, WebP and GIF, up to **5 MB per file**. Product galleries support **4 images**. File selections are checked before upload; the server enforces the same rules, and Spring/Nginx allow a **21 MB request** (four photos plus form fields). Keep `imageUploads.js`, `ImageUploadPolicy.java`, `application.properties` and `nginx.conf` aligned when changing these limits. Rebuild both application images after changing upload limits.
+
 ## GitHub Actions
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request, including `dev`:
@@ -147,6 +149,8 @@ The server's current test suite contains a Spring context startup test and requi
 CI generates fresh database passwords, a JWT signing key, and a chat encryption key for each job using OpenSSL. Values are masked in logs and passed to later steps through `GITHUB_ENV`; no fixed credentials or repository secrets are needed. MySQL starts after credential generation. The workflow prints container logs on failure and removes its test containers and volumes afterwards. It validates the app; it does not deploy or publish images.
 
 CI pulls Docker Official Images from their public ECR mirror (`public.ecr.aws/docker/library`) and uses an isolated Docker configuration, avoiding Docker Hub authentication failures. Local builds continue to use Docker Hub by default. Set `IMAGE_REGISTRY` to override the registry for MySQL and both application images' base layers; no Docker Hub or AWS credentials are required for CI. The server job waits until its database user can query the test database before running Maven.
+
+Image builds and service startup have separate CI steps so their failures are easier to locate. The server image downloads Ubuntu package indexes by hash and retries dependency installation up to three times with fresh indexes to handle temporary mirror synchronization failures. Persistent failures still stop the build.
 
 ## Repository layout
 

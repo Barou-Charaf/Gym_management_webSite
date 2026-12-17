@@ -1,0 +1,4 @@
+.sg-toast-host { position: fixed; inset: 0; z-index: 10000; pointer-events: none; }
+.sg-toast-host .Toastify__toast-container { pointer-events: auto; }
+.sg-upload-error { margin: 10px 0; padding: 12px 14px; background: #fff1f2; color: #9e2335; border: 1px solid #edc6cd; border-radius: 8px; font-size: 13px; line-height: 1.6; white-space: pre-line; }
+.sg-upload-hint { display: block; margin: 6px 0 10px; color: #766a6d; font-size: 12px; line-height: 1.5; }

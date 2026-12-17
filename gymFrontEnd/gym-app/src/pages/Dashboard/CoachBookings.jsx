@@ -2,7 +2,7 @@ import PortalDialog from '../../components/Portal/PortalDialog';
 import PortalHeading from '../../components/Portal/PortalHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { bookingApi } from '../../services/api';
 import { Loader2, Calendar, Clock, User, CheckCircle, XCircle, AlertCircle, Search, Filter, CalendarDays } from 'lucide-react';
@@ -37,7 +37,7 @@ const CoachBookings = () => {
             setBookings(response.data?.value || response.data || []);
         } catch (error) {
             console.error('Error loading bookings:', error);
-            toast.error('Failed to load bookings');
+            toast.error(error, { title: 'Failed to load bookings' });
         } finally {
             setLoading(false);
         }
@@ -53,7 +53,7 @@ const CoachBookings = () => {
             setBookings(response.data?.value || response.data || []);
         } catch (error) {
             console.error('Error loading pending bookings:', error);
-            toast.error('Failed to load pending bookings');
+            toast.error(error, { title: 'Failed to load pending bookings' });
         } finally {
             setLoading(false);
         }
@@ -117,7 +117,7 @@ const CoachBookings = () => {
             loadBookings(); // Refresh the list
         } catch (error) {
             console.error('Error completing booking:', error);
-            toast.error('Failed to complete booking');
+            toast.error(error, { title: 'Failed to complete booking' });
         } finally {
             setActionLoading(prev => ({ ...prev, [bookingId]: false }));
         }

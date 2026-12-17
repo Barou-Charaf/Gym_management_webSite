@@ -16,7 +16,7 @@ import {
     Mail,
     MapPin
 } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { orderApi } from '../../services/api';
 
 const AdminReports = () => {

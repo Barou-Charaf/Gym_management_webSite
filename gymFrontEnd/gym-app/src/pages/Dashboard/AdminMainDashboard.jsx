@@ -13,7 +13,7 @@ import {
 } from 'chart.js';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useNavigate } from 'react-router-dom';
 
 ChartJS.register(
@@ -52,7 +52,7 @@ const AdminMainDashboard = () => {
             setExpiringMemberships(expiringRes.data || []);
         } catch (error) {
             console.error('Error fetching dashboard data:', error);
-            toast.error('Failed to load dashboard data');
+            toast.error(error, { title: 'Failed to load dashboard data' });
         } finally {
             setLoading(false);
         }
@@ -159,7 +159,7 @@ const AdminMainDashboard = () => {
             toast.info('Redirecting to client management for renewal');
         } catch (error) {
             console.error('Error handling membership renewal:', error);
-            toast.error('Failed to process renewal request');
+            toast.error(error, { title: 'Failed to process renewal request' });
         }
     };
 

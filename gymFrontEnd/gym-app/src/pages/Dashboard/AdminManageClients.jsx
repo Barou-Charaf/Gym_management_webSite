@@ -1,10 +1,11 @@
+import { IMAGE_ACCEPT, IMAGE_UPLOAD_HINT, validateImage } from '../../utils/imageUploads.js';
 import AdminModal from '../../components/Admin/AdminModal';
 import AdminPageHeading from '../../components/Admin/AdminPageHeading';
 import { API_BASE_URL } from '../../config.js';
 import { useState, useEffect } from 'react';
 import { adminApi } from '../../services/adminApi';
 import { signupApi } from '../../services/signupApi';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 
 const AdminManageClients = () => {
     const [search, setSearch] = useState('');
@@ -73,7 +74,7 @@ const AdminManageClients = () => {
             setClients(response.data || []);
         } catch (error) {
             console.error('Error fetching clients:', error);
-            toast.error('Failed to load clients');
+            toast.error(error, { title: 'Failed to load clients' });
         } finally {
             setLoading(false);
         }
@@ -91,7 +92,7 @@ const AdminManageClients = () => {
             setClients(response.data || []);
         } catch (error) {
             console.error('Error searching clients:', error);
-            toast.error('Failed to search clients');
+            toast.error(error, { title: 'Failed to search clients' });
         } finally {
             setSearchLoading(false);
         }
@@ -104,7 +105,7 @@ const AdminManageClients = () => {
             fetchClients(); // Refresh the list
         } catch (error) {
             console.error('Error deleting client:', error);
-            toast.error('Failed to delete client');
+            toast.error(error, { title: 'Failed to delete client' });
         }
     };
 
@@ -167,7 +168,7 @@ const AdminManageClients = () => {
             fetchClients(); // Refresh the list
         } catch (error) {
             console.error('Error renewing membership:', error);
-            toast.error('Failed to renew membership');
+            toast.error(error, { title: 'Failed to renew membership' });
         }
     };
 
@@ -185,7 +186,7 @@ const AdminManageClients = () => {
             setSignupRequests(response.data || []);
         } catch (error) {
             console.error('Error fetching signup requests:', error);
-            toast.error('Failed to load signup requests');
+            toast.error(error, { title: 'Failed to load signup requests' });
         } finally {
             setSignupRequestsLoading(false);
         }
@@ -348,7 +349,7 @@ const AdminManageClients = () => {
             await fetchClients();
         } catch (err) {
             console.error('Save client error', err);
-            toast.error('Failed to save client');
+            toast.error(err, { title: 'Failed to save client' });
         } finally {
             setSubmitting(false);
         }
@@ -356,6 +357,14 @@ const AdminManageClients = () => {
 
     const handleImageChange = (e) => {
         const file = e.target.files?.[0];
+        if (file) {
+            const error = validateImage(file);
+            if (error) {
+                e.target.value = '';
+                toast.error(error, { title: 'Image was not selected' });
+                return;
+            }
+        }
         if (file) {
             setProfileImage(file);
             const reader = new FileReader();
@@ -660,8 +669,8 @@ const AdminManageClients = () => {
                                 <label className="mt-3 inline-flex items-center px-4 py-2 border rounded-md text-sm font-medium cursor-pointer hover:bg-gray-50">
                                     <i className="fas fa-cloud-upload-alt mr-2"></i>
                                     Upload Photo
-                                    <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-                                </label>
+                                    <input type="file" accept={IMAGE_ACCEPT} title={IMAGE_UPLOAD_HINT} onChange={handleImageChange} className="hidden" />
+                                </label><small className="sg-upload-hint">{IMAGE_UPLOAD_HINT}</small>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

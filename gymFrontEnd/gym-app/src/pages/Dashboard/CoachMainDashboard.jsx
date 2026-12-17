@@ -1,7 +1,7 @@
 import PortalWelcome from '../../components/Portal/PortalWelcome';
 import { useState, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { useAuth } from '../../context/AuthContext';
 import { coachApi } from '../../services/api.js';
 import { Loader2 } from 'lucide-react';
@@ -142,7 +142,7 @@ const CoachMainDashboard = () => {
             console.log('Dashboard data set successfully');
         } catch (error) {
             console.error('Error loading dashboard data:', error);
-            toast.error('Failed to load dashboard data');
+            toast.error(error, { title: 'Failed to load dashboard data' });
         } finally {
             setLoading(false);
         }

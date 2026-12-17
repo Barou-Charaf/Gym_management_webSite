@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { toast } from 'react-toastify';
+import { toast } from '../../utils/notifications.js';
 import { signupApi } from '../../services/signupApi';
 
 const schema = yup.object({
